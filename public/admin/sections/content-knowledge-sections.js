@@ -177,7 +177,7 @@ function setBlogEditorContent(html) {
 
 async function fetchBlogs() {
     try {
-        const res = await fetch('/api/blogs', { credentials: 'include' });
+        const res = await fetch('/api/blogs?raw=1', { credentials: 'include' });
         if (!res.ok) throw new Error('Failed to fetch blogs');
         allBlogs = await res.json();
         const grid = document.getElementById('blogsTable');

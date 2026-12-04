@@ -400,12 +400,47 @@ const VibeUI = {
         // Sync wallet navigation pill
         VibeUI.updateNavWallet();
     },
+    applyOwnerNamePrivacy: () => {
+        if (!window.hideOwnerName || !document.body) return;
+
+        const maskText = (value) => String(value ?? '')
+            .replace(/(?:Mr\.?\s+|Ms\.?\s+)?Harsh\s+Panwar/gi, 'VibeSphere Media')
+            .replace(/harsh@vibespheremedia\.in/gi, 'hello@vibespheremedia.in')
+            .replace(/HarshPanwar74/gi, 'vibespheremedia')
+            .replace(/@harsh\.kz/gi, '@vibespheremedia')
+            .replace(/\bHarsh(?:'s)?\b/g, 'VibeSphere Media');
+
+        document.querySelectorAll('[data-owner-card]').forEach((el) => {
+            el.style.display = 'none';
+        });
+        document.querySelectorAll('[data-owner-handle]').forEach((el) => {
+            el.textContent = maskText(el.textContent);
+        });
+
+        const emailInput = document.getElementById('email');
+        if (emailInput && /harsh/i.test(emailInput.getAttribute('placeholder') || '')) {
+            emailInput.setAttribute('placeholder', 'you@example.com');
+        }
+
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+        let node;
+        while ((node = walker.nextNode())) {
+            const parentTag = node.parentElement?.tagName;
+            if (!parentTag || ['SCRIPT', 'STYLE', 'TEXTAREA', 'NOSCRIPT'].includes(parentTag)) continue;
+            if (/\bHarsh\b|@harsh\.kz|HarshPanwar74|harsh@vibespheremedia\.in/i.test(node.nodeValue)) {
+                const updated = maskText(node.nodeValue);
+                if (updated !== node.nodeValue) node.nodeValue = updated;
+            }
+        }
+    },
     initComplianceMode: async () => {
         try {
-            const res = await fetch('/api/site-settings/compliance');
+            const res = await fetch('/api/site-settings/compliance', { credentials: 'include' });
             if (res.ok) {
                 const data = await res.json();
                 window.isSmmEnabled = data.isSmmEnabled !== false; // Default to true
+                window.hideOwnerName = Boolean(data.hideOwnerName);
+                window.aboutPageMode = data.aboutPageMode === 'fake' ? 'fake' : 'real';
                 
                 // Globally hide the "Boost Socials" button in Navbar
                 if (!window.isSmmEnabled) {
@@ -414,13 +449,25 @@ const VibeUI = {
                         li.style.setProperty('display', 'none', 'important');
                     });
                 }
+
+                if (window.hideOwnerName) {
+                    VibeUI.applyOwnerNamePrivacy();
+                }
                 
                 // Dispatch event for local page handling (e.g., packages.html)
-                document.dispatchEvent(new CustomEvent('complianceLoaded', { detail: { isSmmEnabled: window.isSmmEnabled } }));
+                document.dispatchEvent(new CustomEvent('complianceLoaded', {
+                    detail: {
+                        isSmmEnabled: window.isSmmEnabled,
+                        hideOwnerName: window.hideOwnerName,
+                        aboutPageMode: window.aboutPageMode
+                    }
+                }));
             }
         } catch (e) {
             console.error('Failed to fetch compliance settings', e);
             window.isSmmEnabled = true; // Fallback
+            window.hideOwnerName = false;
+            window.aboutPageMode = 'real';
         }
     },
     updateNavWallet: async () => {

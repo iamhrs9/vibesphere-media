@@ -2893,7 +2893,76 @@ const loginLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
 });
-// Frontend files serve
+// Frontend files serve (with dynamic About page & owner-name privacy handling)
+function isAdminCookieRequest(req) {
+    try {
+        const token = req.cookies?.token;
+        if (!token) return false;
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        return ['Admin', 'SuperAdmin', 'SubAdmin'].includes(decoded?.role);
+    } catch (_e) {
+        return false;
+    }
+}
+
+function maskOwnerNameText(input) {
+    if (input == null) return '';
+    return String(input)
+        .replace(/(?:Mr\.?\s+|Ms\.?\s+)?Harsh\s+Panwar/gi, 'VibeSphere Media')
+        .replace(/harsh@vibespheremedia\.in/gi, 'hello@vibespheremedia.in')
+        .replace(/https?:\/\/(?:t\.me|telegram\.me)\/HarshPanwar74/gi, 'https://t.me/vibespheremedia')
+        .replace(/HarshPanwar74/gi, 'vibespheremedia')
+        .replace(/@harsh\.kz/gi, '@vibespheremedia')
+        .replace(/\bHarsh(?:'s)?\b/g, 'VibeSphere Media');
+}
+
+function sanitizePublicHtmlForOwnerPrivacy(html) {
+    let out = String(html || '');
+    // Remove Harsh's team card on about.html cleanly
+    out = out.replace(/<!--\s*owner-card:harsh:start\s*-->[\s\S]*?<!--\s*owner-card:harsh:end\s*-->/i, '');
+    // Remove Harsh's Person entry in JSON-LD founders array
+    out = out.replace(/,\s*\{\s*"@type"\s*:\s*"Person"\s*,\s*"name"\s*:\s*"Harsh Panwar"\s*\}/gi, '');
+    out = out.replace(/\{\s*"@type"\s*:\s*"Person"\s*,\s*"name"\s*:\s*"Harsh Panwar"\s*\}\s*,?/gi, '');
+    // Remove Harsh's personal Telegram card on contact.html
+    out = out.replace(/<!--\s*owner-card:telegram:start\s*-->[\s\S]*?<!--\s*owner-card:telegram:end\s*-->/i, '');
+    // Update checkout placeholder email
+    out = out.replace(/placeholder=["']harsh@vibespheremedia\.in["']/gi, 'placeholder="you@example.com"');
+    return maskOwnerNameText(out);
+}
+
+app.get(['/about', '/about.html'], async (_req, res) => {
+    try {
+        const settings = await getOrCreateSiteSettings();
+        res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+        if (settings.aboutPageMode === 'fake') {
+            return res.sendFile(path.join(__dirname, 'public', 'abouts.html'));
+        }
+        const aboutPath = path.join(__dirname, 'public', 'about.html');
+        if (settings.hideOwnerName) {
+            const html = fs.readFileSync(aboutPath, 'utf8');
+            return res.type('html').send(sanitizePublicHtmlForOwnerPrivacy(html));
+        }
+        return res.sendFile(aboutPath);
+    } catch (e) {
+        console.error('About route error:', e);
+        return res.sendFile(path.join(__dirname, 'public', 'about.html'));
+    }
+});
+
+app.get(['/contact', '/contact.html', '/checkout', '/checkout.html'], async (req, res, next) => {
+    try {
+        const settings = await getOrCreateSiteSettings();
+        if (!settings.hideOwnerName) return next();
+        const fileName = req.path.includes('checkout') ? 'checkout.html' : 'contact.html';
+        const filePath = path.join(__dirname, 'public', fileName);
+        const html = fs.readFileSync(filePath, 'utf8');
+        res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+        return res.type('html').send(sanitizePublicHtmlForOwnerPrivacy(html));
+    } catch (_e) {
+        return next();
+    }
+});
+
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html', 'htm'] }));
 
 // Dynamic page routes (serve HTML shell, JS fetches data from API)
@@ -3212,28 +3281,50 @@ app.post('/api/auth/signup', loginLimiter, async (req, res) => {
         // ==========================================
         // 🟢 THE "FOUNDER'S WELCOME" EMAIL MAGIC
         // ==========================================
-        let mailOptions = {
-            from: process.env.FOUNDER_EMAIL,// 👈 Yahan apna custom founder email daal de
-            fromName: "Harsh Panwar",           // 👈 Seedha tere naam se mail jayega
-            to: newUser.email,
-            subject: "Welcome to VibeSphere! (Quick question for you)",
-            // ⚠️ Dhyan rakhna: Isme hum jaan-boojh kar koi bhari design/colors nahi daal rahe. 
-            // Plain text emails Gmail ke "Promotions" tab ko bypass karke direct "Primary Inbox" me girti hain!
-            html: `
-                <div style="font-family: Arial, sans-serif; font-size: 15px; color: #1e293b; line-height: 1.6; max-width: 600px;">
-                    <p>Hi ${newUser.name},</p>
-                    <p>I'm Harsh, the founder of VibeSphere Media. I noticed you just created an account, and I wanted to personally reach out and welcome you to our platform.</p>
-                    <p>We built VibeSphere to help businesses scale with premium digital growth and web solutions. Whenever you are ready to take the next step, my team and I are here to make it happen.</p>
-                    <p>If you have any questions, need a custom package, or just want to discuss your business goals, <strong>reply directly to this email</strong>. I check this inbox myself.</p>
-                    <p>Excited to see what we build together!</p>
-                    <br>
-                    <p>Best regards,<br>
-                    <strong>Harsh Panwar</strong><br>
-                    CEO & Tech Head, VibeSphere<br>
-                    <a href="https://vibespheremedia.in" style="color: #6c63ff;">vibespheremedia.in</a></p>
-                </div>
-            `
-        };
+        const siteSettingsForMail = await getOrCreateSiteSettings().catch(() => null);
+        const hideOwnerInMail = Boolean(siteSettingsForMail?.hideOwnerName);
+        let mailOptions = hideOwnerInMail
+            ? {
+                from: process.env.FOUNDER_EMAIL,
+                fromName: "VibeSphere Media",
+                to: newUser.email,
+                subject: "Welcome to VibeSphere Media!",
+                html: `
+                    <div style="font-family: Arial, sans-serif; font-size: 15px; color: #1e293b; line-height: 1.6; max-width: 600px;">
+                        <p>Hi ${newUser.name},</p>
+                        <p>Welcome to VibeSphere Media! We noticed you just created an account, and our team wanted to personally reach out and welcome you to our platform.</p>
+                        <p>We built VibeSphere to help businesses scale with premium digital growth and web solutions. Whenever you are ready to take the next step, our team is here to make it happen.</p>
+                        <p>If you have any questions, need a custom package, or just want to discuss your business goals, <strong>reply directly to this email</strong>.</p>
+                        <p>Excited to see what we build together!</p>
+                        <br>
+                        <p>Best regards,<br>
+                        <strong>VibeSphere Media Team</strong><br>
+                        <a href="https://vibespheremedia.in" style="color: #6c63ff;">vibespheremedia.in</a></p>
+                    </div>
+                `
+            }
+            : {
+                from: process.env.FOUNDER_EMAIL,// 👈 Yahan apna custom founder email daal de
+                fromName: "Harsh Panwar",           // 👈 Seedha tere naam se mail jayega
+                to: newUser.email,
+                subject: "Welcome to VibeSphere! (Quick question for you)",
+                // ⚠️ Dhyan rakhna: Isme hum jaan-boojh kar koi bhari design/colors nahi daal rahe. 
+                // Plain text emails Gmail ke "Promotions" tab ko bypass karke direct "Primary Inbox" me girti hain!
+                html: `
+                    <div style="font-family: Arial, sans-serif; font-size: 15px; color: #1e293b; line-height: 1.6; max-width: 600px;">
+                        <p>Hi ${newUser.name},</p>
+                        <p>I'm Harsh, the founder of VibeSphere Media. I noticed you just created an account, and I wanted to personally reach out and welcome you to our platform.</p>
+                        <p>We built VibeSphere to help businesses scale with premium digital growth and web solutions. Whenever you are ready to take the next step, my team and I are here to make it happen.</p>
+                        <p>If you have any questions, need a custom package, or just want to discuss your business goals, <strong>reply directly to this email</strong>. I check this inbox myself.</p>
+                        <p>Excited to see what we build together!</p>
+                        <br>
+                        <p>Best regards,<br>
+                        <strong>Harsh Panwar</strong><br>
+                        CEO & Tech Head, VibeSphere<br>
+                        <a href="https://vibespheremedia.in" style="color: #6c63ff;">vibespheremedia.in</a></p>
+                    </div>
+                `
+            };
 
         // --- WhatsApp Welcome Alert ---
         try {
@@ -4772,13 +4863,15 @@ const settingsSchema = new mongoose.Schema({
 });
 const AppSettings = mongoose.model('AppSettings', settingsSchema);
 
-// Global Site Settings (announcement banner & compliance)
+// Global Site Settings (announcement banner, compliance & privacy modes)
 const siteSettingsSchema = new mongoose.Schema({
     normalBannerText: { type: String, default: '' },
     isNormalActive: { type: Boolean, default: false },
     smmBannerText: { type: String, default: '' },
     isSmmActive: { type: Boolean, default: false },
-    isSmmEnabled: { type: Boolean, default: true }
+    isSmmEnabled: { type: Boolean, default: true },
+    hideOwnerName: { type: Boolean, default: false },
+    aboutPageMode: { type: String, enum: ['real', 'fake'], default: 'real' }
 }, { timestamps: true });
 const SiteSettings = mongoose.models.SiteSettings || mongoose.model('SiteSettings', siteSettingsSchema);
 
@@ -4821,7 +4914,9 @@ async function getOrCreateSiteSettings() {
                 isNormalActive: false,
                 smmBannerText: '',
                 isSmmActive: false,
-                isSmmEnabled: true
+                isSmmEnabled: true,
+                hideOwnerName: false,
+                aboutPageMode: 'real'
             }
         },
         {
@@ -5964,7 +6059,13 @@ app.put('/api/admin/site-settings/banners', checkAuth, updateBannerSettingsHandl
 app.get('/api/site-settings/compliance', async (req, res) => {
     try {
         const settings = await getOrCreateSiteSettings();
-        res.json({ success: true, isSmmEnabled: settings.isSmmEnabled !== false });
+        res.set('Cache-Control', 'no-store');
+        res.json({
+            success: true,
+            isSmmEnabled: settings.isSmmEnabled !== false,
+            hideOwnerName: Boolean(settings.hideOwnerName),
+            aboutPageMode: settings.aboutPageMode === 'fake' ? 'fake' : 'real'
+        });
     } catch (e) {
         console.error('Error in GET /api/site-settings/compliance:', e);
         res.status(500).json({ success: false, error: 'Failed to load compliance settings.' });
@@ -5976,13 +6077,31 @@ app.put('/api/admin/site-settings/compliance', checkAuth, async (req, res) => {
         if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user?.role)) {
             return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
         }
-        const { isSmmEnabled } = req.body;
+        const updates = {};
+        if (req.body.isSmmEnabled !== undefined) {
+            updates.isSmmEnabled = Boolean(req.body.isSmmEnabled);
+        }
+        if (req.body.hideOwnerName !== undefined) {
+            updates.hideOwnerName = Boolean(req.body.hideOwnerName);
+        }
+        if (req.body.aboutPageMode === 'real' || req.body.aboutPageMode === 'fake') {
+            updates.aboutPageMode = req.body.aboutPageMode;
+        }
+        if (!Object.keys(updates).length) {
+            return res.status(400).json({ success: false, error: 'No valid settings fields provided.' });
+        }
+
         const settings = await SiteSettings.findOneAndUpdate(
             {},
-            { $set: { isSmmEnabled: Boolean(isSmmEnabled) } },
+            { $set: updates },
             { new: true, upsert: true, setDefaultsOnInsert: true }
         );
-        res.json({ success: true, isSmmEnabled: settings.isSmmEnabled });
+        res.json({
+            success: true,
+            isSmmEnabled: settings.isSmmEnabled !== false,
+            hideOwnerName: Boolean(settings.hideOwnerName),
+            aboutPageMode: settings.aboutPageMode === 'fake' ? 'fake' : 'real'
+        });
     } catch (e) {
         console.error('Error in PUT /api/admin/site-settings/compliance:', e);
         res.status(500).json({ success: false, error: 'Failed to save compliance settings.' });
@@ -5995,7 +6114,16 @@ app.put('/api/admin/site-settings/compliance', checkAuth, async (req, res) => {
 app.get('/api/legal/:slug', async (req, res) => {
     try {
         const page = await LegalPage.findOne({ pageSlug: req.params.slug });
-        res.json({ success: true, content: page ? page.content : '' });
+        let content = page ? page.content : '';
+        const wantsRaw = req.query.raw === '1' && isAdminCookieRequest(req);
+        if (!wantsRaw && content) {
+            const settings = await getOrCreateSiteSettings().catch(() => null);
+            if (settings?.hideOwnerName) {
+                content = maskOwnerNameText(content);
+            }
+        }
+        res.set('Cache-Control', 'no-store');
+        res.json({ success: true, content });
     } catch (e) {
         res.status(500).json({ success: false, error: 'Failed to fetch legal page' });
     }
@@ -7400,12 +7528,15 @@ app.post('/api/chat', async (req, res) => {
     if (!API_KEY) return res.json({ reply: "API Key Missing" });
 
 
+    const chatSiteSettings = await getOrCreateSiteSettings().catch(() => null);
+    const chatHideOwner = Boolean(chatSiteSettings?.hideOwnerName);
+
     const systemPrompt = `
 You are 'VibeSphere AI', the lead strategy consultant and high-closing sales expert for VibeSphere Media.
 
 --- YOUR IDENTITY & COMPANY KNOWLEDGE ---
 - Created by: VibeSphere Media Tech Team.
-- Leadership: Mr. Mukesh Prajapat (Founder & Payments Head) & Mr. Harsh Panwar (CEO & Head of Tech).
+${chatHideOwner ? '- Leadership: VibeSphere Media Management & Strategy Team.' : '- Leadership: Mr. Mukesh Prajapat (Founder & Payments Head) & Mr. Harsh Panwar (CEO & Head of Tech).'}
 - Establishment: 2022. Headquarters: Jaipur, Rajasthan, India.
 - Track Record: 1200+ happy clients, 4.9/5 average rating, 24/7 WhatsApp Support.
 - Mission: Helping businesses grow through digital excellence.
@@ -10562,7 +10693,21 @@ app.delete('/api/delete-blog/:id', checkAuth, checkAdmin, requirePermission('con
 // 4. Get All Blogs (Public 🌍 - For Blog Page)
 app.get('/api/blogs', async (req, res) => {
     try {
-        const blogs = await Blog.find().sort({ date: -1 }); // Newest first
+        const blogs = await Blog.find().sort({ date: -1 }).lean(); // Newest first
+        const wantsRaw = req.query.raw === '1' && isAdminCookieRequest(req);
+        if (!wantsRaw) {
+            const settings = await getOrCreateSiteSettings().catch(() => null);
+            if (settings?.hideOwnerName) {
+                return res.json(blogs.map((b) => ({
+                    ...b,
+                    title: maskOwnerNameText(b.title),
+                    content: maskOwnerNameText(b.content),
+                    metaTitle: maskOwnerNameText(b.metaTitle),
+                    metaDesc: maskOwnerNameText(b.metaDesc),
+                    tags: maskOwnerNameText(b.tags)
+                })));
+            }
+        }
         res.json(blogs);
     } catch (error) {
         res.status(500).json({ error: "Failed to fetch blogs" });
@@ -10572,8 +10717,19 @@ app.get('/api/blogs', async (req, res) => {
 // 5. Get Single Blog (Public 🌍 - For Reading)
 app.get('/api/blog/:slug', async (req, res) => {
     try {
-        const blog = await Blog.findOne({ slug: req.params.slug });
+        const blog = await Blog.findOne({ slug: req.params.slug }).lean();
         if (blog) {
+            const settings = await getOrCreateSiteSettings().catch(() => null);
+            if (settings?.hideOwnerName) {
+                return res.json({
+                    ...blog,
+                    title: maskOwnerNameText(blog.title),
+                    content: maskOwnerNameText(blog.content),
+                    metaTitle: maskOwnerNameText(blog.metaTitle),
+                    metaDesc: maskOwnerNameText(blog.metaDesc),
+                    tags: maskOwnerNameText(blog.tags)
+                });
+            }
             res.json(blog);
         } else {
             res.status(404).json({ error: "Blog not found" });

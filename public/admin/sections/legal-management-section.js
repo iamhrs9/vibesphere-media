@@ -126,7 +126,7 @@ window.fetchLegalPages = async function() {
     try {
         const slugs = ['refund', 'terms', 'privacy'];
         for (const slug of slugs) {
-            const res = await fetch(`/api/legal/${slug}`);
+            const res = await fetch(`/api/legal/${slug}?raw=1`, { credentials: 'include' });
             const data = await res.json();
             if (data.success) {
                 window.legalPagesState.pages[slug] = data.content || '';
