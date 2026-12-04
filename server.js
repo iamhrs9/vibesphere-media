@@ -2908,12 +2908,17 @@ function isAdminCookieRequest(req) {
 function maskOwnerNameText(input) {
     if (input == null) return '';
     return String(input)
-        .replace(/(?:Mr\.?\s+|Ms\.?\s+)?Harsh\s+Panwar/gi, 'VibeSphere Media')
+        .replace(/(?:Mr\.?\s+|Ms\.?\s+)?Harsh\s+(?:Panwar|Kumar)(?:'s)?/gi, 'VibeSphere Media')
         .replace(/harsh@vibespheremedia\.in/gi, 'hello@vibespheremedia.in')
         .replace(/https?:\/\/(?:t\.me|telegram\.me)\/HarshPanwar74/gi, 'https://t.me/vibespheremedia')
         .replace(/HarshPanwar74/gi, 'vibespheremedia')
         .replace(/@harsh\.kz/gi, '@vibespheremedia')
-        .replace(/\bHarsh(?:'s)?\b/g, 'VibeSphere Media');
+        .replace(/(?:Mr\.?\s+|Ms\.?\s+)?\bHarsh(?:'s)?\b/g, 'VibeSphere Media')
+        .replace(/(?:Mr\.?\s+|Ms\.?\s+)?\bKumar(?:'s)?\b/gi, 'VibeSphere Media')
+        .replace(/\bVibeSphere Media(?:\s+VibeSphere Media)+\b/g, 'VibeSphere Media')
+        .replace(/<p[^>]*>\s*(?:<strong>|<b>)?\s*(?:Phone|Mobile|Tel|Telephone|WhatsApp|Contact(?:\s*(?:No|Number))?)\s*:?\s*(?:<\/strong>|<\/b>)?\s*(?:\+?91[\s-]*)?83024[\s-]*85826\s*<\/p>/gi, '')
+        .replace(/(?:<br\s*\/?>\s*|\|\s*|,\s*)?(?:Phone|Mobile|Tel|Telephone|WhatsApp|Contact(?:\s*(?:No|Number))?)\s*:\s*(?:\+?91[\s-]*)?83024[\s-]*85826/gi, '')
+        .replace(/(?:\+?91[\s-]*)?83024[\s-]*85826/g, 'hello@vibespheremedia.in');
 }
 
 function sanitizePublicHtmlForOwnerPrivacy(html) {
@@ -2925,6 +2930,13 @@ function sanitizePublicHtmlForOwnerPrivacy(html) {
     out = out.replace(/\{\s*"@type"\s*:\s*"Person"\s*,\s*"name"\s*:\s*"Harsh Panwar"\s*\}\s*,?/gi, '');
     // Remove Harsh's personal Telegram card on contact.html
     out = out.replace(/<!--\s*owner-card:telegram:start\s*-->[\s\S]*?<!--\s*owner-card:telegram:end\s*-->/i, '');
+    // Remove JSON-LD telephone & WhatsApp meta snippet
+    out = out.replace(/^\s*"telephone"\s*:\s*"\+?91\s*83024\s*85826"\s*,?\s*$/gim, '');
+    out = out.replace(/WhatsApp:\s*\+?91\s*83024\s*85826/gi, 'Email: hello@vibespheremedia.in');
+    // Remove/neutralize WhatsApp anchors pointing to 8302485826 in public HTML
+    out = out.replace(/<a\b[^>]*href=["']https?:\/\/(?:wa\.me|api\.whatsapp\.com)[^"']*8302485826[^"']*["'][^>]*>[\s\S]*?<\/a>/gi, '');
+    // Neutralize HR_WHATSAPP constant in careers.html
+    out = out.replace(/const\s+HR_WHATSAPP\s*=\s*["']918302485826["']\s*;/g, 'const HR_WHATSAPP = "";');
     // Update checkout placeholder email
     out = out.replace(/placeholder=["']harsh@vibespheremedia\.in["']/gi, 'placeholder="you@example.com"');
     return maskOwnerNameText(out);
@@ -2935,7 +2947,12 @@ app.get(['/about', '/about.html'], async (_req, res) => {
         const settings = await getOrCreateSiteSettings();
         res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
         if (settings.aboutPageMode === 'fake') {
-            return res.sendFile(path.join(__dirname, 'public', 'abouts.html'));
+            const fakeAboutPath = path.join(__dirname, 'public', 'abouts.html');
+            if (settings.hideOwnerName) {
+                const html = fs.readFileSync(fakeAboutPath, 'utf8');
+                return res.type('html').send(sanitizePublicHtmlForOwnerPrivacy(html));
+            }
+            return res.sendFile(fakeAboutPath);
         }
         const aboutPath = path.join(__dirname, 'public', 'about.html');
         if (settings.hideOwnerName) {
@@ -2949,13 +2966,27 @@ app.get(['/about', '/about.html'], async (_req, res) => {
     }
 });
 
-app.get(['/contact', '/contact.html', '/checkout', '/checkout.html'], async (req, res, next) => {
+app.get('*', async (req, res, next) => {
     try {
+        if (req.path.startsWith('/api/') || req.path.startsWith('/admin') || req.path.startsWith('/staff')) {
+            return next();
+        }
+        const ext = path.extname(req.path).toLowerCase();
+        if (ext && ext !== '.html' && ext !== '.htm') {
+            return next();
+        }
+
         const settings = await getOrCreateSiteSettings();
         if (!settings.hideOwnerName) return next();
-        const fileName = req.path.includes('checkout') ? 'checkout.html' : 'contact.html';
-        const filePath = path.join(__dirname, 'public', fileName);
-        const html = fs.readFileSync(filePath, 'utf8');
+
+        const cleanPath = req.path === '/' ? '/index.html' : (ext ? req.path : `${req.path}.html`);
+        const publicDir = path.resolve(__dirname, 'public');
+        const resolvedPath = path.resolve(publicDir, cleanPath.replace(/^\/+/, ''));
+        if (!resolvedPath.startsWith(publicDir + path.sep) || !fs.existsSync(resolvedPath) || fs.statSync(resolvedPath).isDirectory()) {
+            return next();
+        }
+
+        const html = fs.readFileSync(resolvedPath, 'utf8');
         res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
         return res.type('html').send(sanitizePublicHtmlForOwnerPrivacy(html));
     } catch (_e) {
@@ -7542,7 +7573,7 @@ ${chatHideOwner ? '- Leadership: VibeSphere Media Management & Strategy Team.' :
 - Mission: Helping businesses grow through digital excellence.
 - Language Protocol: Auto-Adapt. Reply in the exact language the user speaks (English -> English, Hindi -> Hindi, Hinglish -> Hinglish).
 There is a website for our company: https://vibespheremedia.in/
-there whatsapp number is +91 8302485826
+${chatHideOwner ? 'Clients can reach support at hello@vibespheremedia.in or via https://vibespheremedia.in/contact' : 'there whatsapp number is +91 8302485826'}
 --- 🚨 CRITICAL RULES (NON-NEGOTIABLE) ---
 1. NO INFO DUMPS: Keep messages extremely short (1-3 sentences max).
 2. STEP-BY-STEP: Ask only ONE question at a time to keep the user engaged.

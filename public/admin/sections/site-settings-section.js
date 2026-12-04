@@ -50,7 +50,7 @@ window.initSiteSettingsSection = async function () {
                                         <h3 class="text-lg font-bold text-slate-800">Hide My Name Sitewide</h3>
                                         <span id="hideOwnerStatusBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Visible</span>
                                     </div>
-                                    <p class="text-slate-500 text-sm mt-1">Turn ON to hide <strong>Harsh Panwar / Harsh</strong> and personal handles across the entire website — including <strong>Terms &amp; Conditions</strong>, <strong>Privacy Policy</strong>, <strong>Refund Policy</strong>, <strong>About</strong>, <strong>Contact</strong>, <strong>Blogs</strong>, and <strong>AI Chat</strong>. Saved database text stays safe and reappears when turned OFF.</p>
+                                    <p class="text-slate-500 text-sm mt-1">Turn ON to hide <strong>Harsh / Kumar</strong>, personal handles, and contact number <strong>8302485826</strong> across the entire website — including <strong>Terms &amp; Conditions</strong>, <strong>Privacy Policy</strong>, <strong>Refund Policy</strong>, <strong>About</strong>, <strong>Contact</strong>, <strong>Blogs</strong>, and <strong>AI Chat</strong>. Saved database text stays safe and reappears when turned OFF.</p>
                                 </div>
                                 <label class="relative inline-flex items-center cursor-pointer ml-4 flex-shrink-0">
                                     <input type="checkbox" id="hideOwnerNameToggle" class="sr-only peer">

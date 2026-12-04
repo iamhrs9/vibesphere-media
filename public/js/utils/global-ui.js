@@ -404,13 +404,16 @@ const VibeUI = {
         if (!window.hideOwnerName || !document.body) return;
 
         const maskText = (value) => String(value ?? '')
-            .replace(/(?:Mr\.?\s+|Ms\.?\s+)?Harsh\s+Panwar/gi, 'VibeSphere Media')
+            .replace(/(?:Mr\.?\s+|Ms\.?\s+)?Harsh\s+(?:Panwar|Kumar)(?:'s)?/gi, 'VibeSphere Media')
             .replace(/harsh@vibespheremedia\.in/gi, 'hello@vibespheremedia.in')
             .replace(/HarshPanwar74/gi, 'vibespheremedia')
             .replace(/@harsh\.kz/gi, '@vibespheremedia')
-            .replace(/\bHarsh(?:'s)?\b/g, 'VibeSphere Media');
+            .replace(/(?:Mr\.?\s+|Ms\.?\s+)?\bHarsh(?:'s)?\b/g, 'VibeSphere Media')
+            .replace(/(?:Mr\.?\s+|Ms\.?\s+)?\bKumar(?:'s)?\b/gi, 'VibeSphere Media')
+            .replace(/\bVibeSphere Media(?:\s+VibeSphere Media)+\b/g, 'VibeSphere Media')
+            .replace(/(?:\+?91[\s-]*)?83024[\s-]*85826/g, 'hello@vibespheremedia.in');
 
-        document.querySelectorAll('[data-owner-card]').forEach((el) => {
+        document.querySelectorAll('[data-owner-card], a[href*="8302485826"]').forEach((el) => {
             el.style.display = 'none';
         });
         document.querySelectorAll('[data-owner-handle]').forEach((el) => {
@@ -427,7 +430,7 @@ const VibeUI = {
         while ((node = walker.nextNode())) {
             const parentTag = node.parentElement?.tagName;
             if (!parentTag || ['SCRIPT', 'STYLE', 'TEXTAREA', 'NOSCRIPT'].includes(parentTag)) continue;
-            if (/\bHarsh\b|@harsh\.kz|HarshPanwar74|harsh@vibespheremedia\.in/i.test(node.nodeValue)) {
+            if (/\b(?:Harsh|Kumar)\b|@harsh\.kz|HarshPanwar74|harsh@vibespheremedia\.in|83024[\s-]*85826/i.test(node.nodeValue)) {
                 const updated = maskText(node.nodeValue);
                 if (updated !== node.nodeValue) node.nodeValue = updated;
             }
