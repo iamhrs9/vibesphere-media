@@ -4913,7 +4913,10 @@ const siteSettingsSchema = new mongoose.Schema({
     isSmmActive: { type: Boolean, default: false },
     isSmmEnabled: { type: Boolean, default: true },
     hideOwnerName: { type: Boolean, default: false },
-    aboutPageMode: { type: String, enum: ['real', 'fake'], default: 'real' }
+    aboutPageMode: { type: String, enum: ['real', 'fake'], default: 'real' },
+    blogBrandingEnabled: { type: Boolean, default: false },
+    blogBrandName: { type: String, default: 'stublogs' },
+    blogAuthorName: { type: String, default: 'StuBlogs Team' }
 }, { timestamps: true });
 const SiteSettings = mongoose.models.SiteSettings || mongoose.model('SiteSettings', siteSettingsSchema);
 
@@ -4958,7 +4961,10 @@ async function getOrCreateSiteSettings() {
                 isSmmActive: false,
                 isSmmEnabled: true,
                 hideOwnerName: false,
-                aboutPageMode: 'real'
+                aboutPageMode: 'real',
+                blogBrandingEnabled: false,
+                blogBrandName: 'stublogs',
+                blogAuthorName: 'StuBlogs Team'
             }
         },
         {
@@ -6106,7 +6112,10 @@ app.get('/api/site-settings/compliance', async (req, res) => {
             success: true,
             isSmmEnabled: settings.isSmmEnabled !== false,
             hideOwnerName: Boolean(settings.hideOwnerName),
-            aboutPageMode: settings.aboutPageMode === 'fake' ? 'fake' : 'real'
+            aboutPageMode: settings.aboutPageMode === 'fake' ? 'fake' : 'real',
+            blogBrandingEnabled: Boolean(settings.blogBrandingEnabled),
+            blogBrandName: String(settings.blogBrandName || 'stublogs').trim() || 'stublogs',
+            blogAuthorName: String(settings.blogAuthorName || 'StuBlogs Team').trim() || 'StuBlogs Team'
         });
     } catch (e) {
         console.error('Error in GET /api/site-settings/compliance:', e);
@@ -6129,6 +6138,15 @@ app.put('/api/admin/site-settings/compliance', checkAuth, async (req, res) => {
         if (req.body.aboutPageMode === 'real' || req.body.aboutPageMode === 'fake') {
             updates.aboutPageMode = req.body.aboutPageMode;
         }
+        if (req.body.blogBrandingEnabled !== undefined) {
+            updates.blogBrandingEnabled = Boolean(req.body.blogBrandingEnabled);
+        }
+        if (req.body.blogBrandName !== undefined) {
+            updates.blogBrandName = String(req.body.blogBrandName || '').trim() || 'stublogs';
+        }
+        if (req.body.blogAuthorName !== undefined) {
+            updates.blogAuthorName = String(req.body.blogAuthorName || '').trim() || 'StuBlogs Team';
+        }
         if (!Object.keys(updates).length) {
             return res.status(400).json({ success: false, error: 'No valid settings fields provided.' });
         }
@@ -6142,7 +6160,10 @@ app.put('/api/admin/site-settings/compliance', checkAuth, async (req, res) => {
             success: true,
             isSmmEnabled: settings.isSmmEnabled !== false,
             hideOwnerName: Boolean(settings.hideOwnerName),
-            aboutPageMode: settings.aboutPageMode === 'fake' ? 'fake' : 'real'
+            aboutPageMode: settings.aboutPageMode === 'fake' ? 'fake' : 'real',
+            blogBrandingEnabled: Boolean(settings.blogBrandingEnabled),
+            blogBrandName: String(settings.blogBrandName || 'stublogs').trim() || 'stublogs',
+            blogAuthorName: String(settings.blogAuthorName || 'StuBlogs Team').trim() || 'StuBlogs Team'
         });
     } catch (e) {
         console.error('Error in PUT /api/admin/site-settings/compliance:', e);

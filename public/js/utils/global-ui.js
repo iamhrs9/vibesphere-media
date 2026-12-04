@@ -455,6 +455,9 @@ const VibeUI = {
                 window.isSmmEnabled = data.isSmmEnabled !== false; // Default to true
                 window.hideOwnerName = Boolean(data.hideOwnerName);
                 window.aboutPageMode = data.aboutPageMode === 'fake' ? 'fake' : 'real';
+                window.blogBrandingEnabled = Boolean(data.blogBrandingEnabled);
+                window.blogBrandName = String(data.blogBrandName || 'stublogs').trim() || 'stublogs';
+                window.blogAuthorName = String(data.blogAuthorName || 'StuBlogs Team').trim() || 'StuBlogs Team';
                 
                 // Globally hide the "Boost Socials" button in Navbar
                 if (!window.isSmmEnabled) {
@@ -473,7 +476,10 @@ const VibeUI = {
                     detail: {
                         isSmmEnabled: window.isSmmEnabled,
                         hideOwnerName: window.hideOwnerName,
-                        aboutPageMode: window.aboutPageMode
+                        aboutPageMode: window.aboutPageMode,
+                        blogBrandingEnabled: window.blogBrandingEnabled,
+                        blogBrandName: window.blogBrandName,
+                        blogAuthorName: window.blogAuthorName
                     }
                 }));
             }
@@ -482,6 +488,9 @@ const VibeUI = {
             window.isSmmEnabled = true; // Fallback
             window.hideOwnerName = false;
             window.aboutPageMode = 'real';
+            window.blogBrandingEnabled = false;
+            window.blogBrandName = 'stublogs';
+            window.blogAuthorName = 'StuBlogs Team';
         }
     },
     updateNavWallet: async () => {

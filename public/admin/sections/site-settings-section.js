@@ -20,7 +20,7 @@ window.initSiteSettingsSection = async function () {
                         <h2 class="text-3xl font-bold text-slate-800 flex items-center gap-3">
                             <i class="ri-settings-4-fill text-indigo-600"></i> Site Settings
                         </h2>
-                        <p class="text-slate-500 mt-1 text-sm font-medium">Manage global compliance modes, name privacy, and About page version.</p>
+                        <p class="text-slate-500 mt-1 text-sm font-medium">Manage global compliance modes, name privacy, blog branding, and About page version.</p>
                     </div>
                 </div>
 
@@ -97,6 +97,48 @@ window.initSiteSettingsSection = async function () {
                             </div>
                         </div>
                     </div>
+
+                    <!-- 4. Blog Branding & Author Name Override -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="p-6">
+                            <div class="flex items-center justify-between gap-4">
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h3 class="text-lg font-bold text-slate-800">Blog Brand &amp; Author Override</h3>
+                                        <span id="blogBrandingBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Default: VibeSphere</span>
+                                    </div>
+                                    <p class="text-slate-500 text-sm mt-1">Turn ON to replace <strong>VibeSphere.</strong> in the blog header and <strong>VibeSphere Team</strong> author badge with your custom brand &amp; author name (e.g. <code>stublogs</code>). Turn OFF anytime to restore VibeSphere branding.</p>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer ml-4 flex-shrink-0">
+                                    <input type="checkbox" id="blogBrandingToggle" class="sr-only peer">
+                                    <div class="w-14 h-7 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-indigo-600"></div>
+                                </label>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-100">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">Top Header Brand Text</label>
+                                    <input type="text" id="blogBrandNameInput" placeholder="stublogs" value="stublogs"
+                                        class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50 focus:bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">Blog Author Display Name</label>
+                                    <input type="text" id="blogAuthorNameInput" placeholder="StuBlogs Team" value="StuBlogs Team"
+                                        class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50 focus:bg-white">
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-3 mt-4 flex-wrap">
+                                <a href="/blog" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700 bg-indigo-50 px-3.5 py-2 rounded-xl transition">
+                                    <i class="ri-external-link-line"></i> Preview /blog
+                                </a>
+                                <button type="button" id="saveBlogBrandingBtn"
+                                    class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition cursor-pointer">
+                                    Save Blog Names
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div id="settingsLoading" class="mt-8 text-center hidden">
@@ -110,6 +152,10 @@ window.initSiteSettingsSection = async function () {
         const hideOwnerToggle = document.getElementById('hideOwnerNameToggle');
         const realBtn = document.getElementById('aboutModeRealBtn');
         const fakeBtn = document.getElementById('aboutModeFakeBtn');
+        const blogBrandingToggle = document.getElementById('blogBrandingToggle');
+        const blogBrandInput = document.getElementById('blogBrandNameInput');
+        const blogAuthorInput = document.getElementById('blogAuthorNameInput');
+        const saveBlogBrandingBtn = document.getElementById('saveBlogBrandingBtn');
         const loader = document.getElementById('settingsLoading');
 
         const renderSettingsUI = (data) => {
@@ -142,6 +188,25 @@ window.initSiteSettingsSection = async function () {
                 fakeBtn.className = mode === 'fake'
                     ? 'text-left p-4 rounded-xl border-2 border-indigo-600 bg-indigo-50/60 transition cursor-pointer'
                     : 'text-left p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 transition cursor-pointer';
+            }
+
+            if (typeof data.blogBrandingEnabled === 'boolean' && blogBrandingToggle) {
+                blogBrandingToggle.checked = data.blogBrandingEnabled;
+            }
+            if (blogBrandInput && typeof data.blogBrandName === 'string') {
+                blogBrandInput.value = data.blogBrandName || 'stublogs';
+            }
+            if (blogAuthorInput && typeof data.blogAuthorName === 'string') {
+                blogAuthorInput.value = data.blogAuthorName || 'StuBlogs Team';
+            }
+            const blogBadge = document.getElementById('blogBrandingBadge');
+            if (blogBadge) {
+                const enabled = Boolean(data.blogBrandingEnabled);
+                const brandText = data.blogBrandName || 'stublogs';
+                blogBadge.textContent = enabled ? `Active: ${brandText}` : 'Default: VibeSphere';
+                blogBadge.className = enabled
+                    ? 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800'
+                    : 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600';
             }
         };
 
@@ -193,6 +258,25 @@ window.initSiteSettingsSection = async function () {
 
         fakeBtn.addEventListener('click', () => {
             saveComplianceUpdate({ aboutPageMode: 'fake' });
+        });
+
+        blogBrandingToggle.addEventListener('change', (e) => {
+            const nextVal = e.target.checked;
+            saveComplianceUpdate({
+                blogBrandingEnabled: nextVal,
+                blogBrandName: blogBrandInput.value.trim() || 'stublogs',
+                blogAuthorName: blogAuthorInput.value.trim() || 'StuBlogs Team'
+            }, () => {
+                e.target.checked = !nextVal;
+            });
+        });
+
+        saveBlogBrandingBtn.addEventListener('click', () => {
+            saveComplianceUpdate({
+                blogBrandingEnabled: blogBrandingToggle.checked,
+                blogBrandName: blogBrandInput.value.trim() || 'stublogs',
+                blogAuthorName: blogAuthorInput.value.trim() || 'StuBlogs Team'
+            });
         });
     }
 

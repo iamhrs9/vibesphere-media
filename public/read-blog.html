@@ -315,7 +315,7 @@
     <header>
         <div class="nav-inner">
             <a href="/blog.html" class="back-btn"><i class="ri-arrow-left-line"></i> Back to Blog</a>
-            <span style="font-weight: 700; color: #1e293b;">VibeSphere<span style="color:#8b5cf6">.</span></span>
+            <span id="blogTopBrand" style="font-weight: 700; color: #1e293b;">VibeSphere<span style="color:#8b5cf6">.</span></span>
         </div>
     </header>
 
@@ -334,9 +334,9 @@
 
             <div class="meta-bar">
                 <div class="author-info">
-                    <div class="author-avatar">V</div>
+                    <div class="author-avatar" id="blogAuthorAvatar">V</div>
                     <div class="author-details">
-                        <p>VibeSphere Team</p>
+                        <p id="blogAuthorName">VibeSphere Team</p>
                         <span id="bDate">Loading Date...</span>
                     </div>
                 </div>
@@ -363,8 +363,8 @@
     <footer
         style="background: #ffffff; color: #333; padding: 40px 5%; text-align: center; border-top: 1px solid #eaeaea; margin-top: 80px;">
         <div style="margin-bottom: 20px;">
-            <h2 style="color: #333; font-weight: 700; margin-bottom: 5px;">VibeSphere Media</h2>
-            <p style="color: #666; font-size: 0.9rem;">Growing Brands Digitally.</p>
+            <h2 id="blogFooterBrand" style="color: #333; font-weight: 700; margin-bottom: 5px;">VibeSphere Media</h2>
+            <p id="blogFooterTagline" style="color: #666; font-size: 0.9rem;">Growing Brands Digitally.</p>
         </div>
         <div style="display: flex; justify-content: center; gap: 25px; flex-wrap: wrap; margin-bottom: 25px;">
             <a href="/" style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">Home</a>
@@ -380,16 +380,44 @@
                 style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">Support</a>
         </div>
         <div style="border-top: 1px solid #f0f0f0; padding-top: 20px;">
-            <p style="font-size: 0.8rem; color: #888;">&copy; 2026 VibeSphere Media. All rights reserved.</p>
+            <p id="blogFooterCopy" style="font-size: 0.8rem; color: #888;">&copy; 2026 VibeSphere Media. All rights reserved.</p>
         </div>
     </footer>
 
     <script>
         const slug = window.location.pathname.split('/').pop();
+        let activeBlogBrandSuffix = 'VibeSphere Blog';
 
-        fetch(`/api/blog/${slug}`)
-            .then(res => res.json())
-            .then(blog => {
+        function applyBlogBrandingSettings(settings) {
+            if (!settings || !settings.blogBrandingEnabled) return;
+            const brandName = String(settings.blogBrandName || 'stublogs').trim() || 'stublogs';
+            const authorName = String(settings.blogAuthorName || 'StuBlogs Team').trim() || 'StuBlogs Team';
+            const avatarLetter = authorName.charAt(0).toUpperCase() || 'S';
+
+            activeBlogBrandSuffix = brandName;
+
+            const topBrandEl = document.getElementById('blogTopBrand');
+            if (topBrandEl) topBrandEl.textContent = brandName;
+
+            const authorAvatarEl = document.getElementById('blogAuthorAvatar');
+            if (authorAvatarEl) authorAvatarEl.textContent = avatarLetter;
+
+            const authorNameEl = document.getElementById('blogAuthorName');
+            if (authorNameEl) authorNameEl.textContent = authorName;
+
+            const footerBrandEl = document.getElementById('blogFooterBrand');
+            if (footerBrandEl) footerBrandEl.textContent = brandName;
+
+            const footerCopyEl = document.getElementById('blogFooterCopy');
+            if (footerCopyEl) footerCopyEl.innerHTML = `&copy; 2026 ${brandName.replace(/</g, '&lt;')}. All rights reserved.`;
+        }
+
+        Promise.all([
+            fetch(`/api/blog/${slug}`).then(res => res.json()),
+            fetch('/api/site-settings/compliance', { credentials: 'include' }).then(res => res.json()).catch(() => null)
+        ])
+            .then(([blog, settings]) => {
+                applyBlogBrandingSettings(settings);
                 document.getElementById('loading').style.display = 'none';
 
                 if (blog.error) {
@@ -415,7 +443,7 @@
                 const title = blog.title || blog.titleHinglish || blog.titleHindi || "Untitled Post";
                 document.getElementById('bTitle').innerText = title;
                 // Agar admin panel se metaTitle daala hai toh wo, warna normal title
-                document.title = `${blog.metaTitle || title} | VibeSphere Blog`;
+                document.title = `${blog.metaTitle || title} | ${activeBlogBrandSuffix}`;
 
                 // 4. Set Content (🔥 WITH DOMPURIFY SECURITY)
                 const rawContent = blog.content || blog.contentHinglish || blog.contentHindi || "No content.";

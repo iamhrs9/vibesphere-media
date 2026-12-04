@@ -358,7 +358,7 @@
 
     <nav class="global-nav">
         <div class="nav-container">
-            <a href="/" class="logo-link">
+            <a href="/" class="logo-link" id="blogNavLogoLink">
                 <img src="/logo.webp" alt="VibeSphere Media Logo" class="logo-img">
             </a>
 
@@ -433,11 +433,26 @@
     </div>
 
     <footer style="background: #1e293b; color: white; padding: 40px 0; text-align: center; margin-top: auto;">
-        <p style="opacity: 0.7; font-size: 0.9rem;">&copy; 2026 VibeSphere Media. Built for You.</p>
+        <p id="blogListFooterCopy" style="opacity: 0.7; font-size: 0.9rem;">&copy; 2026 VibeSphere Media. Built for You.</p>
     </footer>
 
     <script>let allPublishedBlogs = []; // Global array taaki baar-baar API call na karni pade
         let currentCategory = 'All';
+
+        document.addEventListener('complianceLoaded', (event) => {
+            const detail = event?.detail || {};
+            if (!detail.blogBrandingEnabled) return;
+            const brandName = String(detail.blogBrandName || 'stublogs').trim() || 'stublogs';
+            document.title = `Latest Insights & Growth Blog | ${brandName}`;
+            const logoLink = document.getElementById('blogNavLogoLink');
+            if (logoLink) {
+                logoLink.innerHTML = `<span style="font-weight:800;font-size:1.35rem;color:#0f172a;letter-spacing:-0.02em;">${brandName.replace(/</g, '&lt;')}</span>`;
+            }
+            const footerCopy = document.getElementById('blogListFooterCopy');
+            if (footerCopy) {
+                footerCopy.innerHTML = `&copy; 2026 ${brandName.replace(/</g, '&lt;')}. Built for You.`;
+            }
+        });
 
         // Fetch Blogs API
         fetch('/api/blogs')
