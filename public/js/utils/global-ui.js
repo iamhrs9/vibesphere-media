@@ -411,6 +411,17 @@ const VibeUI = {
             .replace(/(?:Mr\.?\s+|Ms\.?\s+)?\bHarsh(?:'s)?\b/g, 'VibeSphere Media')
             .replace(/(?:Mr\.?\s+|Ms\.?\s+)?\bKumar(?:'s)?\b/gi, 'VibeSphere Media')
             .replace(/\bVibeSphere Media(?:\s+VibeSphere Media)+\b/g, 'VibeSphere Media')
+            .replace(/Ward\s*NO\.?\s*03\s*,?\s*Village\s*1KLM\s*,?\s*Po\s*4KPD\s*,?\s*Rawla\s*Mandi\s*,?\s*Sri\s*Ganganagar\s*,?\s*Rajasthan(?:\s*[-,]?\s*335707)?/gi, 'Vijay Nagar, Indore, Madhya Pradesh 452010')
+            .replace(/Kupli\s*Road\s*,?\s*Gharsana\s*,?\s*Sri\s*Ganganagar\s*,?\s*Rajasthan(?:\s*[-,]?\s*335707)?/gi, 'Vijay Nagar, Indore, Madhya Pradesh 452010')
+            .replace(/SRI\s*GANGANAGAR\s*,\s*RAJASTHAN/g, 'INDORE, MADHYA PRADESH')
+            .replace(/Sri\s*Ganganagar\s*,?\s*Rajasthan\s*[-,]?\s*335707/gi, 'Vijay Nagar, Indore, Madhya Pradesh 452010')
+            .replace(/Sri\s*Ganganagar\s*,?\s*Rajasthan/gi, 'Indore, Madhya Pradesh')
+            .replace(/Jaipur\s*,?\s*Rajasthan(?:\s*[-,]?\s*302001)?/gi, 'Indore, Madhya Pradesh')
+            .replace(/Sri\s*Ganganagar/gi, 'Indore')
+            .replace(/\b(?:Rawla\s*Mandi|Gharsana|1KLM|4KPD)\b/gi, 'Vijay Nagar')
+            .replace(/\bJaipur\b/gi, 'Indore')
+            .replace(/\bRajasthan\b/gi, 'Madhya Pradesh')
+            .replace(/\b335707\b/g, '452010')
             .replace(/(?:\+?91[\s-]*)?83024[\s-]*85826/g, 'hello@vibespheremedia.in');
 
         document.querySelectorAll('[data-owner-card], a[href*="8302485826"]').forEach((el) => {
@@ -430,7 +441,7 @@ const VibeUI = {
         while ((node = walker.nextNode())) {
             const parentTag = node.parentElement?.tagName;
             if (!parentTag || ['SCRIPT', 'STYLE', 'TEXTAREA', 'NOSCRIPT'].includes(parentTag)) continue;
-            if (/\b(?:Harsh|Kumar)\b|@harsh\.kz|HarshPanwar74|harsh@vibespheremedia\.in|83024[\s-]*85826/i.test(node.nodeValue)) {
+            if (/\b(?:Harsh|Kumar|Ganganagar|Rajasthan|Jaipur|Rawla|Gharsana|335707)\b|@harsh\.kz|HarshPanwar74|harsh@vibespheremedia\.in|83024[\s-]*85826/i.test(node.nodeValue)) {
                 const updated = maskText(node.nodeValue);
                 if (updated !== node.nodeValue) node.nodeValue = updated;
             }

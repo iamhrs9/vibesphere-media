@@ -2916,6 +2916,17 @@ function maskOwnerNameText(input) {
         .replace(/(?:Mr\.?\s+|Ms\.?\s+)?\bHarsh(?:'s)?\b/g, 'VibeSphere Media')
         .replace(/(?:Mr\.?\s+|Ms\.?\s+)?\bKumar(?:'s)?\b/gi, 'VibeSphere Media')
         .replace(/\bVibeSphere Media(?:\s+VibeSphere Media)+\b/g, 'VibeSphere Media')
+        .replace(/Ward\s*NO\.?\s*03\s*,?\s*Village\s*1KLM\s*,?\s*Po\s*4KPD\s*,?\s*Rawla\s*Mandi\s*,?\s*Sri\s*Ganganagar\s*,?\s*Rajasthan(?:\s*[-,]?\s*335707)?/gi, 'Vijay Nagar, Indore, Madhya Pradesh 452010')
+        .replace(/Kupli\s*Road\s*,?\s*Gharsana\s*,?\s*Sri\s*Ganganagar\s*,?\s*(?:<br\s*\/?>\s*)?Rajasthan(?:\s*[-,]?\s*335707)?/gi, 'Vijay Nagar, Indore, Madhya Pradesh 452010')
+        .replace(/SRI\s*GANGANAGAR\s*,\s*RAJASTHAN/g, 'INDORE, MADHYA PRADESH')
+        .replace(/Sri\s*Ganganagar\s*,?\s*Rajasthan\s*[-,]?\s*335707/gi, 'Vijay Nagar, Indore, Madhya Pradesh 452010')
+        .replace(/Sri\s*Ganganagar\s*,?\s*Rajasthan/gi, 'Indore, Madhya Pradesh')
+        .replace(/Jaipur\s*,?\s*Rajasthan(?:\s*[-,]?\s*302001)?/gi, 'Indore, Madhya Pradesh')
+        .replace(/Sri\s*Ganganagar/gi, 'Indore')
+        .replace(/\b(?:Rawla\s*Mandi|Gharsana|1KLM|4KPD)\b/gi, 'Vijay Nagar')
+        .replace(/\bJaipur\b/gi, 'Indore')
+        .replace(/\bRajasthan\b/gi, 'Madhya Pradesh')
+        .replace(/\b335707\b/g, '452010')
         .replace(/<p[^>]*>\s*(?:<strong>|<b>)?\s*(?:Phone|Mobile|Tel|Telephone|WhatsApp|Contact(?:\s*(?:No|Number))?)\s*:?\s*(?:<\/strong>|<\/b>)?\s*(?:\+?91[\s-]*)?83024[\s-]*85826\s*<\/p>/gi, '')
         .replace(/(?:<br\s*\/?>\s*|\|\s*|,\s*)?(?:Phone|Mobile|Tel|Telephone|WhatsApp|Contact(?:\s*(?:No|Number))?)\s*:\s*(?:\+?91[\s-]*)?83024[\s-]*85826/gi, '')
         .replace(/(?:\+?91[\s-]*)?83024[\s-]*85826/g, 'hello@vibespheremedia.in');
@@ -7568,7 +7579,7 @@ You are 'VibeSphere AI', the lead strategy consultant and high-closing sales exp
 --- YOUR IDENTITY & COMPANY KNOWLEDGE ---
 - Created by: VibeSphere Media Tech Team.
 ${chatHideOwner ? '- Leadership: VibeSphere Media Management & Strategy Team.' : '- Leadership: Mr. Mukesh Prajapat (Founder & Payments Head) & Mr. Harsh Panwar (CEO & Head of Tech).'}
-- Establishment: 2022. Headquarters: Jaipur, Rajasthan, India.
+- Establishment: 2022. Headquarters: ${chatHideOwner ? 'Indore, Madhya Pradesh, India.' : 'Jaipur, Rajasthan, India.'}
 - Track Record: 1200+ happy clients, 4.9/5 average rating, 24/7 WhatsApp Support.
 - Mission: Helping businesses grow through digital excellence.
 - Language Protocol: Auto-Adapt. Reply in the exact language the user speaks (English -> English, Hindi -> Hindi, Hinglish -> Hinglish).
@@ -7595,7 +7606,7 @@ ${chatHideOwner ? 'Clients can reach support at hello@vibespheremedia.in or via 
 
 --- 🧠 PSYCHOLOGICAL SALES TACTICS (USE THESE AGGRESSIVELY) ---
 1. FOMO (Fear of Missing Out): Emphasize what they lose. Example: "Sir, bina website ke aap 50% customers loose kar rahe hain jo Google par search kar rahe hain."
-2. Authority & Trust: "Humari agency Jaipur based hai, 1200+ clients hain. Local freelancer bhag jayega, hum yahi hain."
+2. Authority & Trust: "Humari agency ${chatHideOwner ? 'Indore' : 'Jaipur'} based hai, 1200+ clients hain. Local freelancer bhag jayega, hum yahi hain."
 3. Urgency: "Sir, Web Dev team ke paas sirf 2 slots bache hain iss week ke liye. Aaj lock karenge toh free Domain mil jayega."
 4. Investment Frame: If they say it's expensive, reply: "Sir, ye kharcha nahi, Investment hai. Ek client bhi website se aaya toh pura paisa wapas!"
 
