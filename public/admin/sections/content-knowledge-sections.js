@@ -1,7 +1,7 @@
 (function () {
     const SECTION_HTML = {
         "resources-section": "<div id=\"resources-section\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section resource-shell\">\n                    <div class=\"section-header\">\n                        <div>\n                            <h2 class=\"section-title\">Resource Management</h2>\n                            <p class=\"section-subtitle\">A cleaner cloud-drive style knowledge base with upload-first actions and richer file cards.</p>\n                        </div>\n                        <div class=\"section-actions\">\n                            <button class=\"section-refresh-btn\" onclick=\"fetchAdminResources()\"><i class=\"ri-refresh-line\"></i> Refresh</button>\n                        </div>\n                    </div>\n\n                    <div class=\"resource-dropzone\" id=\"resourceDropzone\" onclick=\"document.getElementById('resType').value='pdf'; toggleResourceInput(); document.getElementById('resFile').click();\">\n                        <div>\n                            <div style=\"font-size:2rem;margin-bottom:8px;\">☁️</div>\n                            <strong style=\"display:block;font-size:1.05rem;color:var(--text);\">Drag and drop files here to upload</strong>\n                            <p class=\"section-subtitle\" style=\"margin-top:8px;\">Perfect for PDFs, playbooks, reference docs, and shareable links.</p>\n                        </div>\n                    </div>\n\n                    <div class=\"staff-card\" style=\"padding:20px;margin:0;\">\n                        <div class=\"resource-form-grid\">\n                            <div class=\"toolbar-field\" style=\"margin:0;\">\n                                <label>Title</label>\n                                <input type=\"text\" id=\"resTitle\" placeholder=\"e.g. Sales Script v2\">\n                            </div>\n                            <div class=\"toolbar-field\" style=\"margin:0;\">\n                                <label>Type</label>\n                                <select id=\"resType\" onchange=\"toggleResourceInput()\">\n                                    <option value=\"link\">Link</option>\n                                    <option value=\"text\">Text</option>\n                                    <option value=\"pdf\">PDF Upload</option>\n                                </select>\n                            </div>\n                            <div id=\"resContentWrap\" class=\"toolbar-field\" style=\"margin:0;\">\n                                <label>Content / URL</label>\n                                <input type=\"text\" id=\"resContent\" placeholder=\"https://... or paste notes\">\n                            </div>\n                            <div id=\"resFileWrap\" class=\"toolbar-field\" style=\"display:none;margin:0;\">\n                                <label>PDF File</label>\n                                <input type=\"file\" id=\"resFile\" accept=\".pdf\">\n                            </div>\n                            <button onclick=\"addResource()\" class=\"btn-publish\">Add Resource</button>\n                        </div>\n                    </div>\n\n                    <div id=\"resourcesList\" class=\"resource-drive-grid\"></div>\n                </div>\n            </div>",
-        "blogs": "<div id=\"blogs\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section\">\n                    <div class=\"section-header\">\n                        <div>\n                            <h2 id=\"formTitle\" class=\"section-title\">Write Blog</h2>\n                            <p class=\"section-subtitle\">A calmer writing environment inspired by modern editorial tools, with the publishing controls moved into a dedicated settings rail.</p>\n                        </div>\n                    </div>\n\n                    <div class=\"blog-shell\">\n                        <div class=\"editor-shell\">\n                            <form id=\"blogForm\">\n                                <input type=\"hidden\" id=\"editBlogId\">\n                                <input type=\"hidden\" id=\"bImage\">\n\n                                <div id=\"blogCoverDropzone\" class=\"cover-dropzone\" onclick=\"document.getElementById('blogCoverFile').click()\">\n                                    <div class=\"cover-copy\">\n                                        <div style=\"font-size:2rem;margin-bottom:10px;\">🖼️</div>\n                                        <strong style=\"display:block;font-size:1.08rem;\">Upload Cover Image</strong>\n                                        <p style=\"margin:8px 0 0;color:inherit;\">Drag an image here or click to choose a cover. Image URLs still work too.</p>\n                                    </div>\n                                </div>\n                                <input type=\"file\" id=\"blogCoverFile\" accept=\"image/*\" style=\"display:none;\">\n\n                                <input type=\"text\" id=\"bTitle\" class=\"blog-title-input\" placeholder=\"Untitled story\" required onkeyup=\"generateSlug()\">\n\n                                <div class=\"toolbar-field\" style=\"margin-bottom:16px;\">\n                                    <label>Slug</label>\n                                    <input type=\"text\" id=\"bSlug\" readonly style=\"background:#f8fafc;color:#64748b;\">\n                                </div>\n\n                                <div class=\"form-group\" style=\"margin-bottom:0;\">\n                                    <label style=\"margin-bottom:10px;\">Story Content</label>\n                                    <textarea id=\"bContent\" rows=\"15\" placeholder=\"Start writing your next article...\"></textarea>\n                                </div>\n\n                                <div style=\"display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;\">\n                                    <button type=\"submit\" class=\"btn-publish\" id=\"submitBtn\">Save Blog</button>\n                                    <button type=\"button\" class=\"btn-cancel\" id=\"cancelBtn\" onclick=\"resetForm()\">Cancel</button>\n                                </div>\n                            </form>\n                        </div>\n\n                        <aside class=\"editor-settings\">\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">Publishing</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Status</label>\n                                    <select id=\"bStatus\" required>\n                                        <option value=\"Published\">Published</option>\n                                        <option value=\"Draft\">Draft</option>\n                                    </select>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Category</label>\n                                    <select id=\"bCategory\" required>\n                                        <option value=\"\">Select Category</option>\n                                        <option value=\"Digital Marketing\">Digital Marketing</option>\n                                        <option value=\"Web Development\">Web Development</option>\n                                        <option value=\"Instagram Growth\">Instagram Growth</option>\n                                        <option value=\"Business Tips\">Business Tips</option>\n                                        <option value=\"Tech News\">Tech News</option>\n                                    </select>\n                                </div>\n                            </div>\n\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">Discoverability</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Tags</label>\n                                    <input type=\"text\" id=\"bTags\" placeholder=\"SEO, growth, strategy\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Cover Image URL</label>\n                                    <input type=\"text\" id=\"bImageProxy\" placeholder=\"Paste image link here...\">\n                                </div>\n                            </div>\n\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">SEO Settings</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Meta Title</label>\n                                    <input type=\"text\" id=\"bMetaTitle\" maxlength=\"60\" placeholder=\"SEO optimized title for Google...\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Meta Description</label>\n                                    <textarea id=\"bMetaDesc\" rows=\"4\" maxlength=\"160\" placeholder=\"Write a short, catchy description for search results...\"></textarea>\n                                </div>\n                            </div>\n                        </aside>\n                    </div>\n\n                    <div class=\"modern-table-shell\">\n                        <div class=\"table-head\">\n                            <div>\n                                <h3 style=\"margin:0;font-size:1.02rem;color:var(--text);\">Existing Blogs</h3>\n                                <p class=\"section-subtitle\" style=\"margin-top:6px;\">Published and drafted posts in a cleaner editorial library.</p>\n                            </div>\n                            <div class=\"section-actions\">\n                                <button onclick=\"fetchBlogs()\" class=\"section-refresh-btn\"><i class=\"ri-refresh-line\"></i> Refresh</button>\n                            </div>\n                        </div>\n                        <div id=\"blogsTable\" class=\"record-card-grid\"></div>\n                    </div>\n                </div>\n            </div>"
+        "blogs": "<div id=\"blogs\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section\">\n                    <div class=\"section-header\">\n                        <div>\n                            <h2 id=\"formTitle\" class=\"section-title\">Write Blog</h2>\n                            <p class=\"section-subtitle\">A calmer writing environment inspired by modern editorial tools, with the publishing controls moved into a dedicated settings rail.</p>\n                        </div>\n                    </div>\n\n                    <div class=\"blog-shell\">\n                        <div class=\"editor-shell\">\n                            <form id=\"blogForm\">\n                                <input type=\"hidden\" id=\"editBlogId\">\n                                <input type=\"hidden\" id=\"bImage\">\n\n                                <div id=\"blogCoverDropzone\" class=\"cover-dropzone\" onclick=\"document.getElementById('blogCoverFile').click()\">\n                                    <img id=\"blogCoverPreviewImg\" referrerpolicy=\"no-referrer\" alt=\"Blog cover preview\" style=\"display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;\">\n                                    <div class=\"cover-copy\">\n                                        <div style=\"font-size:2rem;margin-bottom:10px;\">🖼️</div>\n                                        <strong id=\"blogCoverStatusTitle\" style=\"display:block;font-size:1.08rem;\">Upload Cover Image</strong>\n                                        <p id=\"blogCoverStatusHint\" style=\"margin:8px 0 0;color:inherit;\">Drag an image here or click to choose a cover. Image URLs still work too.</p>\n                                    </div>\n                                </div>\n                                <input type=\"file\" id=\"blogCoverFile\" accept=\"image/*\" style=\"display:none;\">\n\n                                <input type=\"text\" id=\"bTitle\" class=\"blog-title-input\" placeholder=\"Untitled story\" required onkeyup=\"generateSlug()\">\n\n                                <div class=\"toolbar-field\" style=\"margin-bottom:16px;\">\n                                    <label>Slug</label>\n                                    <input type=\"text\" id=\"bSlug\" readonly style=\"background:#f8fafc;color:#64748b;\">\n                                </div>\n\n                                <div class=\"form-group\" style=\"margin-bottom:0;\">\n                                    <label style=\"margin-bottom:10px;\">Story Content</label>\n                                    <textarea id=\"bContent\" rows=\"15\" placeholder=\"Start writing your next article...\"></textarea>\n                                </div>\n\n                                <div style=\"display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;\">\n                                    <button type=\"submit\" class=\"btn-publish\" id=\"submitBtn\">Save Blog</button>\n                                    <button type=\"button\" class=\"btn-cancel\" id=\"cancelBtn\" onclick=\"resetForm()\" style=\"display:none;\">Cancel</button>\n                                </div>\n                            </form>\n                        </div>\n\n                        <aside class=\"editor-settings\">\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">Publishing</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Status</label>\n                                    <select id=\"bStatus\" required>\n                                        <option value=\"Published\">Published</option>\n                                        <option value=\"Draft\">Draft</option>\n                                    </select>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Category</label>\n                                    <select id=\"bCategory\" required>\n                                        <option value=\"\">Select Category</option>\n                                        <option value=\"General\">General</option>\n                                        <option value=\"Digital Marketing\">Digital Marketing</option>\n                                        <option value=\"Web Development\">Web Development</option>\n                                        <option value=\"Instagram Growth\">Instagram Growth</option>\n                                        <option value=\"Business Tips\">Business Tips</option>\n                                        <option value=\"Tech News\">Tech News</option>\n                                    </select>\n                                </div>\n                            </div>\n\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">Discoverability</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Tags</label>\n                                    <input type=\"text\" id=\"bTags\" placeholder=\"SEO, growth, strategy\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Cover Image URL</label>\n                                    <input type=\"text\" id=\"bImageProxy\" placeholder=\"Paste image link here...\">\n                                </div>\n                            </div>\n\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">SEO Settings</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Meta Title</label>\n                                    <input type=\"text\" id=\"bMetaTitle\" maxlength=\"60\" placeholder=\"SEO optimized title for Google...\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Meta Description</label>\n                                    <textarea id=\"bMetaDesc\" rows=\"4\" maxlength=\"160\" placeholder=\"Write a short, catchy description for search results...\"></textarea>\n                                </div>\n                            </div>\n                        </aside>\n                    </div>\n\n                    <div class=\"modern-table-shell\">\n                        <div class=\"table-head\">\n                            <div>\n                                <h3 style=\"margin:0;font-size:1.02rem;color:var(--text);\">Existing Blogs</h3>\n                                <p class=\"section-subtitle\" style=\"margin-top:6px;\">Published and drafted posts in a cleaner editorial library.</p>\n                            </div>\n                            <div class=\"section-actions\">\n                                <button onclick=\"fetchBlogs()\" class=\"section-refresh-btn\"><i class=\"ri-refresh-line\"></i> Refresh</button>\n                            </div>\n                        </div>\n                        <div id=\"blogsTable\" class=\"record-card-grid\"></div>\n                    </div>\n                </div>\n            </div>"
     };
 
     function mountSections(sectionIds) {
@@ -14,7 +14,14 @@
     }
 
     window.mountAdminContentKnowledgeSections = function () {
-        mountSections(["resources-section","blogs"]);
+        mountSections(["resources-section", "blogs"]);
+        if (typeof window.bindContentKnowledgeEvents === 'function') {
+            window.bindContentKnowledgeEvents();
+        }
+        const blogsSection = document.getElementById('blogs');
+        if (blogsSection?.classList.contains('active') && typeof window.initBlogEditor === 'function') {
+            window.initBlogEditor();
+        }
     };
 })();
 
@@ -97,11 +104,84 @@ async function moderateReview(packageId, reviewId, status) {
 // ==========================================
 // ✍️ 3. BLOGS MANAGEMENT
 // ==========================================
+let isBlogCoverUploading = false;
+let blogEditorInitPromise = null;
+
+async function initBlogEditor() {
+    const textarea = document.getElementById('bContent');
+    if (!textarea || typeof tinymce === 'undefined') return null;
+
+    const existing = tinymce.get('bContent');
+    if (existing) return existing;
+
+    if (blogEditorInitPromise) return blogEditorInitPromise;
+
+    blogEditorInitPromise = tinymce.init({
+        selector: '#bContent',
+        height: 520,
+        plugins: 'link image lists table wordcount autoresize',
+        toolbar: 'blocks | bold italic underline | bullist numlist blockquote | link image | undo redo',
+        toolbar_mode: 'floating',
+        menubar: false,
+        branding: false,
+        statusbar: false,
+        automatic_uploads: true,
+        images_upload_handler: async (blobInfo) => {
+            const formData = new FormData();
+            formData.append('image', blobInfo.blob(), blobInfo.filename());
+            const res = await fetch('/api/admin/blogs/upload-image', {
+                method: 'POST',
+                body: formData,
+                credentials: 'include'
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success || !data.imageUrl) {
+                throw new Error(data.error || data.message || 'Image upload failed');
+            }
+            return data.imageUrl;
+        },
+        content_style: "body{font-family:Inter,Roboto,sans-serif;font-size:16px;line-height:1.8;color:#0f172a;max-width:760px;margin:0 auto;padding:24px;background:#fff;}h1,h2,h3{letter-spacing:-0.03em;}"
+    }).then((editors) => {
+        blogEditorInitPromise = null;
+        return (editors && editors[0]) || tinymce.get('bContent') || null;
+    }).catch((err) => {
+        console.error('TinyMCE init failed:', err);
+        blogEditorInitPromise = null;
+        return null;
+    });
+
+    return blogEditorInitPromise;
+}
+
+function getBlogEditorContent() {
+    const editor = typeof tinymce !== 'undefined' ? tinymce.get('bContent') : null;
+    if (editor) return editor.getContent();
+    return document.getElementById('bContent')?.value || '';
+}
+
+function setBlogEditorContent(html) {
+    const value = html || '';
+    const textarea = document.getElementById('bContent');
+    if (textarea) textarea.value = value;
+
+    const editor = typeof tinymce !== 'undefined' ? tinymce.get('bContent') : null;
+    if (editor) {
+        editor.setContent(value);
+        return;
+    }
+
+    initBlogEditor().then((initializedEditor) => {
+        if (initializedEditor) initializedEditor.setContent(value);
+    });
+}
+
 async function fetchBlogs() {
     try {
         const res = await fetch('/api/blogs', { credentials: 'include' });
+        if (!res.ok) throw new Error('Failed to fetch blogs');
         allBlogs = await res.json();
         const grid = document.getElementById('blogsTable');
+        if (!grid) return;
         grid.innerHTML = '';
         allBlogs = Array.isArray(allBlogs) ? allBlogs : [];
         if (!allBlogs.length) {
@@ -114,7 +194,7 @@ async function fetchBlogs() {
             return `
                 <article class="blog-archive-card">
                     ${blog.image
-                        ? `<img src="${blog.image}" alt="${escapeHtml(displayTitle)}">`
+                        ? `<img src="${escapeHtml(blog.image)}" referrerpolicy="no-referrer" alt="${escapeHtml(displayTitle)}" onerror="this.style.display='none'">`
                         : `<div style="height:160px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#eff6ff,#f8fafc);color:#64748b;font-weight:700;">No Cover Image</div>`}
                     <div class="blog-archive-body">
                         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
@@ -134,107 +214,367 @@ async function fetchBlogs() {
                 </article>
             `;
         }).join('');
-    } catch (e) { }
+    } catch (e) {
+        console.error('Fetch blogs error:', e);
+    }
 }
 function generateSlug() {
-    const title = document.getElementById('bTitle').value;
-    document.getElementById('bSlug').value = title.toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/[\s_-]+/g, '-').replace(/^-+|-+$/g, '');
+    const titleEl = document.getElementById('bTitle');
+    const slugEl = document.getElementById('bSlug');
+    if (!titleEl || !slugEl) return;
+    slugEl.value = titleEl.value.toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/[\s_-]+/g, '-').replace(/^-+|-+$/g, '');
 }
-function updateBlogCoverPreview(imageUrl) {
+let blogLinkResolveTimer = null;
+
+function normalizeBlogImageInput(rawUrl) {
+    let url = String(rawUrl || '').trim();
+    if (!url) return '';
+    if (url.startsWith('data:image/') || url.startsWith('blob:') || url.startsWith('/')) return url;
+
+    if (!/^https?:\/\//i.test(url)) {
+        if (/^\/\//.test(url)) url = `https:${url}`;
+        else if (/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(url)) url = `https://${url}`;
+    }
+
+    try {
+        const parsed = new URL(url);
+        const host = parsed.hostname.toLowerCase();
+        if (host === 'drive.google.com') {
+            const fileMatch = parsed.pathname.match(/\/file\/d\/([^/]+)/);
+            const fileId = (fileMatch && fileMatch[1]) || parsed.searchParams.get('id');
+            if (fileId) {
+                return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w1600`;
+            }
+        }
+        if (host === 'www.dropbox.com' || host === 'dropbox.com') {
+            parsed.searchParams.delete('dl');
+            parsed.searchParams.set('raw', '1');
+            return parsed.toString();
+        }
+        return parsed.toString();
+    } catch (_err) {
+        return url;
+    }
+}
+
+function isViewerImageHost(url) {
+    try {
+        const host = new URL(url).hostname.toLowerCase();
+        return ['ibb.co', 'www.ibb.co', 'imgur.com', 'www.imgur.com', 'postimg.cc', 'www.postimg.cc', 'prnt.sc', 'www.prnt.sc'].includes(host);
+    } catch (_err) {
+        return false;
+    }
+}
+
+function applyDropzonePreviewImage(url) {
+    const dropzone = document.getElementById('blogCoverDropzone');
+    const previewImg = document.getElementById('blogCoverPreviewImg');
+    if (!dropzone) return;
+
+    const cleanUrl = String(url || '').trim();
+    dropzone.style.backgroundImage = 'none';
+    if (!cleanUrl) {
+        dropzone.classList.remove('has-image');
+        if (previewImg) {
+            previewImg.onload = null;
+            previewImg.onerror = null;
+            previewImg.removeAttribute('src');
+            previewImg.style.display = 'none';
+        }
+        return;
+    }
+
+    dropzone.classList.add('has-image');
+    if (previewImg) {
+        previewImg.onload = () => {
+            previewImg.style.display = 'block';
+            if (!isBlogCoverUploading) {
+                setBlogCoverUploadStatus('Cover Image Ready', 'Click or drag another image to replace the current cover.');
+            }
+        };
+        previewImg.onerror = () => {
+            previewImg.style.display = 'none';
+            dropzone.classList.remove('has-image');
+            if (!isBlogCoverUploading) {
+                setBlogCoverUploadStatus('Preview Could Not Load', 'If this is an ImgBB/viewer page link, saving will still try to resolve it — or paste the direct image link (e.g. i.ibb.co).');
+            }
+        };
+        previewImg.src = cleanUrl;
+    }
+}
+
+function setBlogCoverUploadStatus(titleText, hintText) {
+    const titleEl = document.getElementById('blogCoverStatusTitle');
+    const hintEl = document.getElementById('blogCoverStatusHint');
+    if (titleEl) titleEl.textContent = titleText;
+    if (hintEl) hintEl.textContent = hintText;
+}
+
+function updateBlogCoverPreview(imageUrl, syncProxy = true) {
     const dropzone = document.getElementById('blogCoverDropzone');
     const hiddenInput = document.getElementById('bImage');
     const proxyInput = document.getElementById('bImageProxy');
     if (!dropzone || !hiddenInput) return;
-    hiddenInput.value = imageUrl || '';
-    if (proxyInput && proxyInput.value !== imageUrl) proxyInput.value = imageUrl || '';
-    dropzone.classList.toggle('has-image', Boolean(imageUrl));
-    dropzone.style.backgroundImage = imageUrl ? `url('${imageUrl}')` : 'none';
+    const cleanUrl = normalizeBlogImageInput(imageUrl);
+    hiddenInput.value = cleanUrl;
+    if (syncProxy && proxyInput && proxyInput.value !== cleanUrl) proxyInput.value = cleanUrl;
+    if (cleanUrl) {
+        setBlogCoverUploadStatus('Loading Cover Preview...', 'Checking your image link...');
+        applyDropzonePreviewImage(cleanUrl);
+    } else {
+        applyDropzonePreviewImage('');
+        setBlogCoverUploadStatus('Upload Cover Image', 'Drag an image here or click to choose a cover. Image URLs (ImgBB, Drive, etc.) work too.');
+    }
 }
+
+async function resolveViewerImageLinkIfNeeded(rawUrl) {
+    const normalized = normalizeBlogImageInput(rawUrl);
+    if (!normalized || !isViewerImageHost(normalized)) return normalized;
+
+    setBlogCoverUploadStatus('Resolving Image Link...', 'Converting viewer link to direct image URL...');
+    try {
+        const res = await fetch('/api/admin/blogs/resolve-image-url', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: normalized }),
+            credentials: 'include'
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success && data.imageUrl) {
+            const currentProxy = normalizeBlogImageInput(document.getElementById('bImageProxy')?.value || '');
+            if (!currentProxy || currentProxy === normalized || currentProxy === data.imageUrl) {
+                updateBlogCoverPreview(data.imageUrl, true);
+            }
+            return data.imageUrl;
+        }
+    } catch (err) {
+        console.warn('Viewer image link resolve failed:', err);
+    }
+    return normalized;
+}
+
 async function loadBlogCoverFile(file) {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => updateBlogCoverPreview(reader.result);
-    reader.readAsDataURL(file);
+    if (!file.type || !file.type.startsWith('image/')) {
+        alert('Please select a valid image file (PNG, JPG, WEBP, GIF).');
+        return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+        alert('Cover image must be under 10 MB.');
+        return;
+    }
+
+    const previousUrl = document.getElementById('bImage')?.value || '';
+    const tempPreviewUrl = URL.createObjectURL(file);
+    isBlogCoverUploading = true;
+    applyDropzonePreviewImage(tempPreviewUrl);
+    setBlogCoverUploadStatus('Uploading Cover Image...', 'Uploading to ImgBB / cloud storage...');
+
+    try {
+        const formData = new FormData();
+        formData.append('image', file);
+
+        const res = await fetch('/api/admin/blogs/upload-image', {
+            method: 'POST',
+            body: formData,
+            credentials: 'include'
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success || !data.imageUrl) {
+            throw new Error(data.error || data.message || 'Cover image upload failed.');
+        }
+
+        isBlogCoverUploading = false;
+        updateBlogCoverPreview(data.imageUrl);
+        if (typeof showToast === 'function') {
+            showToast('Cover image uploaded successfully!', 'success');
+        }
+    } catch (err) {
+        isBlogCoverUploading = false;
+        console.error('Blog cover upload error:', err);
+        updateBlogCoverPreview(previousUrl);
+        alert('Error: ' + (err.message || 'Failed to upload cover image.'));
+    } finally {
+        isBlogCoverUploading = false;
+        URL.revokeObjectURL(tempPreviewUrl);
+    }
 }
 window.prepareEdit = function (id) {
     const blog = allBlogs.find(b => b._id === id);
     if (!blog) return;
     document.getElementById('editBlogId').value = blog._id;
-    document.getElementById('bTitle').value = blog.title || blog.titleHinglish || blog.titleHindi;
-    document.getElementById('bSlug').value = blog.slug;
+    document.getElementById('bTitle').value = blog.title || blog.titleHinglish || blog.titleHindi || '';
+    document.getElementById('bSlug').value = blog.slug || '';
+    if (!document.getElementById('bSlug').value) generateSlug();
     updateBlogCoverPreview(blog.image || '');
-    document.getElementById('bCategory').value = blog.category || '';
+
+    const catSelect = document.getElementById('bCategory');
+    const blogCat = blog.category || '';
+    if (catSelect && blogCat && !Array.from(catSelect.options).some(opt => opt.value === blogCat)) {
+        const opt = document.createElement('option');
+        opt.value = blogCat;
+        opt.textContent = blogCat;
+        catSelect.appendChild(opt);
+    }
+    if (catSelect) catSelect.value = blogCat;
+
     document.getElementById('bStatus').value = blog.status || 'Published';
     document.getElementById('bTags').value = blog.tags || '';
     document.getElementById('bMetaTitle').value = blog.metaTitle || '';
     document.getElementById('bMetaDesc').value = blog.metaDesc || '';
-    const content = blog.content || blog.contentHinglish || blog.contentHindi;
-    tinymce.get('bContent').setContent(content || "");
+    const content = blog.content || blog.contentHinglish || blog.contentHindi || '';
+    setBlogEditorContent(content);
     document.getElementById('formTitle').innerText = "Edit Blog Post ✏️";
     document.getElementById('submitBtn').innerText = "Update Blog 🔄";
-    document.getElementById('cancelBtn').style.display = "block";
+    document.getElementById('cancelBtn').style.display = "inline-flex";
     document.getElementById('formTitle').scrollIntoView({ behavior: 'smooth' });
 }
 window.resetForm = function () {
-    document.getElementById('blogForm').reset();
-    tinymce.get('bContent').setContent("");
-    document.getElementById('editBlogId').value = "";
+    document.getElementById('blogForm')?.reset();
+    setBlogEditorContent("");
+    const editIdEl = document.getElementById('editBlogId');
+    if (editIdEl) editIdEl.value = "";
+    const statusEl = document.getElementById('bStatus');
+    if (statusEl) statusEl.value = 'Published';
+    const catEl = document.getElementById('bCategory');
+    if (catEl) catEl.value = '';
+    const tagsEl = document.getElementById('bTags');
+    if (tagsEl) tagsEl.value = '';
+    const metaTitleEl = document.getElementById('bMetaTitle');
+    if (metaTitleEl) metaTitleEl.value = '';
+    const metaDescEl = document.getElementById('bMetaDesc');
+    if (metaDescEl) metaDescEl.value = '';
+    const coverFileEl = document.getElementById('blogCoverFile');
+    if (coverFileEl) coverFileEl.value = '';
     updateBlogCoverPreview('');
-    document.getElementById('formTitle').innerText = "Create New Blog Post";
+    document.getElementById('formTitle').innerText = "Write Blog";
     document.getElementById('submitBtn').innerText = "Save Blog";
     document.getElementById('cancelBtn').style.display = "none";
 }
-document.getElementById('blogForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const id = document.getElementById('editBlogId').value;
-    const isEdit = id ? true : false;
-    const blogData = {
-        title: document.getElementById('bTitle').value,
-        slug: document.getElementById('bSlug').value,
-        category: document.getElementById('bCategory').value,
-        status: document.getElementById('bStatus').value,
-        image: document.getElementById('bImage').value,
-        tags: document.getElementById('bTags').value,
-        content: tinymce.get('bContent').getContent(),
-        metaTitle: document.getElementById('bMetaTitle').value,
-        metaDesc: document.getElementById('bMetaDesc').value
-    };
-    const url = isEdit ? `/api/edit-blog/${id}` : `/api/add-blog`;
-    const method = isEdit ? 'PUT' : 'POST';
-    const btn = document.getElementById('submitBtn');
-    btn.innerText = "Saving...";
-    try {
-        const res = await fetch(url, {
-            method,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(blogData)
-            , credentials: 'include'
+
+function bindBlogEvents() {
+    const blogForm = document.getElementById('blogForm');
+    if (blogForm && blogForm.dataset.bound !== 'true') {
+        blogForm.dataset.bound = 'true';
+        blogForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (isBlogCoverUploading) {
+                alert('Please wait for the cover image upload to finish.');
+                return;
+            }
+
+            const id = document.getElementById('editBlogId').value;
+            const isEdit = Boolean(id);
+            const title = document.getElementById('bTitle').value.trim();
+            const category = document.getElementById('bCategory').value;
+
+            if (!title) {
+                alert('Error: Please enter a blog title.');
+                document.getElementById('bTitle')?.focus();
+                return;
+            }
+            if (!category) {
+                alert('Error: Please select a category.');
+                document.getElementById('bCategory')?.focus();
+                return;
+            }
+
+            if (!document.getElementById('bSlug').value.trim()) {
+                generateSlug();
+            }
+
+            const blogData = {
+                title,
+                slug: document.getElementById('bSlug').value.trim(),
+                category,
+                status: document.getElementById('bStatus').value || 'Published',
+                image: document.getElementById('bImage').value.trim(),
+                tags: document.getElementById('bTags').value.trim(),
+                content: getBlogEditorContent(),
+                metaTitle: document.getElementById('bMetaTitle').value.trim(),
+                metaDesc: document.getElementById('bMetaDesc').value.trim()
+            };
+
+            const url = isEdit ? `/api/edit-blog/${id}` : `/api/add-blog`;
+            const method = isEdit ? 'PUT' : 'POST';
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.innerText = isEdit ? "Updating..." : "Saving...";
+            try {
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(blogData),
+                    credentials: 'include'
+                });
+                const result = await res.json().catch(() => ({}));
+                if (res.ok && result.success) {
+                    alert(isEdit ? '✅ Blog Updated!' : '✅ Blog Saved!');
+                    resetForm();
+                    await fetchBlogs();
+                } else {
+                    alert("Error: " + (result.error || result.message || `Request failed (${res.status})`));
+                }
+            } catch (err) {
+                console.error('Blog save error:', err);
+                alert("Server Error");
+            } finally {
+                btn.disabled = false;
+                const stillEditing = Boolean(document.getElementById('editBlogId')?.value);
+                btn.innerText = stillEditing ? "Update Blog 🔄" : "Save Blog";
+            }
         });
-        const result = await res.json();
-        if (result.success) {
-            alert(isEdit ? '✅ Blog Updated!' : '✅ Blog Saved!');
-            resetForm();
-            fetchBlogs();
-        } else { alert("Error: " + result.error); }
-    } catch (e) { alert("Server Error"); }
-    btn.innerText = isEdit ? "Update Blog 🔄" : "Save Blog";
-});
-document.getElementById('bImageProxy')?.addEventListener('input', (event) => {
-    updateBlogCoverPreview(event.target.value.trim());
-});
-document.getElementById('blogCoverFile')?.addEventListener('change', (event) => {
-    loadBlogCoverFile(event.target.files?.[0]);
-});
-document.getElementById('blogCoverDropzone')?.addEventListener('dragover', (event) => {
-    event.preventDefault();
-});
-document.getElementById('blogCoverDropzone')?.addEventListener('drop', (event) => {
-    event.preventDefault();
-    const file = event.dataTransfer?.files?.[0];
-    if (file && file.type.startsWith('image/')) {
-        loadBlogCoverFile(file);
     }
-});
+
+    const imageProxy = document.getElementById('bImageProxy');
+    if (imageProxy && imageProxy.dataset.bound !== 'true') {
+        imageProxy.dataset.bound = 'true';
+        imageProxy.addEventListener('input', (event) => {
+            const rawVal = event.target.value.trim();
+            updateBlogCoverPreview(rawVal, false);
+            clearTimeout(blogLinkResolveTimer);
+            const normalized = normalizeBlogImageInput(rawVal);
+            if (normalized && isViewerImageHost(normalized)) {
+                blogLinkResolveTimer = setTimeout(() => {
+                    resolveViewerImageLinkIfNeeded(normalized);
+                }, 350);
+            }
+        });
+        imageProxy.addEventListener('change', (event) => {
+            const normalized = normalizeBlogImageInput(event.target.value.trim());
+            if (normalized && normalized !== event.target.value.trim()) {
+                updateBlogCoverPreview(normalized, true);
+            }
+            if (normalized && isViewerImageHost(normalized)) {
+                resolveViewerImageLinkIfNeeded(normalized);
+            }
+        });
+    }
+
+    const coverFile = document.getElementById('blogCoverFile');
+    if (coverFile && coverFile.dataset.bound !== 'true') {
+        coverFile.dataset.bound = 'true';
+        coverFile.addEventListener('change', (event) => {
+            const file = event.target.files?.[0];
+            if (file) loadBlogCoverFile(file);
+            event.target.value = '';
+        });
+    }
+
+    const dropzone = document.getElementById('blogCoverDropzone');
+    if (dropzone && dropzone.dataset.bound !== 'true') {
+        dropzone.dataset.bound = 'true';
+        dropzone.addEventListener('dragover', (event) => {
+            event.preventDefault();
+        });
+        dropzone.addEventListener('drop', (event) => {
+            event.preventDefault();
+            const file = event.dataTransfer?.files?.[0];
+            if (file) loadBlogCoverFile(file);
+        });
+    }
+}
+
 window.deleteBlog = async function (id) {
     if (confirm("Delete Permanently?")) {
         await fetch(`/api/delete-blog/${id}`, { method: 'DELETE', credentials: 'include' });
@@ -1030,24 +1370,35 @@ async function deleteResource(id) {
         fetchAdminResources();
     } catch (e) { alert('Failed to delete'); }
 }
-document.getElementById('resourceDropzone')?.addEventListener('dragover', (event) => {
-    event.preventDefault();
-});
-document.getElementById('resourceDropzone')?.addEventListener('drop', (event) => {
-    event.preventDefault();
-    const file = event.dataTransfer?.files?.[0];
-    if (!file) return;
-    document.getElementById('resType').value = 'pdf';
-    toggleResourceInput();
-    const fileInput = document.getElementById('resFile');
-    try {
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        fileInput.files = dt.files;
-    } catch (e) {
-        showToast('Drag-and-drop ready. Please choose the PDF again if your browser blocked the file handoff.', 'warning');
+function bindResourceEvents() {
+    const resourceDropzone = document.getElementById('resourceDropzone');
+    if (resourceDropzone && resourceDropzone.dataset.bound !== 'true') {
+        resourceDropzone.dataset.bound = 'true';
+        resourceDropzone.addEventListener('dragover', (event) => {
+            event.preventDefault();
+        });
+        resourceDropzone.addEventListener('drop', (event) => {
+            event.preventDefault();
+            const file = event.dataTransfer?.files?.[0];
+            if (!file) return;
+            document.getElementById('resType').value = 'pdf';
+            toggleResourceInput();
+            const fileInput = document.getElementById('resFile');
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                fileInput.files = dt.files;
+            } catch (e) {
+                showToast('Drag-and-drop ready. Please choose the PDF again if your browser blocked the file handoff.', 'warning');
+            }
+        });
     }
-});
+}
+
+window.bindContentKnowledgeEvents = function () {
+    bindBlogEvents();
+    bindResourceEvents();
+};
 // ==========================================
 // 🎬 MEETING FUNCTIONS
 // ==========================================
@@ -1247,6 +1598,7 @@ window.fetchPendingReviews = fetchPendingReviews;
 window.moderateReview = moderateReview;
 window.fetchBlogs = fetchBlogs;
 window.generateSlug = generateSlug;
+window.initBlogEditor = initBlogEditor;
 window.fetchAdminTickets = fetchAdminTickets;
 window.updateTicketStatus = updateTicketStatus;
 window.replyToTicket = replyToTicket;

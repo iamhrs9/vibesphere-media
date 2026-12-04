@@ -80,6 +80,49 @@ async function uploadToImgBB(base64Image) {
     throw new Error('ImgBB upload failed: ' + JSON.stringify(data));
 }
 
+// Blog Cover Image Upload Helper (ImgBB primary, Cloudinary fallback)
+async function uploadBlogCoverImage(fileBuffer, originalName, mimeType) {
+    if (process.env.IMGBB_API_KEY) {
+        try {
+            const imgbbUrl = await uploadToImgBB(fileBuffer.toString('base64'));
+            if (imgbbUrl) return imgbbUrl;
+        } catch (imgbbErr) {
+            console.warn('⚠️ ImgBB blog upload failed, trying Cloudinary fallback:', imgbbErr.message);
+        }
+    }
+
+    const hasCloudinary = Boolean(
+        process.env.CLOUDINARY_CLOUD_NAME &&
+        process.env.CLOUDINARY_API_KEY &&
+        process.env.CLOUDINARY_API_SECRET
+    );
+
+    if (hasCloudinary) {
+        const safeBaseName = String(originalName || 'blog-cover')
+            .replace(/\.[^/.]+$/, '')
+            .replace(/[^a-zA-Z0-9_-]/g, '_')
+            .slice(0, 60) || 'blog-cover';
+
+        const cloudinaryUrl = await new Promise((resolve, reject) => {
+            const stream = cloudinary.uploader.upload_stream(
+                {
+                    folder: 'vibesphere-blogs',
+                    resource_type: 'image',
+                    public_id: `${Date.now()}_${safeBaseName}`
+                },
+                (error, result) => {
+                    if (error) reject(error);
+                    else resolve(result.secure_url);
+                }
+            );
+            stream.end(fileBuffer);
+        });
+        if (cloudinaryUrl) return cloudinaryUrl;
+    }
+
+    throw new Error('No image upload provider is configured or available');
+}
+
 // Cloudinary Upload Helper (For PDFs and Platform Logos)
 async function uploadToCloudinary(fileBuffer, originalName, mimeType) {
     return new Promise((resolve, reject) => {
@@ -288,6 +331,15 @@ app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
 app.use(cookieParser());
 
+function isDummyPhoneNumber(phoneStr) {
+    if (!phoneStr) return true;
+    const clean = String(phoneStr).replace(/\D/g, '');
+    if (clean.length < 10) return true;
+    const last10 = clean.slice(-10);
+    if (/^(\d)\1{9}$/.test(last10)) return true; // 9999999999, 0000000000, 1111111111, etc.
+    if (last10 === '1234567890' || last10 === '0123456789' || last10 === '9876543210') return true;
+    return false;
+}
 
 // ==========================================
 // 🛡️ AUTHENTICATION MIDDLEWARE
@@ -3142,6 +3194,21 @@ app.post('/api/auth/signup', loginLimiter, async (req, res) => {
         const newUser = new User({ name, email, password: hashedPassword, phone });
         await newUser.save();
 
+        // Auto-link any past guest orders matching email or phone
+        try {
+            const orConditions = [{ email: new RegExp(`^${newUser.email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }];
+            const cleanPhone = newUser.phone ? String(newUser.phone).replace(/\D/g, '') : '';
+            if (cleanPhone.length >= 10 && !isDummyPhoneNumber(cleanPhone)) {
+                orConditions.push({ phone: new RegExp(`${cleanPhone.slice(-10)}$`) });
+            }
+            await Order.updateMany(
+                { userId: null, $or: orConditions },
+                { $set: { userId: newUser._id } }
+            );
+        } catch (_linkErr) {
+            console.error("Signup order auto-link error:", _linkErr);
+        }
+
         // ==========================================
         // 🟢 THE "FOUNDER'S WELCOME" EMAIL MAGIC
         // ==========================================
@@ -3587,11 +3654,60 @@ app.post('/api/auth/change-password', loginLimiter, async (req, res) => {
 // 3. Get Client Orders (Dashboard)
 app.post('/api/client/my-orders', checkAuth, async (req, res) => {
     try {
-        const email = req.user.email;
-        // Us email se jude saare orders dhoondo (excluding wallet topups)
-        const myOrders = await Order.find({ email: email, orderType: { $ne: 'wallet_topup' } }).sort({ _id: -1 });
+        const userEmail = String(req.user.email || '').trim().toLowerCase();
+        const userId = req.user._id;
+        const userPhone = req.user.phone ? String(req.user.phone).replace(/\D/g, '') : '';
+        const bodyEmail = req.body?.email ? String(req.body.email).trim().toLowerCase() : '';
+        const bodyPhone = req.body?.phone ? String(req.body.phone).replace(/\D/g, '') : '';
+
+        const orConditions = [];
+        if (userId) {
+            orConditions.push({ userId: userId });
+        }
+        if (userEmail) {
+            orConditions.push({ email: new RegExp(`^${userEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') });
+        }
+        if (bodyEmail && bodyEmail !== userEmail) {
+            orConditions.push({ email: new RegExp(`^${bodyEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') });
+        }
+
+        const cleanUserPhone = userPhone.length >= 10 ? userPhone.slice(-10) : '';
+        if (cleanUserPhone && !isDummyPhoneNumber(cleanUserPhone)) {
+            orConditions.push({ phone: new RegExp(`${cleanUserPhone}$`) });
+        }
+        const cleanBodyPhone = bodyPhone.length >= 10 ? bodyPhone.slice(-10) : '';
+        if (cleanBodyPhone && cleanBodyPhone !== cleanUserPhone && !isDummyPhoneNumber(cleanBodyPhone)) {
+            orConditions.push({ phone: new RegExp(`${cleanBodyPhone}$`) });
+        }
+
+        if (orConditions.length === 0) {
+            return res.json({ success: true, orders: [] });
+        }
+
+        const query = {
+            $and: [
+                { orderType: { $ne: 'wallet_topup' } },
+                { $or: orConditions }
+            ]
+        };
+
+        const myOrders = await Order.find(query).sort({ _id: -1 }).lean();
+
+        // Silently link any unlinked guest orders to this userId
+        if (userId && myOrders.length > 0) {
+            const unlinkedOrderIds = myOrders.filter(o => !o.userId).map(o => o._id);
+            if (unlinkedOrderIds.length > 0) {
+                Order.updateMany({ _id: { $in: unlinkedOrderIds } }, { $set: { userId: userId } }).catch(err => {
+                    console.error("Auto-linking orders error:", err);
+                });
+            }
+        }
+
         res.json({ success: true, orders: myOrders });
-    } catch (e) { res.status(500).json({ success: false, error: "Fetch Error" }); }
+    } catch (e) {
+        console.error("Fetch Error in /api/client/my-orders:", e);
+        res.status(500).json({ success: false, error: "Fetch Error" });
+    }
 });
 // ==========================================
 // 🛡️ CLIENT SECURITY & DEVICE MANAGEMENT APIs
@@ -3767,6 +3883,23 @@ async function createFreeCheckoutOrder({
     const zeroPriceLabel = normalizedCurrency === 'USD' ? '$0.00' : '₹0.00';
     const freePaymentId = `FREE-${Date.now()}`;
 
+    let finalUserId = userId;
+    const freeCustomerEmail = String(orderDetails?.email || '').toLowerCase().trim();
+    const freeCustomerPhone = String(orderDetails?.phone || '').trim();
+    const freeCustomerName = String(orderDetails?.customerName || 'Customer').trim();
+    if (!finalUserId && (freeCustomerEmail || freeCustomerPhone)) {
+        try {
+            const orSearch = [];
+            if (freeCustomerEmail) orSearch.push({ email: freeCustomerEmail });
+            const cleanPhone = freeCustomerPhone.replace(/\D/g, '');
+            if (cleanPhone.length >= 10) orSearch.push({ phone: new RegExp(cleanPhone.slice(-10) + '$') });
+            if (orSearch.length > 0) {
+                const u = await User.findOne({ $or: orSearch }).select('_id').lean();
+                if (u) finalUserId = u._id;
+            }
+        } catch (_e) {}
+    }
+
     const newOrder = await saveOrderDocument({
         orderId: generatedOrderId,
         paymentId: freePaymentId,
@@ -3774,8 +3907,12 @@ async function createFreeCheckoutOrder({
         paymentMethod: '100% Discount / Free',
         workStatus: 'Work Pending',
         status: 'Work Pending',
-        userId,
+        userId: finalUserId,
         ...orderDetails,
+        customerName: freeCustomerName,
+        email: freeCustomerEmail,
+        phone: freeCustomerPhone,
+        package: orderDetails?.package || (orderType === 'smm' ? (selectedVariantName || 'SMM Service') : 'Service Package'),
         price: zeroPriceLabel,
         orderAmount: 0,
         finalAmount: 0,
@@ -8015,6 +8152,24 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
         const customerEmail = req.body.email || (req.body.orderDetails && req.body.orderDetails.email) || (req.user && req.user.email) || "guest@vibesphere.in";
         const customerPhone = req.body.phone || (req.body.orderDetails && req.body.orderDetails.phone) || (req.user && req.user.mobile) || "9999999999";
 
+        let resolvedUserId = req.user?._id || null;
+        if (!resolvedUserId && (customerEmail || customerPhone)) {
+            try {
+                const orUserSearch = [];
+                if (customerEmail && customerEmail !== "guest@vibesphere.in") {
+                    orUserSearch.push({ email: customerEmail.toLowerCase().trim() });
+                }
+                const cleanPhone = String(customerPhone || '').replace(/\D/g, '');
+                if (cleanPhone.length >= 10 && !isDummyPhoneNumber(cleanPhone)) {
+                    orUserSearch.push({ phone: new RegExp(cleanPhone.slice(-10) + '$') });
+                }
+                if (orUserSearch.length > 0) {
+                    const existingUser = await User.findOne({ $or: orUserSearch }).select('_id').lean();
+                    if (existingUser) resolvedUserId = existingUser._id;
+                }
+            } catch (_err) {}
+        }
+
         if (isSmm || orderType === 'smm') {
             // Secure SMM pricing calculation
             const parsedQuantity = Number(quantity);
@@ -8102,7 +8257,7 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
 
         if (finalPrice <= 0 && appliedCouponPricing) {
             const freeOrder = await createFreeCheckoutOrder({
-                userId: req.user?._id || null,
+                userId: resolvedUserId,
                 orderDetails,
                 orderType: isSmm || orderType === 'smm' ? 'smm' : 'agency',
                 resolvedServiceId: isSmm || orderType === 'smm' ? (serviceId || orderDetails?.serviceId || '') : '',
@@ -8240,11 +8395,13 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
                     paymentStatus: 'Pending',
                     workStatus: 'Work Pending',
                     status: 'Pending',
-                    userId: req.user?._id || null,
+                    userId: resolvedUserId,
                     ...(orderDetails && typeof orderDetails === 'object' ? orderDetails : {}),
                     customerName,
-                    email: customerEmail,
+                    email: customerEmail.toLowerCase().trim(),
                     phone: customerPhone,
+                    package: orderDetails?.package || ((isSmm || orderType === 'smm') ? (globalVariant?.name || 'SMM Service') : 'Service Package'),
+                    price: orderDetails?.price || (cleanCurrency === 'USD' ? `$${finalPrice}` : `₹${finalPrice}`),
                     orderAmount: finalPrice,
                     orderItems: Array.isArray(orderDetails?.orderItems) ? orderDetails.orderItems : (Array.isArray(req.body.items) ? req.body.items : []),
                     orderType: (isSmm || orderType === 'smm') ? 'smm' : 'agency',
@@ -8385,11 +8542,13 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
                     paymentStatus: 'Pending',
                     workStatus: 'Work Pending',
                     status: 'Pending',
-                    userId: req.user?._id || null,
+                    userId: resolvedUserId,
                     ...(orderDetails && typeof orderDetails === 'object' ? orderDetails : {}),
                     customerName,
-                    email,
-                    phone,
+                    email: customerEmail ? customerEmail.toLowerCase().trim() : '',
+                    phone: customerPhone,
+                    package: orderDetails?.package || ((isSmm || orderType === 'smm') ? (globalVariant?.name || 'SMM Service') : 'Service Package'),
+                    price: orderDetails?.price || (cleanCurrency === 'USD' ? `$${finalPrice}` : `₹${finalPrice}`),
                     orderAmount: finalPrice,
                     orderItems: Array.isArray(orderDetails?.orderItems) ? orderDetails.orderItems : (Array.isArray(req.body.items) ? req.body.items : []),
                     orderType: (isSmm || orderType === 'smm') ? 'smm' : 'agency',
@@ -8452,11 +8611,13 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
                     paymentStatus: 'Pending',
                     workStatus: 'Work Pending',
                     status: 'Pending',
-                    userId: req.user?._id || null,
+                    userId: resolvedUserId,
                     ...(orderDetails && typeof orderDetails === 'object' ? orderDetails : {}),
                     customerName,
-                    email: customerEmail,
+                    email: customerEmail ? customerEmail.toLowerCase().trim() : '',
                     phone: customerPhone,
+                    package: orderDetails?.package || ((isSmm || orderType === 'smm') ? (globalVariant?.name || 'SMM Service') : 'Service Package'),
+                    price: orderDetails?.price || (cleanCurrency === 'USD' ? `$${finalPrice}` : `₹${finalPrice}`),
                     orderAmount: finalPrice,
                     orderItems: Array.isArray(orderDetails?.orderItems) ? orderDetails.orderItems : (Array.isArray(req.body.items) ? req.body.items : []),
                     orderType: (orderType === 'wallet_topup') ? 'wallet_topup' : ((isSmm || orderType === 'smm') ? 'smm' : 'agency'),
@@ -8958,11 +9119,23 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
         let resolvedUserId = req.user?._id || null;
         const resolvedOrderItems = Array.isArray(orderDetails?.orderItems) ? orderDetails.orderItems : [];
 
-        // If no active session is available, try to map to an existing user by checkout email.
-        if (!resolvedUserId && orderDetails?.email) {
+        // If no active session is available, try to map to an existing user by checkout email or phone.
+        if (!resolvedUserId && (orderDetails?.email || orderDetails?.phone || req.body.email || req.body.phone)) {
             try {
-                const existingUser = await User.findOne({ email: String(orderDetails.email).toLowerCase().trim() }).select('_id').lean();
-                resolvedUserId = existingUser?._id || null;
+                const checkoutEmail = orderDetails?.email || req.body.email;
+                const checkoutPhone = orderDetails?.phone || req.body.phone;
+                const orUserSearch = [];
+                if (checkoutEmail && checkoutEmail !== "guest@vibesphere.in") {
+                    orUserSearch.push({ email: String(checkoutEmail).toLowerCase().trim() });
+                }
+                const cleanPhone = String(checkoutPhone || '').replace(/\D/g, '');
+                if (cleanPhone.length >= 10 && !isDummyPhoneNumber(cleanPhone)) {
+                    orUserSearch.push({ phone: new RegExp(cleanPhone.slice(-10) + '$') });
+                }
+                if (orUserSearch.length > 0) {
+                    const existingUser = await User.findOne({ $or: orUserSearch }).select('_id').lean();
+                    resolvedUserId = existingUser?._id || null;
+                }
             } catch (_err) {
                 resolvedUserId = null;
             }
@@ -8986,7 +9159,12 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
             workStatus: 'Work Pending',
             status: 'Work Pending',
             userId: resolvedUserId,
-            ...orderDetails,
+            ...(orderDetails && typeof orderDetails === 'object' ? orderDetails : {}),
+            customerName: (orderDetails && (orderDetails.customerName || orderDetails.name)) || req.body.name || 'Guest User',
+            email: (orderDetails?.email || req.body.email || '').toLowerCase().trim(),
+            phone: orderDetails?.phone || req.body.phone || '',
+            package: orderDetails?.package || selectedVariantName || (orderType === 'smm' ? 'SMM Service' : 'Service Package'),
+            price: orderDetails?.price || (currency === 'USD' ? `$${normalizedOrderAmount}` : `₹${normalizedOrderAmount}`),
             orderAmount: normalizedOrderAmount,
             orderItems: resolvedOrderItems,
             orderType: orderType,
@@ -9635,7 +9813,12 @@ app.post('/api/checkout/wallet', checkAuth, async (req, res) => {
             workStatus: 'Work Pending',
             status: 'Work Pending',
             userId: user._id,
-            ...orderDetails,
+            ...(orderDetails && typeof orderDetails === 'object' ? orderDetails : {}),
+            customerName: (orderDetails && (orderDetails.customerName || orderDetails.name)) || user.name || 'Valued Customer',
+            email: (orderDetails?.email || user.email || '').toLowerCase().trim(),
+            phone: orderDetails?.phone || user.phone || '',
+            package: orderDetails?.package || selectedVariantName || (orderType === 'smm' ? 'SMM Service' : 'Service Package'),
+            price: orderDetails?.price || (orderDetails?.currency === 'USD' ? `$${finalChargeAmount}` : `₹${finalChargeAmount}`),
             orderAmount: finalChargeAmount,
             orderItems: resolvedOrderItems,
             orderType: orderType,
@@ -10109,41 +10292,264 @@ app.post('/api/admin/assign-order', checkAuth, async (req, res) => {
 // ✍️ BLOG MANAGEMENT APIs
 // ==========================================
 
-// 1. Save New Blog (Admin Only)
-app.post('/api/add-blog', checkAuth, checkAdmin, async (req, res) => {
+function slugifyBlogText(value) {
+    return String(value || '')
+        .toLowerCase()
+        .trim()
+        .replace(/[^\w\s-]/g, '')
+        .replace(/[\s_-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+}
+
+async function resolveUniqueBlogSlug(rawSlug, title, excludeId = null) {
+    let baseSlug = slugifyBlogText(rawSlug) || slugifyBlogText(title) || `blog-${Date.now()}`;
+    let candidate = baseSlug;
+    let suffix = 1;
+
+    while (true) {
+        const query = excludeId
+            ? { slug: candidate, _id: { $ne: excludeId } }
+            : { slug: candidate };
+        const existing = await Blog.findOne(query).select('_id').lean();
+        if (!existing) return candidate;
+        candidate = `${baseSlug}-${suffix++}`;
+    }
+}
+
+const VIEWER_IMAGE_HOSTS = new Set([
+    'ibb.co',
+    'www.ibb.co',
+    'imgur.com',
+    'www.imgur.com',
+    'postimg.cc',
+    'www.postimg.cc',
+    'prnt.sc',
+    'www.prnt.sc'
+]);
+
+function normalizeExternalImageUrl(rawUrl) {
+    let url = String(rawUrl || '').trim();
+    if (!url) return '';
+    if (url.startsWith('data:image/') || url.startsWith('/')) return url;
+
+    if (!/^https?:\/\//i.test(url)) {
+        if (/^\/\//.test(url)) {
+            url = `https:${url}`;
+        } else if (/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(url)) {
+            url = `https://${url}`;
+        }
+    }
+
     try {
-        // Frontend se aane wale naye SEO fields ko bhi receive karo
+        const parsed = new URL(url);
+        const host = parsed.hostname.toLowerCase();
+
+        // Google Drive share/view/open links -> direct image thumbnail URL
+        if (host === 'drive.google.com') {
+            const fileMatch = parsed.pathname.match(/\/file\/d\/([^/]+)/);
+            const idParam = parsed.searchParams.get('id');
+            const fileId = (fileMatch && fileMatch[1]) || idParam;
+            if (fileId) {
+                return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w1600`;
+            }
+        }
+
+        // Dropbox share links -> direct raw image
+        if (host === 'www.dropbox.com' || host === 'dropbox.com') {
+            parsed.searchParams.delete('dl');
+            parsed.searchParams.set('raw', '1');
+            return parsed.toString();
+        }
+
+        return parsed.toString();
+    } catch (_err) {
+        return url;
+    }
+}
+
+async function resolveBlogImageUrl(rawUrl) {
+    const normalized = normalizeExternalImageUrl(rawUrl);
+    if (!normalized || normalized.startsWith('data:image/') || normalized.startsWith('/')) {
+        return normalized;
+    }
+
+    let parsed;
+    try {
+        parsed = new URL(normalized);
+    } catch (_err) {
+        return normalized;
+    }
+
+    if (!['http:', 'https:'].includes(parsed.protocol)) return normalized;
+
+    const host = parsed.hostname.toLowerCase();
+    if (!VIEWER_IMAGE_HOSTS.has(host)) return normalized;
+
+    // Fetch allowed image-hosting viewer pages (like https://ibb.co/XXXX) to extract the direct image URL
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+        const response = await fetch(normalized, {
+            signal: controller.signal,
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (compatible; VibeSphereBot/1.0)',
+                'Accept': 'text/html,application/xhtml+xml'
+            }
+        });
+        const contentType = response.headers.get('content-type') || '';
+        if (contentType.startsWith('image/')) return normalized;
+        if (!response.ok) return normalized;
+
+        const html = await response.text();
+        const patterns = [
+            /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
+            /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i,
+            /<link[^>]+rel=["']image_src["'][^>]+href=["']([^"']+)["']/i,
+            /<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i
+        ];
+
+        for (const regex of patterns) {
+            const match = html.match(regex);
+            if (match && match[1] && /^https?:\/\//i.test(match[1])) {
+                return match[1].replace(/&amp;/g, '&').trim();
+            }
+        }
+
+        if (host.endsWith('ibb.co')) {
+            const ibbMatch = html.match(/https?:\/\/i\.ibb\.co\/[^\s"'<>]+/i);
+            if (ibbMatch && ibbMatch[0]) return ibbMatch[0];
+        }
+    } catch (err) {
+        console.warn('⚠️ Image viewer URL resolve skipped:', err.message);
+    } finally {
+        clearTimeout(timer);
+    }
+
+    return normalized;
+}
+
+// 0. Upload Blog Cover Image (Admin Only)
+app.post('/api/admin/blogs/upload-image', upload.single('image'), async (req, res) => {
+    try {
+        const file = req.file;
+        if (!file) {
+            return res.status(400).json({ success: false, error: 'No image file uploaded.' });
+        }
+        if (!file.mimetype || !file.mimetype.startsWith('image/')) {
+            return res.status(400).json({ success: false, error: 'Only image files are allowed.' });
+        }
+
+        const imageUrl = await uploadBlogCoverImage(file.buffer, file.originalname, file.mimetype);
+        res.json({ success: true, imageUrl });
+    } catch (error) {
+        console.error('Error uploading blog cover image:', error);
+        res.status(500).json({ success: false, error: error.message || 'Image upload failed' });
+    }
+});
+
+// 0b. Resolve Viewer Image Link (e.g. ibb.co/xxx, Google Drive, Dropbox) to Direct Image URL
+app.post('/api/admin/blogs/resolve-image-url', async (req, res) => {
+    try {
+        const rawUrl = String(req.body?.url || '').trim();
+        if (!rawUrl) {
+            return res.status(400).json({ success: false, error: 'Image URL is required.' });
+        }
+        const imageUrl = await resolveBlogImageUrl(rawUrl);
+        res.json({ success: true, imageUrl, resolved: imageUrl !== rawUrl });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message || 'Failed to resolve image URL' });
+    }
+});
+
+// 1. Save New Blog (Admin Only)
+app.post('/api/add-blog', checkAuth, checkAdmin, requirePermission('content'), async (req, res) => {
+    try {
         const {
             title, image, content, slug,
             category, status, tags, metaTitle, metaDesc
-        } = req.body;
+        } = req.body || {};
+
+        const cleanTitle = String(title || '').trim();
+        if (!cleanTitle) {
+            return res.status(400).json({ success: false, error: 'Blog title is required.' });
+        }
+
+        const uniqueSlug = await resolveUniqueBlogSlug(slug, cleanTitle);
+        const resolvedImage = typeof image === 'string' && image.trim()
+            ? await resolveBlogImageUrl(image)
+            : '';
 
         const newBlog = new Blog({
-            title, image, content, slug,
-            category, status, tags, metaTitle, metaDesc
+            title: cleanTitle,
+            image: resolvedImage,
+            content: typeof content === 'string' ? content : '',
+            slug: uniqueSlug,
+            category: String(category || '').trim() || 'General',
+            status: String(status || '').trim() || 'Published',
+            tags: typeof tags === 'string' ? tags.trim() : '',
+            metaTitle: typeof metaTitle === 'string' ? metaTitle.trim() : '',
+            metaDesc: typeof metaDesc === 'string' ? metaDesc.trim() : ''
         });
 
         await newBlog.save();
-        res.json({ success: true, message: "Blog Posted Successfully!" });
+        res.json({ success: true, message: "Blog Posted Successfully!", blog: newBlog });
     } catch (error) {
         console.error("Error saving blog:", error);
-        res.status(500).json({ success: false, error: "Error saving blog" });
+        res.status(500).json({ success: false, error: error.message || "Error saving blog" });
     }
 });
 
 // 2. Edit (Update) Blog (Admin Only)
-app.put('/api/edit-blog/:id', checkAuth, checkAdmin, async (req, res) => {
+app.put('/api/edit-blog/:id', checkAuth, checkAdmin, requirePermission('content'), async (req, res) => {
     try {
-        // req.body mein ab metaTitle aur metaDesc bhi aayenge jo direct update ho jayenge
-        await Blog.findByIdAndUpdate(req.params.id, req.body);
-        res.json({ success: true, message: "Blog Updated Successfully!" });
+        const { id } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ success: false, error: "Invalid blog ID" });
+        }
+
+        const {
+            title, image, content, slug,
+            category, status, tags, metaTitle, metaDesc
+        } = req.body || {};
+
+        const cleanTitle = String(title || '').trim();
+        if (!cleanTitle) {
+            return res.status(400).json({ success: false, error: 'Blog title is required.' });
+        }
+
+        const uniqueSlug = await resolveUniqueBlogSlug(slug, cleanTitle, id);
+        const resolvedImage = typeof image === 'string' && image.trim()
+            ? await resolveBlogImageUrl(image)
+            : '';
+
+        const updatedBlog = await Blog.findByIdAndUpdate(
+            id,
+            {
+                title: cleanTitle,
+                image: resolvedImage,
+                content: typeof content === 'string' ? content : '',
+                slug: uniqueSlug,
+                category: String(category || '').trim() || 'General',
+                status: String(status || '').trim() || 'Published',
+                tags: typeof tags === 'string' ? tags.trim() : '',
+                metaTitle: typeof metaTitle === 'string' ? metaTitle.trim() : '',
+                metaDesc: typeof metaDesc === 'string' ? metaDesc.trim() : ''
+            },
+            { new: true }
+        );
+
+        if (!updatedBlog) {
+            return res.status(404).json({ success: false, error: "Blog not found" });
+        }
+
+        res.json({ success: true, message: "Blog Updated Successfully!", blog: updatedBlog });
     } catch (error) {
         console.error("Error updating blog:", error);
-        res.status(500).json({ success: false, error: "Update failed" });
+        res.status(500).json({ success: false, error: error.message || "Update failed" });
     }
 });
 // 3. Delete Blog (Admin Only 🔒)
-app.delete('/api/delete-blog/:id', checkAuth, checkAdmin, async (req, res) => {
+app.delete('/api/delete-blog/:id', checkAuth, checkAdmin, requirePermission('content'), async (req, res) => {
     try {
         await Blog.findByIdAndDelete(req.params.id);
         res.json({ success: true, message: "Blog Deleted!" });
@@ -10215,6 +10621,21 @@ app.post('/api/auth/google', async (req, res) => {
             // Naya user banao
             user = new User({ name, email, picture, googleId: sub });
             await user.save();
+        }
+
+        // Auto-link any past guest orders matching this email or phone
+        try {
+            const orConditions = [{ email: new RegExp(`^${user.email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }];
+            const cleanPhone = user.phone ? String(user.phone).replace(/\D/g, '') : '';
+            if (cleanPhone.length >= 10 && !isDummyPhoneNumber(cleanPhone)) {
+                orConditions.push({ phone: new RegExp(`${cleanPhone.slice(-10)}$`) });
+            }
+            await Order.updateMany(
+                { userId: null, $or: orConditions },
+                { $set: { userId: user._id } }
+            );
+        } catch (_linkErr) {
+            console.error("Google auth order auto-link error:", _linkErr);
         }
 
         // Create JWT Token

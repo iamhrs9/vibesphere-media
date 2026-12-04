@@ -1897,7 +1897,10 @@
                     if (tabName === 'reviews') fetchReviews();
                     if (tabName === 'orders') fetchOrders();
                     if (tabName === 'smm-orders-section') fetchSmmOrders();
-                    if (tabName === 'blogs') fetchBlogs();
+                    if (tabName === 'blogs') {
+                        window.initBlogEditor?.();
+                        fetchBlogs();
+                    }
                     if (tabName === 'staff-section') fetchStaffData();
                     if (tabName === 'attendance-section') fetchAdminAttendance();
                     if (tabName === 'document-approvals-section') fetchDocumentApprovals();
@@ -1926,17 +1929,6 @@
                 // ==========================================
                 // 🔒 AUTHENTICATION & SECURITY
                 // ==========================================
-                tinymce.init({
-                    selector: '#bContent',
-                    height: 520,
-                    plugins: 'link image lists table wordcount autoresize',
-                    toolbar: 'blocks | bold italic underline | bullist numlist blockquote | link image | undo redo',
-                    toolbar_mode: 'floating',
-                    menubar: false,
-                    branding: false,
-                    statusbar: false,
-                    content_style: "body{font-family:Inter,Roboto,sans-serif;font-size:16px;line-height:1.8;color:#0f172a;max-width:760px;margin:0 auto;padding:24px;background:#fff;}h1,h2,h3{letter-spacing:-0.03em;}"
-                });
 
                 async function adminLogin() {
                     const email = document.getElementById('adminEmail').value;
@@ -2299,7 +2291,7 @@
             <script src="/admin/sections/admin-management-section.js"></script>
             <script src="/admin/sections/team-chat-section.js"></script>
             <script src="/admin/sections/client-ops-sections.js"></script>
-            <script src="/admin/sections/content-knowledge-sections.js"></script>
+            <script src="/admin/sections/content-knowledge-sections.js?v=20261205-2"></script>
             <script src="/admin/sections/orders-commerce-sections.js"></script>
             <script src="/admin/sections/staff-attendance-sections.js"></script>
             <script src="/admin/sections/finance-section.js"></script>

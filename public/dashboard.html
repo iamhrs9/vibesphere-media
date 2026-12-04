@@ -2067,18 +2067,22 @@
                         });
 
 
-                        // Fetch Orders Logic (Updated)
+                        // Fetch Orders Logic (Updated to pass user email and phone)
                         fetch('/api/client/my-orders', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ email: user.email }), credentials: 'include'
+                            body: JSON.stringify({ 
+                                email: user.email,
+                                phone: user.phone || user.mobile || '' 
+                            }), 
+                            credentials: 'include'
                         })
                             .then(res => res.json())
                             .then(data => {
                                 const list = document.getElementById('ordersList');
                                 list.innerHTML = '';
 
-                                if (data.orders.length === 0) {
+                                if (!data.orders || data.orders.length === 0) {
                                     list.innerHTML = `
                     <div style="text-align:center; padding: 40px; background:white; border-radius:16px; border:1px dashed #cbd5e1;">
                         <i class="ri-shopping-bag-3-line" style="font-size: 3rem; color: #cbd5e1;"></i>
@@ -2100,12 +2104,12 @@
                                     let progressWidth = "0%";
                                     let s1 = "", s2 = "", s3 = "", s4 = ""; // Steps state: '' | 'active' | 'completed'
 
-                                    const statusText = order.status.toLowerCase();
+                                    const statusText = (order.status || order.workStatus || 'Work Pending').toLowerCase();
 
-                                    if (statusText === 'pending') {
+                                    if (statusText === 'pending' || statusText === 'work pending') {
                                         progressWidth = "0%";
                                         s1 = "active";
-                                    } else if (statusText === 'processing' || statusText === 'in progress') {
+                                    } else if (statusText === 'processing' || statusText === 'in progress' || statusText === 'active') {
                                         progressWidth = "33%";
                                         s1 = "completed"; s2 = "active";
                                     } else if (statusText === 'testing' || statusText === 'review') {
@@ -2139,7 +2143,7 @@
                                         }).join('');
                                         packageDisplay = `<ul style="margin: 0 0 10px 0; padding-left: 20px; font-weight: 600; color: #1e293b; font-size: 1.15rem; list-style-type: disc;">${itemsHtml}</ul>`;
                                     } else {
-                                        packageDisplay = `<h4>${order.package}</h4>`;
+                                        packageDisplay = `<h4>${order.package || order.selectedVariantName || 'SMM Service'}</h4>`;
                                     }
 
                                     const country = order.selectedCountry || order.country || '';
@@ -2166,6 +2170,8 @@
                                     }
 
                                     // 🟢 3. The New UI Card
+                                    const displayPrice = order.price || (order.orderAmount ? '₹' + order.orderAmount : '₹0');
+                                    const displayStatus = order.status || order.workStatus || 'Pending';
                                     list.innerHTML += `
                     <div class="order-card" style="display: block;">
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
@@ -2177,8 +2183,8 @@
                                 <p><i class="ri-calendar-line" style="color:#94a3b8;"></i> <strong>Date:</strong> ${order.date}</p>
                             </div>
                             <div style="text-align: right;">
-                                <div class="price-tag">${order.price}</div>
-                                <span class="status ${order.status}" style="display: inline-block; margin-top: 5px;">${order.status}</span>
+                                <div class="price-tag">${displayPrice}</div>
+                                <span class="status ${displayStatus}" style="display: inline-block; margin-top: 5px;">${displayStatus}</span>
                             </div>
                         </div>
 

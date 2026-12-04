@@ -480,10 +480,13 @@
                 // Category badge dikhane ke liye
                 const catBadge = blog.category ? `<span style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; margin-left: 10px; text-transform: uppercase;">${blog.category}</span>` : '';
 
+                const fallbackCover = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420"><rect width="800" height="420" fill="#f1f5f9"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="28" font-weight="600">No Cover Image</text></svg>');
+                const safeImgSrc = (blog.image || fallbackCover).replace(/"/g, '&quot;');
+
                 const html = `
                     <article class="blog-card">
                         <div class="img-wrapper">
-                            <img src="${blog.image}" class="blog-img" alt="Blog Thumb" onerror="this.src='https://via.placeholder.com/400x200?text=No+Image'">
+                            <img src="${safeImgSrc}" referrerpolicy="no-referrer" class="blog-img" alt="Blog Thumb" data-fallback="${fallbackCover}" onerror="this.onerror=null;this.src=this.dataset.fallback">
                         </div>
                         <div class="card-content">
                             <div style="display: flex; align-items: center; margin-bottom: 10px;">

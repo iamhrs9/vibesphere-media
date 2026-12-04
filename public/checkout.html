@@ -3607,6 +3607,9 @@
                     const nameInput = document.getElementById('name');
                     const emailInput = document.getElementById('email');
                     const phoneInput = document.getElementById('phone');
+                    const modalName = document.getElementById('modalName');
+                    const modalEmail = document.getElementById('modalEmail');
+                    const modalPhone = document.getElementById('modalPhone');
 
                     if (nameInput && activeUser.name) {
                         nameInput.value = activeUser.name;
@@ -3616,8 +3619,18 @@
                         emailInput.readOnly = true;
                         emailInput.style.background = '#f1f5f9';
                     }
-                    if (phoneInput && activeUser.phone) {
-                        phoneInput.value = activeUser.phone;
+                    if (phoneInput && (activeUser.phone || activeUser.mobile)) {
+                        phoneInput.value = activeUser.phone || activeUser.mobile;
+                    }
+
+                    if (modalName && activeUser.name) modalName.value = activeUser.name;
+                    if (modalEmail && activeUser.email) {
+                        modalEmail.value = activeUser.email;
+                        modalEmail.readOnly = true;
+                        modalEmail.style.background = '#f1f5f9';
+                    }
+                    if (modalPhone && (activeUser.phone || activeUser.mobile)) {
+                        modalPhone.value = activeUser.phone || activeUser.mobile;
                     }
                 }
             } catch (err) {
@@ -3641,6 +3654,9 @@
             if (!nameInput || !emailInput || !phoneInput) {
                 const modal = document.getElementById('detailsModal');
                 if (modal) {
+                    if (nameInput && document.getElementById('modalName')) document.getElementById('modalName').value = nameInput;
+                    if (emailInput && document.getElementById('modalEmail')) document.getElementById('modalEmail').value = emailInput;
+                    if (phoneInput && document.getElementById('modalPhone')) document.getElementById('modalPhone').value = phoneInput;
                     modal.classList.remove('hidden');
                     // Small delay to trigger transition
                     setTimeout(() => {
