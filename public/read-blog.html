@@ -500,7 +500,7 @@
                 : fetch('/api/site-settings/compliance', { credentials: 'include' }).then(res => res.json()).catch(() => null);
 
             Promise.all([
-                fetch(`/api/blog/${slug}?lang=${encodeURIComponent(currentReadLang)}`).then(res => res.json()),
+                fetch(`/api/blog/${slug}?lang=${encodeURIComponent(currentReadLang)}`, { cache: 'no-store' }).then(res => res.json()),
                 settingsPromise
             ])
                 .then(([blog, settings]) => {

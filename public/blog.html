@@ -559,7 +559,7 @@
                 `;
             }
 
-            fetch(`/api/blogs?lang=${encodeURIComponent(currentBlogLang)}`)
+            fetch(`/api/blogs?lang=${encodeURIComponent(currentBlogLang)}`, { cache: 'no-store' })
                 .then(res => res.json())
                 .then(data => {
                     allPublishedBlogs = (Array.isArray(data) ? data : []).filter(blog => blog.status !== 'Draft');

@@ -11587,6 +11587,7 @@ app.get('/api/blog-languages', (_req, res) => {
 // 4. Get All Blogs (Public 🌍 - For Blog Page, with optional ?lang=xx)
 app.get('/api/blogs', async (req, res) => {
     try {
+        res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
         const blogs = await Blog.find().sort({ date: -1 }).lean(); // Newest first
         const wantsRaw = req.query.raw === '1' && isAdminCookieRequest(req);
         if (wantsRaw) {
@@ -11630,6 +11631,7 @@ app.get('/api/blogs', async (req, res) => {
 // 5. Get Single Blog (Public 🌍 - For Reading, with optional ?lang=xx)
 app.get('/api/blog/:slug', async (req, res) => {
     try {
+        res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
         const rawBlog = await Blog.findOne({ slug: req.params.slug }).lean();
         if (rawBlog) {
             const requestedLang = req.query.lang ? normalizeBlogLangCode(req.query.lang) : 'en';
@@ -11659,6 +11661,7 @@ app.get('/api/blog/:slug', async (req, res) => {
 
 // 6. Serve Single Blog Page (Frontend Route)
 app.get('/blog/:slug', (req, res) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.sendFile(path.join(__dirname, 'public', 'read-blog.html'));
 });
 
