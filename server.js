@@ -3022,6 +3022,7 @@ if (mongoURI) {
         .then(async () => {
             console.log("✅ MongoDB Connected Successfully!");
             startDripFeedWorker();
+            startAutoBlogWorker();
             
             // ==========================================
             // 🚀 SUPER ADMIN AUTO-SEEDER
@@ -4257,7 +4258,11 @@ const blogSchema = new mongoose.Schema({
 
     // 🇮🇳 Hindi Data
     titleHindi: String,
-    contentHindi: String
+    contentHindi: String,
+
+    // 🌐 Cached Multi-Language Translations (zero-cost cache)
+    sourceLanguage: { type: String, default: 'en' },
+    translations: { type: mongoose.Schema.Types.Mixed, default: {} }
 });
 const Blog = mongoose.model('Blog', blogSchema);
 // --- Handover Certificate Schema ---
@@ -4664,11 +4669,12 @@ const Meeting = mongoose.model('Meeting', meetingSchema);
 // 🚀 NEW APIs FOR SELF-LEAD & LEAVES
 // ==========================================
 
-// 🧠 AI LEAD SCORING FUNCTION (Gemini 1.5 Flash)
+// 🧠 AI LEAD SCORING FUNCTION (Gemini 3.1 Flash Lite + Gemma 4 fallback)
 async function scoreLeadWithAI(taskId, taskData) {
     try {
         const API_KEY = process.env.GEMINI_API_KEY;
-        if (!API_KEY) return;
+        const GROQ_KEY = process.env.GROQ_API_KEY;
+        if (!API_KEY && !GROQ_KEY) return;
 
         const prompt = `You are a lead scoring AI for a digital marketing agency. Analyze this lead and respond with ONLY one of these exact tags: 🔥 Hot, 🟡 Warm, ❄️ Cold
 
@@ -4686,21 +4692,59 @@ Rules:
 
 Respond with ONLY the tag (e.g. "🔥 Hot"). Nothing else.`;
 
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 30000);
+        let rawScore = '';
+        for (const modelId of ['gemini-3.1-flash-lite-preview', 'gemma-4-31b-it']) {
+            if (!API_KEY) break;
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 12000);
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ role: 'user', parts: [{ text: prompt }] }]
+                    }),
+                    signal: controller.signal
+                });
+                const data = await response.json();
+                if (response.ok && !data.error) {
+                    rawScore = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+                    if (rawScore) break;
+                }
+            } catch (_modelErr) {
+                // Fall through to next model
+            } finally {
+                clearTimeout(timeoutId);
+            }
+        }
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemma-3-27b-it:generateContent?key=${API_KEY}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [{ role: 'user', parts: [{ text: prompt }] }]
-            }),
-            signal: controller.signal
-        });
+        if (!rawScore && GROQ_KEY) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
+            try {
+                const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${GROQ_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: 'openai/gpt-oss-20b',
+                        messages: [{ role: 'user', content: prompt }],
+                        max_tokens: 120
+                    }),
+                    signal: controller.signal
+                });
+                const data = await res.json();
+                if (res.ok && !data.error) {
+                    rawScore = data.choices?.[0]?.message?.content?.trim() || '';
+                }
+            } finally {
+                clearTimeout(timeoutId);
+            }
+        }
 
-        clearTimeout(timeoutId);
-        const data = await response.json();
-        let score = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+        let score = rawScore;
 
         // Sanitize: only keep valid scores
         if (score.includes('Hot')) score = '🔥 Hot';
@@ -4926,6 +4970,54 @@ const legalPageSchema = new mongoose.Schema({
     content: { type: String, default: '' },
 }, { timestamps: true });
 const LegalPage = mongoose.models.LegalPage || mongoose.model('LegalPage', legalPageSchema);
+
+// AI Auto Blog Poster Config & Run History Schema
+const autoBlogConfigSchema = new mongoose.Schema({
+    enabled: { type: Boolean, default: false },
+    intervalMinutes: { type: Number, default: 1440 },
+    defaultCategory: { type: String, default: 'Digital Marketing' },
+    defaultStatus: { type: String, enum: ['Published', 'Draft'], default: 'Published' },
+    nichePrompt: { type: String, default: 'Digital Marketing, SEO, Social Media Growth, Web Development, and Online Business Tips' },
+    topicQueue: { type: [String], default: [] },
+    nextRunAt: { type: Date, default: null },
+    lastRunAt: { type: Date, default: null },
+    lastStatus: { type: String, default: '' },
+    lastError: { type: String, default: '' },
+    history: {
+        type: [{
+            topic: String,
+            title: String,
+            slug: String,
+            blogId: String,
+            status: String,
+            source: String,
+            writerModel: String,
+            verifierModel: String,
+            verificationNotes: String,
+            createdAt: { type: Date, default: Date.now }
+        }],
+        default: []
+    }
+}, { timestamps: true });
+const AutoBlogConfig = mongoose.models.AutoBlogConfig || mongoose.model('AutoBlogConfig', autoBlogConfigSchema);
+
+async function getOrCreateAutoBlogConfig() {
+    return AutoBlogConfig.findOneAndUpdate(
+        {},
+        {
+            $setOnInsert: {
+                enabled: false,
+                intervalMinutes: 1440,
+                defaultCategory: 'Digital Marketing',
+                defaultStatus: 'Published',
+                nichePrompt: 'Digital Marketing, SEO, Social Media Growth, Web Development, and Online Business Tips',
+                topicQueue: [],
+                history: []
+            }
+        },
+        { new: true, upsert: true, setDefaultsOnInsert: true }
+    );
+}
 
 function normalizeBannerText(value) {
     return String(value ?? '');
@@ -7588,7 +7680,9 @@ app.post('/api/chat', async (req, res) => {
     const userMessage = req.body.message || (userHistory.length > 0 ? userHistory[userHistory.length - 1].parts[0].text : "");
     const API_KEY = process.env.GEMINI_API_KEY;
 
-    if (!API_KEY) return res.json({ reply: "API Key Missing" });
+    if (!API_KEY && !process.env.GROQ_API_KEY && !process.env.OPENROUTER_API_KEY) {
+        return res.json({ reply: "API Key Missing" });
+    }
 
 
     const chatSiteSettings = await getOrCreateSiteSettings().catch(() => null);
@@ -7661,11 +7755,19 @@ Always end your response with a Call to Action (CTA) or a closing question:
         });
     }
 
+    // Avoid duplicating current userMessage when frontend already appended it to chatHistory
+    const lastContent = contents[contents.length - 1];
+    const priorContents = (
+        lastContent &&
+        lastContent.role === 'user' &&
+        lastContent.parts?.[0]?.text?.trim() === String(userMessage || '').trim()
+    )
+        ? contents.slice(0, -1)
+        : contents;
+
     // ── Helper: build messages array (instruction-injected, no 'system' role) ──
-    // Converts Gemini-style history to OpenAI-style and injects system prompt
-    // into the very first user message to avoid 400 errors on strict models.
     const buildMessages = () => {
-        const historyMessages = contents.map(c => ({
+        const historyMessages = priorContents.map(c => ({
             role: c.role === 'model' ? 'assistant' : 'user',
             content: c.parts[0].text
         }));
@@ -7682,6 +7784,10 @@ Always end your response with a Call to Action (CTA) or a closing question:
     };
 
     const messages = buildMessages();
+    const googleContents = messages.map(m => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content }]
+    }));
 
     // 30s outer timeout (covers full request lifecycle)
     const controller = new AbortController();
@@ -7690,16 +7796,15 @@ Always end your response with a Call to Action (CTA) or a closing question:
     let replyText = null;
 
     // ════════════════════════════════════════════════════════════════
-    // 🎲 RANDOMIZED LOAD BALANCING — 5 AI Providers, shuffled per request
+    // 🎲 RANDOMIZED LOAD BALANCING — 5 Live-Verified AI Providers
     // ════════════════════════════════════════════════════════════════
     const OR_KEY = process.env.OPENROUTER_API_KEY;
     const GROQ_KEY = process.env.GROQ_API_KEY;
 
-    // Helper: OpenRouter call factory (avoids code duplication)
     const makeORCall = (modelId) => async () => {
         if (!OR_KEY) throw new Error('No OpenRouter key');
         const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 7000); // 7s strict timeout
+        const t = setTimeout(() => ctrl.abort(), 8000);
         try {
             const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
                 method: 'POST',
@@ -7714,74 +7819,81 @@ Always end your response with a Call to Action (CTA) or a closing question:
             });
             const data = await res.json();
             if (!res.ok || data.error) throw new Error(JSON.stringify(data.error || data));
-            const text = data.choices?.[0]?.message?.content;
+            const text = data.choices?.[0]?.message?.content?.trim();
             if (!text) throw new Error('empty_response');
             return text;
         } finally { clearTimeout(t); }
     };
 
-    // All 5 providers defined in a fixed pool
+    const makeGoogleCall = (modelId) => async () => {
+        if (!API_KEY) throw new Error('No Gemini key');
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 8000);
+        try {
+            const res = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${API_KEY}`,
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: googleContents }),
+                    signal: ctrl.signal
+                }
+            );
+            const data = await res.json();
+            if (!res.ok || data.error) throw new Error(JSON.stringify(data.error || data));
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+            if (!text) throw new Error('empty_response');
+            return text;
+        } finally { clearTimeout(t); }
+    };
+
+    const makeGroqCall = (modelId) => async () => {
+        if (!GROQ_KEY) throw new Error('No Groq key');
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 8000);
+        try {
+            const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${GROQ_KEY}`
+                },
+                body: JSON.stringify({
+                    model: modelId,
+                    messages,
+                    temperature: 0.7,
+                    max_tokens: 1024
+                }),
+                signal: ctrl.signal
+            });
+            const data = await res.json();
+            if (!res.ok || data.error) throw new Error(JSON.stringify(data.error || data));
+            const text = data.choices?.[0]?.message?.content?.trim();
+            if (!text) throw new Error('empty_response');
+            return text;
+        } finally { clearTimeout(t); }
+    };
+
     const providerPool = [
         {
-            name: 'OpenRouter [Arcee Trinity Large]',
-            call: makeORCall('arcee-ai/trinity-large-preview:free')
+            name: 'Google [gemini-3.1-flash-lite-preview]',
+            call: makeGoogleCall('gemini-3.1-flash-lite-preview')
         },
         {
-            name: 'OpenRouter [GLM 4.5 Air]',
-            call: makeORCall('z-ai/glm-4.5-air:free')
+            name: 'Google [gemma-4-31b-it]',
+            call: makeGoogleCall('gemma-4-31b-it')
         },
         {
-            name: 'OpenRouter [Llama 3.3 70B]',
-            call: makeORCall('meta-llama/llama-3.3-70b-instruct:free')
+            name: 'Groq [openai/gpt-oss-20b]',
+            call: makeGroqCall('openai/gpt-oss-20b')
         },
         {
-            name: 'Google Gemma [gemma-3-27b-it]',
-            call: async () => {
-                const finalContents = [
-                    { role: 'user', parts: [{ text: systemPrompt }] },
-                    ...contents,
-                    { role: 'user', parts: [{ text: userMessage }] }
-                ];
-                const res = await fetch(
-                    `https://generativelanguage.googleapis.com/v1beta/models/gemma-3-27b-it:generateContent?key=${API_KEY}`,
-                    {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ contents: finalContents }),
-                        signal: controller.signal
-                    }
-                );
-                const data = await res.json();
-                if (data.error) throw new Error(JSON.stringify(data.error));
-                const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!text) throw new Error('empty_response');
-                return text;
-            }
+            name: 'Groq [qwen/qwen3.8-27b]',
+            call: makeGroqCall('qwen/qwen3.8-27b')
         },
         {
-            name: 'Groq [Llama 3.1 8B]',
-            call: async () => {
-                if (!GROQ_KEY) throw new Error('No Groq key');
-                const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${GROQ_KEY}`
-                    },
-                    body: JSON.stringify({
-                        model: 'llama-3.1-8b-instant',
-                        messages,
-                        temperature: 0.7,
-                        max_tokens: 1024
-                    }),
-                    signal: controller.signal
-                });
-                const data = await res.json();
-                if (!res.ok || data.error) throw new Error(JSON.stringify(data.error || data));
-                const text = data.choices?.[0]?.message?.content;
-                if (!text) throw new Error('empty_response');
-                return text;
-            }
+            name: 'OpenRouter [google/gemma-4-31b-it:free]',
+            call: makeORCall('google/gemma-4-31b-it:free')
         }
     ];
 
@@ -10655,6 +10767,493 @@ app.post('/api/admin/blogs/resolve-image-url', async (req, res) => {
     }
 });
 
+// ==========================================
+// 🤖 MULTI-AI AUTO BLOG WRITER + VERIFIER + SCHEDULER
+// ==========================================
+const AUTO_BLOG_CATEGORY_COVERS = {
+    'Digital Marketing': 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80',
+    'Web Development': 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=80',
+    'Instagram Growth': 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&w=1200&q=80',
+    'Business Tips': 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=1200&q=80',
+    'Tech News': 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80',
+    'General': 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1200&q=80'
+};
+
+function getAiBlogProviderPool() {
+    const pool = [];
+    if (process.env.GEMINI_API_KEY) {
+        pool.push({ family: 'google', type: 'google', model: 'gemini-3.1-flash-lite-preview', name: 'Google [gemini-3.1-flash-lite-preview]' });
+    }
+    if (process.env.GROQ_API_KEY) {
+        pool.push({ family: 'groq', type: 'groq', model: 'qwen/qwen3.8-27b', name: 'Groq [qwen/qwen3.8-27b]' });
+        pool.push({ family: 'groq', type: 'groq', model: 'openai/gpt-oss-120b', name: 'Groq [openai/gpt-oss-120b]' });
+        pool.push({ family: 'groq', type: 'groq', model: 'openai/gpt-oss-20b', name: 'Groq [openai/gpt-oss-20b]' });
+    }
+    if (process.env.GEMINI_API_KEY) {
+        pool.push({ family: 'google', type: 'google', model: 'gemma-4-31b-it', name: 'Google [gemma-4-31b-it]' });
+    }
+    if (process.env.OPENROUTER_API_KEY) {
+        pool.push({ family: 'openrouter', type: 'openrouter', model: 'google/gemma-4-31b-it:free', name: 'OpenRouter [google/gemma-4-31b-it:free]' });
+    }
+    return pool;
+}
+
+async function callSingleBlogAiProvider(provider, prompt, { temperature = 0.7, maxTokens = 3200, timeoutMs = 25000 } = {}) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+        if (provider.type === 'google') {
+            const res = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/${provider.model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                        generationConfig: { temperature, maxOutputTokens: maxTokens }
+                    }),
+                    signal: ctrl.signal
+                }
+            );
+            const data = await res.json();
+            if (!res.ok || data.error) throw new Error(data.error?.message || `Google HTTP ${res.status}`);
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+            if (!text) throw new Error('empty_response');
+            return text;
+        }
+
+        if (provider.type === 'groq') {
+            const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${process.env.GROQ_API_KEY}`
+                },
+                body: JSON.stringify({
+                    model: provider.model,
+                    messages: [{ role: 'user', content: prompt }],
+                    temperature,
+                    max_tokens: maxTokens
+                }),
+                signal: ctrl.signal
+            });
+            const data = await res.json();
+            if (!res.ok || data.error) throw new Error(data.error?.message || `Groq HTTP ${res.status}`);
+            const text = data.choices?.[0]?.message?.content?.trim();
+            if (!text) throw new Error('empty_response');
+            return text;
+        }
+
+        if (provider.type === 'openrouter') {
+            const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+                    'HTTP-Referer': 'https://vibespheremedia.in',
+                    'X-Title': 'VibeSphere AI Blog Poster'
+                },
+                body: JSON.stringify({
+                    model: provider.model,
+                    messages: [{ role: 'user', content: prompt }],
+                    temperature,
+                    max_tokens: maxTokens
+                }),
+                signal: ctrl.signal
+            });
+            const data = await res.json();
+            if (!res.ok || data.error) throw new Error(data.error?.message || `OpenRouter HTTP ${res.status}`);
+            const text = data.choices?.[0]?.message?.content?.trim();
+            if (!text) throw new Error('empty_response');
+            return text;
+        }
+
+        throw new Error('Unknown provider type');
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+function parseBlogAiJson(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text) throw new Error('Empty AI response');
+
+    const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    const candidate = fenced ? fenced[1].trim() : text;
+    const firstBrace = candidate.indexOf('{');
+    const lastBrace = candidate.lastIndexOf('}');
+    if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
+        throw new Error('AI response did not contain a valid JSON object');
+    }
+    const jsonSlice = candidate.slice(firstBrace, lastBrace + 1);
+    return JSON.parse(jsonSlice);
+}
+
+function normalizeBlogCategoryChoice(rawCategory, fallback = 'General') {
+    const validCategories = ['Digital Marketing', 'Web Development', 'Instagram Growth', 'Business Tips', 'Tech News', 'General'];
+    const clean = String(rawCategory || '').trim();
+    const exact = validCategories.find(c => c.toLowerCase() === clean.toLowerCase());
+    if (exact) return exact;
+    if (/insta|reel|social/i.test(clean)) return 'Instagram Growth';
+    if (/web|dev|code|app/i.test(clean)) return 'Web Development';
+    if (/seo|market|ads|brand/i.test(clean)) return 'Digital Marketing';
+    if (/tech|ai|software|news/i.test(clean)) return 'Tech News';
+    if (/biz|business|startup|money/i.test(clean)) return 'Business Tips';
+    return validCategories.includes(fallback) ? fallback : 'General';
+}
+
+async function generateAndVerifyBlogWithAI({
+    topic = '',
+    category = 'Digital Marketing',
+    nichePrompt = '',
+    notes = ''
+} = {}) {
+    const providers = getAiBlogProviderPool();
+    if (!providers.length) {
+        throw new Error('No AI providers configured in environment variables');
+    }
+
+    const existingBlogs = await Blog.find().sort({ date: -1 }).limit(25).select('title').lean();
+    const existingTitlesList = existingBlogs.map(b => b.title).filter(Boolean).join('\n- ');
+
+    const cleanTopic = String(topic || '').trim();
+    const targetCategory = normalizeBlogCategoryChoice(category, 'Digital Marketing');
+    const niche = String(nichePrompt || '').trim() || 'Digital Marketing, SEO, Social Media Growth, Web Development, and Online Business Tips';
+
+    const writerPrompt = `You are a senior editorial blog writer. Write a complete, original, high-value SEO blog article.
+
+${cleanTopic
+    ? `Required Topic: "${cleanTopic}"`
+    : `Topic Selection: Invent a fresh, practical, trending topic aligned with category "${targetCategory}" and niche "${niche}".`}
+${notes ? `Additional Instructions / Keywords: ${notes}` : ''}
+Target Category: ${targetCategory}
+${existingTitlesList ? `Avoid duplicating these recent titles:\n- ${existingTitlesList}` : ''}
+
+Requirements:
+1. Write 650-1000 words of clear, actionable, human-sounding content.
+2. Format "content" as clean semantic HTML using ONLY <h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>, <em>, <blockquote>. Do NOT include <h1>, <html>, <body>, <script>, or markdown asterisks (**).
+3. Do NOT invent fake statistics, fake phone numbers, or personal names.
+4. Keep "metaTitle" <= 60 characters and "metaDesc" <= 155 characters.
+5. "category" must be one of: Digital Marketing, Web Development, Instagram Growth, Business Tips, Tech News, General.
+
+Return ONLY valid JSON (no extra commentary) in this exact shape:
+{
+  "title": "Engaging SEO Blog Title",
+  "category": "${targetCategory}",
+  "tags": "tag1, tag2, tag3, tag4",
+  "metaTitle": "Concise SEO Meta Title",
+  "metaDesc": "Compelling meta description under 155 characters.",
+  "content": "<h2>Introduction</h2><p>...</p>"
+}`;
+
+    let writerDraft = null;
+    let writerProvider = null;
+    let lastWriterError = '';
+
+    for (const provider of providers) {
+        try {
+            console.log(`✍️ [AutoBlog Stage 1 - Writer] Trying ${provider.name}...`);
+            const raw = await callSingleBlogAiProvider(provider, writerPrompt, { temperature: 0.75, maxTokens: 3200 });
+            const parsed = parseBlogAiJson(raw);
+            if (parsed && String(parsed.title || '').trim() && String(parsed.content || '').trim().length >= 100) {
+                writerDraft = parsed;
+                writerProvider = provider;
+                console.log(`✅ [AutoBlog Stage 1] Drafted via ${provider.name}: "${parsed.title}"`);
+                break;
+            }
+            throw new Error('Incomplete draft fields returned');
+        } catch (err) {
+            lastWriterError = `${provider.name}: ${err.message}`;
+            console.warn(`⚠️ [AutoBlog Stage 1] ${provider.name} failed:`, err.message);
+        }
+    }
+
+    if (!writerDraft || !writerProvider) {
+        throw new Error(`All Writer AI providers failed (${lastWriterError})`);
+    }
+
+    // Stage 2: Cross-AI Verification & Polishing (prefer a DIFFERENT AI family)
+    const verifierCandidates = [
+        ...providers.filter(p => p.family !== writerProvider.family),
+        ...providers.filter(p => p.model !== writerProvider.model && p.family === writerProvider.family)
+    ];
+
+    const verifierPrompt = `You are a strict Chief Editor & Fact-Checker AI reviewing a blog draft written by another AI.
+Your job:
+1. Verify accuracy, remove any vague filler, robotic phrasing, or unsupported/exaggerated claims.
+2. Fix any leftover markdown (**bold**, ## headings) into proper HTML (<strong>, <h2>, <h3>, <p>, <ul>, <li>).
+3. Ensure clean structure, strong readability, and valid SEO lengths (metaTitle <= 60 chars, metaDesc <= 155 chars).
+4. Keep the article faithful to the topic "${cleanTopic || writerDraft.title}".
+
+Draft JSON to verify & polish:
+${JSON.stringify({
+    title: writerDraft.title,
+    category: writerDraft.category,
+    tags: writerDraft.tags,
+    metaTitle: writerDraft.metaTitle,
+    metaDesc: writerDraft.metaDesc,
+    content: writerDraft.content
+})}
+
+Return ONLY valid JSON in this exact shape:
+{
+  "title": "Verified & polished title",
+  "category": "Digital Marketing | Web Development | Instagram Growth | Business Tips | Tech News | General",
+  "tags": "comma, separated, tags",
+  "metaTitle": "SEO title <= 60 chars",
+  "metaDesc": "SEO description <= 155 chars",
+  "content": "<h2>...</h2><p>...</p>",
+  "verificationNotes": "Brief 1-sentence summary of checks & improvements made"
+}`;
+
+    let finalArticle = {
+        title: String(writerDraft.title).trim(),
+        category: normalizeBlogCategoryChoice(writerDraft.category, targetCategory),
+        tags: String(writerDraft.tags || '').trim(),
+        metaTitle: String(writerDraft.metaTitle || writerDraft.title).trim().slice(0, 60),
+        metaDesc: String(writerDraft.metaDesc || '').trim().slice(0, 160),
+        content: String(writerDraft.content).trim()
+    };
+    let verifierName = 'Self-Verified (Single Provider Fallback)';
+    let verificationNotes = 'Draft validated structurally; alternate AI verifier was unavailable.';
+
+    for (const vProvider of verifierCandidates) {
+        try {
+            console.log(`🔍 [AutoBlog Stage 2 - Verifier] Reviewing via ${vProvider.name}...`);
+            const raw = await callSingleBlogAiProvider(vProvider, verifierPrompt, { temperature: 0.4, maxTokens: 3400 });
+            const verified = parseBlogAiJson(raw);
+            if (verified && String(verified.title || '').trim() && String(verified.content || '').trim().length >= 100) {
+                finalArticle = {
+                    title: String(verified.title).trim(),
+                    category: normalizeBlogCategoryChoice(verified.category, finalArticle.category),
+                    tags: String(verified.tags || finalArticle.tags).trim(),
+                    metaTitle: String(verified.metaTitle || verified.title).trim().slice(0, 60),
+                    metaDesc: String(verified.metaDesc || finalArticle.metaDesc).trim().slice(0, 160),
+                    content: String(verified.content).trim()
+                };
+                verifierName = vProvider.name;
+                verificationNotes = String(verified.verificationNotes || 'Cross-verified and refined for clarity, HTML cleanliness, and SEO.').trim();
+                console.log(`✅ [AutoBlog Stage 2] Verified via ${vProvider.name}`);
+                break;
+            }
+        } catch (err) {
+            console.warn(`⚠️ [AutoBlog Stage 2] ${vProvider.name} failed:`, err.message);
+        }
+    }
+
+    return {
+        article: finalArticle,
+        aiMeta: {
+            topic: cleanTopic || finalArticle.title,
+            writerModel: writerProvider.name,
+            verifierModel: verifierName,
+            verificationNotes
+        }
+    };
+}
+
+async function createBlogFromAiPipeline({
+    topic = '',
+    category = 'Digital Marketing',
+    status = 'Published',
+    image = '',
+    nichePrompt = '',
+    notes = '',
+    source = 'manual',
+    autoPublish = true
+} = {}) {
+    const { article, aiMeta } = await generateAndVerifyBlogWithAI({ topic, category, nichePrompt, notes });
+    const slug = await resolveUniqueBlogSlug('', article.title);
+    const resolvedImage = String(image || '').trim()
+        ? await resolveBlogImageUrl(image)
+        : (AUTO_BLOG_CATEGORY_COVERS[article.category] || AUTO_BLOG_CATEGORY_COVERS.General);
+
+    const cleanStatus = status === 'Draft' ? 'Draft' : 'Published';
+
+    if (!autoPublish) {
+        return {
+            published: false,
+            draft: { ...article, slug, image: resolvedImage, status: cleanStatus },
+            aiMeta
+        };
+    }
+
+    const newBlog = new Blog({
+        title: article.title,
+        image: resolvedImage,
+        content: article.content,
+        slug,
+        category: article.category,
+        status: cleanStatus,
+        tags: article.tags,
+        metaTitle: article.metaTitle,
+        metaDesc: article.metaDesc
+    });
+    await newBlog.save();
+
+    await AutoBlogConfig.findOneAndUpdate(
+        {},
+        {
+            $set: {
+                lastRunAt: new Date(),
+                lastStatus: `Success (${source}): ${newBlog.title}`,
+                lastError: ''
+            },
+            $push: {
+                history: {
+                    $each: [{
+                        topic: aiMeta.topic,
+                        title: newBlog.title,
+                        slug: newBlog.slug,
+                        blogId: String(newBlog._id),
+                        status: newBlog.status,
+                        source,
+                        writerModel: aiMeta.writerModel,
+                        verifierModel: aiMeta.verifierModel,
+                        verificationNotes: aiMeta.verificationNotes,
+                        createdAt: new Date()
+                    }],
+                    $position: 0,
+                    $slice: 15
+                }
+            }
+        },
+        { upsert: true }
+    );
+
+    return { published: true, blog: newBlog, aiMeta };
+}
+
+// 0c. Get AI Auto-Blog Config & Run History
+app.get('/api/admin/blogs/auto-config', async (_req, res) => {
+    try {
+        const config = await getOrCreateAutoBlogConfig();
+        res.json({ success: true, config, serverTime: new Date().toISOString() });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message || 'Failed to load auto-blog config' });
+    }
+});
+
+// 0d. Update AI Auto-Blog Schedule & Settings
+app.put('/api/admin/blogs/auto-config', async (req, res) => {
+    try {
+        const current = await getOrCreateAutoBlogConfig();
+        const body = req.body || {};
+        const enabled = body.enabled !== undefined ? Boolean(body.enabled) : Boolean(current.enabled);
+        let intervalMinutes = body.intervalMinutes !== undefined ? Number(body.intervalMinutes) : Number(current.intervalMinutes || 1440);
+        if (!Number.isFinite(intervalMinutes) || intervalMinutes < 15) intervalMinutes = 15;
+        if (intervalMinutes > 10080) intervalMinutes = 10080;
+        intervalMinutes = Math.round(intervalMinutes);
+
+        const defaultCategory = normalizeBlogCategoryChoice(body.defaultCategory ?? current.defaultCategory, 'Digital Marketing');
+        const defaultStatus = (body.defaultStatus ?? current.defaultStatus) === 'Draft' ? 'Draft' : 'Published';
+        const nichePrompt = String(body.nichePrompt !== undefined ? body.nichePrompt : current.nichePrompt).trim()
+            || 'Digital Marketing, SEO, Social Media Growth, Web Development, and Online Business Tips';
+
+        let topicQueue = current.topicQueue || [];
+        if (Array.isArray(body.topicQueue)) {
+            topicQueue = body.topicQueue.map(t => String(t || '').trim()).filter(Boolean).slice(0, 100);
+        } else if (typeof body.topicQueue === 'string') {
+            topicQueue = body.topicQueue.split(/\r?\n+/).map(t => t.trim()).filter(Boolean).slice(0, 100);
+        }
+
+        let nextRunAt = current.nextRunAt;
+        if (!enabled) {
+            nextRunAt = null;
+        } else if (!current.enabled || body.intervalMinutes !== undefined || !current.nextRunAt) {
+            nextRunAt = new Date(Date.now() + intervalMinutes * 60 * 1000);
+        }
+
+        const updated = await AutoBlogConfig.findOneAndUpdate(
+            {},
+            {
+                $set: {
+                    enabled,
+                    intervalMinutes,
+                    defaultCategory,
+                    defaultStatus,
+                    nichePrompt,
+                    topicQueue,
+                    nextRunAt
+                }
+            },
+            { new: true, upsert: true }
+        );
+
+        res.json({ success: true, config: updated, message: enabled ? 'Auto-Blog Scheduler enabled!' : 'Auto-Blog Scheduler paused.' });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message || 'Failed to save auto-blog config' });
+    }
+});
+
+// 0e. Trigger Instant AI Blog Generation (Write -> Cross-AI Verify -> Auto-Post or Draft)
+app.post('/api/admin/blogs/auto-generate', async (req, res) => {
+    try {
+        const { topic, category, status, image, notes, autoPublish = true } = req.body || {};
+        const result = await createBlogFromAiPipeline({
+            topic,
+            category,
+            status,
+            image,
+            notes,
+            source: 'manual',
+            autoPublish: autoPublish !== false
+        });
+        res.json({ success: true, ...result });
+    } catch (error) {
+        console.error('AI blog auto-generate error:', error);
+        res.status(500).json({ success: false, error: error.message || 'AI blog generation failed' });
+    }
+});
+
+let isAutoBlogWorkerBusy = false;
+function startAutoBlogWorker() {
+    console.log('🤖 AI Auto-Blog Scheduler initialized (checking every 60 seconds).');
+
+    const checkAndPublishScheduledBlog = async () => {
+        if (isAutoBlogWorkerBusy) return;
+        isAutoBlogWorkerBusy = true;
+        try {
+            const now = new Date();
+            const config = await AutoBlogConfig.findOne({ enabled: true, nextRunAt: { $lte: now } });
+            if (!config) return;
+
+            const intervalMs = Math.max(15, Number(config.intervalMinutes || 1440)) * 60 * 1000;
+            const nextRunAt = new Date(Date.now() + intervalMs);
+
+            const queue = Array.isArray(config.topicQueue) ? [...config.topicQueue] : [];
+            const nextTopic = queue.length > 0 ? queue.shift() : '';
+
+            await AutoBlogConfig.updateOne(
+                { _id: config._id },
+                { $set: { nextRunAt, topicQueue: queue } }
+            );
+
+            console.log(`🤖 [AutoBlog Scheduler] Running scheduled generation${nextTopic ? ` for topic "${nextTopic}"` : ''}...`);
+            await createBlogFromAiPipeline({
+                topic: nextTopic,
+                category: config.defaultCategory || 'Digital Marketing',
+                status: config.defaultStatus || 'Published',
+                nichePrompt: config.nichePrompt,
+                source: 'scheduled',
+                autoPublish: true
+            });
+            console.log(`✅ [AutoBlog Scheduler] Published scheduled blog! Next run: ${nextRunAt.toISOString()}`);
+        } catch (err) {
+            console.error('❌ [AutoBlog Scheduler] Run failed:', err.message);
+            await AutoBlogConfig.updateOne(
+                {},
+                { $set: { lastRunAt: new Date(), lastStatus: 'Failed', lastError: err.message } }
+            ).catch(() => {});
+        } finally {
+            isAutoBlogWorkerBusy = false;
+        }
+    };
+
+    setTimeout(checkAndPublishScheduledBlog, 15000);
+    setInterval(checkAndPublishScheduledBlog, 60 * 1000);
+}
+
 // 1. Save New Blog (Admin Only)
 app.post('/api/add-blog', checkAuth, checkAdmin, requirePermission('content'), async (req, res) => {
     try {
@@ -10727,7 +11326,8 @@ app.put('/api/edit-blog/:id', checkAuth, checkAdmin, requirePermission('content'
                 status: String(status || '').trim() || 'Published',
                 tags: typeof tags === 'string' ? tags.trim() : '',
                 metaTitle: typeof metaTitle === 'string' ? metaTitle.trim() : '',
-                metaDesc: typeof metaDesc === 'string' ? metaDesc.trim() : ''
+                metaDesc: typeof metaDesc === 'string' ? metaDesc.trim() : '',
+                translations: {}
             },
             { new: true }
         );
@@ -10753,35 +11353,290 @@ app.delete('/api/delete-blog/:id', checkAuth, checkAdmin, requirePermission('con
     }
 });
 
-// 4. Get All Blogs (Public 🌍 - For Blog Page)
+// ==========================================
+// 🌐 FREE MULTI-LANGUAGE BLOG TRANSLATOR + DB CACHE (₹0 Token Cost)
+// ==========================================
+const BLOG_SUPPORTED_LANGUAGES = {
+    en: { code: 'en', label: 'English', nativeLabel: 'English', dir: 'ltr' },
+    hi: { code: 'hi', label: 'Hindi', nativeLabel: 'हिंदी (Hindi)', dir: 'ltr' },
+    pa: { code: 'pa', label: 'Punjabi', nativeLabel: 'ਪੰਜਾਬੀ (Punjabi)', dir: 'ltr' },
+    mr: { code: 'mr', label: 'Marathi', nativeLabel: 'मराठी (Marathi)', dir: 'ltr' },
+    ta: { code: 'ta', label: 'Tamil', nativeLabel: 'தமிழ் (Tamil)', dir: 'ltr' },
+    bn: { code: 'bn', label: 'Bengali', nativeLabel: 'বাংলা (Bengali)', dir: 'ltr' },
+    gu: { code: 'gu', label: 'Gujarati', nativeLabel: 'ગુજરાતી (Gujarati)', dir: 'ltr' },
+    es: { code: 'es', label: 'Spanish', nativeLabel: 'Español (Spanish)', dir: 'ltr' },
+    fr: { code: 'fr', label: 'French', nativeLabel: 'Français (French)', dir: 'ltr' },
+    de: { code: 'de', label: 'German', nativeLabel: 'Deutsch (German)', dir: 'ltr' },
+    ar: { code: 'ar', label: 'Arabic', nativeLabel: 'العربية (Arabic)', dir: 'rtl' }
+};
+
+function normalizeBlogLangCode(rawLang) {
+    const code = String(rawLang || '').trim().toLowerCase().split(/[-_]/)[0];
+    return BLOG_SUPPORTED_LANGUAGES[code] ? code : 'en';
+}
+
+function splitHtmlIntoTranslatableChunks(html, maxLen = 2200) {
+    const raw = String(html || '');
+    if (!raw) return [];
+    if (raw.length <= maxLen) return [raw];
+
+    const tokens = raw.split(/(<\/(?:p|h[1-6]|ul|ol|li|blockquote|div|table|section)>|<br\s*\/?>|<hr\s*\/?>)/gi);
+    const chunks = [];
+    let current = '';
+
+    for (const token of tokens) {
+        if (!token) continue;
+        if ((current.length + token.length) > maxLen && current.trim()) {
+            chunks.push(current);
+            current = '';
+        }
+        if (token.length > maxLen) {
+            const subParts = token.match(new RegExp(`.{1,${maxLen}}(?:\\s|$)|.{1,${maxLen}}`, 'g')) || [token];
+            for (const sub of subParts) {
+                if ((current.length + sub.length) > maxLen && current.trim()) {
+                    chunks.push(current);
+                    current = '';
+                }
+                current += sub;
+            }
+        } else {
+            current += token;
+        }
+    }
+    if (current.trim()) chunks.push(current);
+    return chunks;
+}
+
+function repairTranslatedHtmlTags(html) {
+    return String(html || '')
+        .replace(/<\s+\//g, '</')
+        .replace(/<\/\s+([a-z0-9]+)\s*>/gi, '</$1>')
+        .replace(/<\s+([a-z0-9]+)(\s|>)/gi, '<$1$2')
+        .replace(/\s+>/g, '>');
+}
+
+async function translateChunkViaFreeGoogle(chunk, targetLang) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    try {
+        const body = new URLSearchParams({
+            client: 'gtx',
+            sl: 'auto',
+            tl: targetLang,
+            dt: 't',
+            q: chunk
+        });
+        const res = await fetch('https://translate.googleapis.com/translate_a/single', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body,
+            signal: ctrl.signal
+        });
+        if (!res.ok) throw new Error(`Google Translate HTTP ${res.status}`);
+        const data = await res.json();
+        const translated = Array.isArray(data?.[0]) ? data[0].map(part => part?.[0] || '').join('') : '';
+        if (!translated.trim()) throw new Error('Empty Google Translate result');
+        return translated;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function translatePlainTextViaMyMemory(text, targetLang) {
+    const clean = String(text || '').trim();
+    if (!clean) return '';
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean.slice(0, 480))}&langpair=${encodeURIComponent(`en|${targetLang}`)}`;
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error(`MyMemory HTTP ${res.status}`);
+        const data = await res.json();
+        const translated = data?.responseData?.translatedText;
+        if (!translated) throw new Error('Empty MyMemory result');
+        return translated;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function translateTextOrHtmlFree(input, targetLang, { isHtml = false } = {}) {
+    const raw = String(input || '').trim();
+    if (!raw) return '';
+
+    const chunks = isHtml ? splitHtmlIntoTranslatableChunks(raw, 2200) : [raw.slice(0, 4000)];
+    const translatedChunks = [];
+
+    for (const chunk of chunks) {
+        try {
+            const out = await translateChunkViaFreeGoogle(chunk, targetLang);
+            translatedChunks.push(isHtml ? repairTranslatedHtmlTags(out) : out);
+        } catch (googleErr) {
+            if (!isHtml && chunk.length <= 480) {
+                try {
+                    const mmOut = await translatePlainTextViaMyMemory(chunk, targetLang);
+                    translatedChunks.push(mmOut);
+                    continue;
+                } catch (_mmErr) { }
+            }
+            throw googleErr;
+        }
+    }
+
+    return translatedChunks.join(isHtml ? '\n' : ' ');
+}
+
+function shouldSkipBlogTranslation(blog, targetLang) {
+    if (!blog) return true;
+    if (targetLang === 'en') {
+        const sample = `${blog.title || ''} ${blog.metaDesc || ''}`;
+        // Skip translating if already English/ASCII; translate if source is non-Latin (e.g. Hindi)
+        return !/[\u0900-\u0DFF\u0600-\u06FF]/.test(sample);
+    }
+    return false;
+}
+
+async function getLocalizedBlogObject(blog, rawLang, { fullContent = true } = {}) {
+    if (!blog) return blog;
+    const targetLang = normalizeBlogLangCode(rawLang);
+    const langMeta = BLOG_SUPPORTED_LANGUAGES[targetLang] || BLOG_SUPPORTED_LANGUAGES.en;
+
+    const baseTitle = blog.title || blog.titleHinglish || blog.titleHindi || '';
+    const baseContent = blog.content || blog.contentHinglish || blog.contentHindi || '';
+
+    if (shouldSkipBlogTranslation({ title: baseTitle, metaDesc: blog.metaDesc }, targetLang)) {
+        return { ...blog, activeLang: 'en', langDir: 'ltr' };
+    }
+
+    // Fast path: legacy Hindi fields if targetLang === 'hi' and no translation cache yet
+    const cached = blog.translations?.[targetLang];
+    if (fullContent && cached?.title && cached?.content) {
+        return {
+            ...blog,
+            title: cached.title,
+            content: cached.content,
+            metaTitle: cached.metaTitle || blog.metaTitle,
+            metaDesc: cached.metaDesc || blog.metaDesc,
+            tags: cached.tags || blog.tags,
+            activeLang: targetLang,
+            langDir: langMeta.dir
+        };
+    }
+    if (!fullContent && cached?.title) {
+        return {
+            ...blog,
+            title: cached.title,
+            metaDesc: cached.metaDesc || blog.metaDesc,
+            tags: cached.tags || blog.tags,
+            activeLang: targetLang,
+            langDir: langMeta.dir
+        };
+    }
+
+    try {
+        const nextCache = { ...(cached || {}) };
+
+        if (!nextCache.title && baseTitle) {
+            nextCache.title = await translateTextOrHtmlFree(baseTitle, targetLang, { isHtml: false });
+        }
+        if (!nextCache.metaDesc && blog.metaDesc) {
+            nextCache.metaDesc = await translateTextOrHtmlFree(blog.metaDesc, targetLang, { isHtml: false });
+        }
+
+        if (fullContent) {
+            if (!nextCache.content && baseContent) {
+                nextCache.content = await translateTextOrHtmlFree(baseContent, targetLang, { isHtml: true });
+            }
+            if (!nextCache.metaTitle && blog.metaTitle) {
+                nextCache.metaTitle = await translateTextOrHtmlFree(blog.metaTitle, targetLang, { isHtml: false });
+            }
+            if (!nextCache.tags && blog.tags) {
+                nextCache.tags = await translateTextOrHtmlFree(blog.tags, targetLang, { isHtml: false });
+            }
+        }
+
+        nextCache.translatedAt = new Date().toISOString();
+
+        if (blog._id) {
+            await Blog.updateOne(
+                { _id: blog._id },
+                { $set: { [`translations.${targetLang}`]: nextCache } }
+            ).catch(() => {});
+        }
+
+        return {
+            ...blog,
+            title: nextCache.title || baseTitle,
+            content: fullContent ? (nextCache.content || baseContent) : baseContent,
+            metaTitle: nextCache.metaTitle || blog.metaTitle,
+            metaDesc: nextCache.metaDesc || blog.metaDesc,
+            tags: nextCache.tags || blog.tags,
+            activeLang: targetLang,
+            langDir: langMeta.dir
+        };
+    } catch (err) {
+        console.warn(`⚠️ Free blog translation (${targetLang}) failed, falling back to original:`, err.message);
+        return { ...blog, activeLang: 'en', langDir: 'ltr' };
+    }
+}
+
+app.get('/api/blog-languages', (_req, res) => {
+    res.json({ success: true, languages: Object.values(BLOG_SUPPORTED_LANGUAGES) });
+});
+
+// 4. Get All Blogs (Public 🌍 - For Blog Page, with optional ?lang=xx)
 app.get('/api/blogs', async (req, res) => {
     try {
         const blogs = await Blog.find().sort({ date: -1 }).lean(); // Newest first
         const wantsRaw = req.query.raw === '1' && isAdminCookieRequest(req);
-        if (!wantsRaw) {
-            const settings = await getOrCreateSiteSettings().catch(() => null);
-            if (settings?.hideOwnerName) {
-                return res.json(blogs.map((b) => ({
-                    ...b,
-                    title: maskOwnerNameText(b.title),
-                    content: maskOwnerNameText(b.content),
-                    metaTitle: maskOwnerNameText(b.metaTitle),
-                    metaDesc: maskOwnerNameText(b.metaDesc),
-                    tags: maskOwnerNameText(b.tags)
-                })));
-            }
+        if (wantsRaw) {
+            return res.json(blogs);
         }
-        res.json(blogs);
+
+        const requestedLang = req.query.lang ? normalizeBlogLangCode(req.query.lang) : 'en';
+        let outputBlogs = blogs;
+
+        if (requestedLang !== 'en' || req.query.lang === 'en') {
+            let uncachedTranslateCount = 0;
+            outputBlogs = await Promise.all(blogs.map(async (b) => {
+                const alreadyCached = Boolean(b.translations?.[requestedLang]?.title);
+                if (!alreadyCached && requestedLang !== 'en') {
+                    if (uncachedTranslateCount >= 12) {
+                        return { ...b, activeLang: 'en', langDir: 'ltr' };
+                    }
+                    uncachedTranslateCount += 1;
+                }
+                return getLocalizedBlogObject(b, requestedLang, { fullContent: false });
+            }));
+        }
+
+        const settings = await getOrCreateSiteSettings().catch(() => null);
+        if (settings?.hideOwnerName) {
+            return res.json(outputBlogs.map((b) => ({
+                ...b,
+                title: maskOwnerNameText(b.title),
+                content: maskOwnerNameText(b.content),
+                metaTitle: maskOwnerNameText(b.metaTitle),
+                metaDesc: maskOwnerNameText(b.metaDesc),
+                tags: maskOwnerNameText(b.tags)
+            })));
+        }
+        res.json(outputBlogs);
     } catch (error) {
         res.status(500).json({ error: "Failed to fetch blogs" });
     }
 });
 
-// 5. Get Single Blog (Public 🌍 - For Reading)
+// 5. Get Single Blog (Public 🌍 - For Reading, with optional ?lang=xx)
 app.get('/api/blog/:slug', async (req, res) => {
     try {
-        const blog = await Blog.findOne({ slug: req.params.slug }).lean();
-        if (blog) {
+        const rawBlog = await Blog.findOne({ slug: req.params.slug }).lean();
+        if (rawBlog) {
+            const requestedLang = req.query.lang ? normalizeBlogLangCode(req.query.lang) : 'en';
+            const blog = req.query.lang
+                ? await getLocalizedBlogObject(rawBlog, requestedLang, { fullContent: true })
+                : rawBlog;
+
             const settings = await getOrCreateSiteSettings().catch(() => null);
             if (settings?.hideOwnerName) {
                 return res.json({

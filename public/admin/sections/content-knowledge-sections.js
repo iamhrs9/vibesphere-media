@@ -1,7 +1,7 @@
 (function () {
     const SECTION_HTML = {
         "resources-section": "<div id=\"resources-section\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section resource-shell\">\n                    <div class=\"section-header\">\n                        <div>\n                            <h2 class=\"section-title\">Resource Management</h2>\n                            <p class=\"section-subtitle\">A cleaner cloud-drive style knowledge base with upload-first actions and richer file cards.</p>\n                        </div>\n                        <div class=\"section-actions\">\n                            <button class=\"section-refresh-btn\" onclick=\"fetchAdminResources()\"><i class=\"ri-refresh-line\"></i> Refresh</button>\n                        </div>\n                    </div>\n\n                    <div class=\"resource-dropzone\" id=\"resourceDropzone\" onclick=\"document.getElementById('resType').value='pdf'; toggleResourceInput(); document.getElementById('resFile').click();\">\n                        <div>\n                            <div style=\"font-size:2rem;margin-bottom:8px;\">☁️</div>\n                            <strong style=\"display:block;font-size:1.05rem;color:var(--text);\">Drag and drop files here to upload</strong>\n                            <p class=\"section-subtitle\" style=\"margin-top:8px;\">Perfect for PDFs, playbooks, reference docs, and shareable links.</p>\n                        </div>\n                    </div>\n\n                    <div class=\"staff-card\" style=\"padding:20px;margin:0;\">\n                        <div class=\"resource-form-grid\">\n                            <div class=\"toolbar-field\" style=\"margin:0;\">\n                                <label>Title</label>\n                                <input type=\"text\" id=\"resTitle\" placeholder=\"e.g. Sales Script v2\">\n                            </div>\n                            <div class=\"toolbar-field\" style=\"margin:0;\">\n                                <label>Type</label>\n                                <select id=\"resType\" onchange=\"toggleResourceInput()\">\n                                    <option value=\"link\">Link</option>\n                                    <option value=\"text\">Text</option>\n                                    <option value=\"pdf\">PDF Upload</option>\n                                </select>\n                            </div>\n                            <div id=\"resContentWrap\" class=\"toolbar-field\" style=\"margin:0;\">\n                                <label>Content / URL</label>\n                                <input type=\"text\" id=\"resContent\" placeholder=\"https://... or paste notes\">\n                            </div>\n                            <div id=\"resFileWrap\" class=\"toolbar-field\" style=\"display:none;margin:0;\">\n                                <label>PDF File</label>\n                                <input type=\"file\" id=\"resFile\" accept=\".pdf\">\n                            </div>\n                            <button onclick=\"addResource()\" class=\"btn-publish\">Add Resource</button>\n                        </div>\n                    </div>\n\n                    <div id=\"resourcesList\" class=\"resource-drive-grid\"></div>\n                </div>\n            </div>",
-        "blogs": "<div id=\"blogs\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section\">\n                    <div class=\"section-header\">\n                        <div>\n                            <h2 id=\"formTitle\" class=\"section-title\">Write Blog</h2>\n                            <p class=\"section-subtitle\">A calmer writing environment inspired by modern editorial tools, with the publishing controls moved into a dedicated settings rail.</p>\n                        </div>\n                    </div>\n\n                    <div class=\"blog-shell\">\n                        <div class=\"editor-shell\">\n                            <form id=\"blogForm\">\n                                <input type=\"hidden\" id=\"editBlogId\">\n                                <input type=\"hidden\" id=\"bImage\">\n\n                                <div id=\"blogCoverDropzone\" class=\"cover-dropzone\" onclick=\"document.getElementById('blogCoverFile').click()\">\n                                    <img id=\"blogCoverPreviewImg\" referrerpolicy=\"no-referrer\" alt=\"Blog cover preview\" style=\"display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;\">\n                                    <div class=\"cover-copy\">\n                                        <div style=\"font-size:2rem;margin-bottom:10px;\">🖼️</div>\n                                        <strong id=\"blogCoverStatusTitle\" style=\"display:block;font-size:1.08rem;\">Upload Cover Image</strong>\n                                        <p id=\"blogCoverStatusHint\" style=\"margin:8px 0 0;color:inherit;\">Drag an image here or click to choose a cover. Image URLs still work too.</p>\n                                    </div>\n                                </div>\n                                <input type=\"file\" id=\"blogCoverFile\" accept=\"image/*\" style=\"display:none;\">\n\n                                <input type=\"text\" id=\"bTitle\" class=\"blog-title-input\" placeholder=\"Untitled story\" required onkeyup=\"generateSlug()\">\n\n                                <div class=\"toolbar-field\" style=\"margin-bottom:16px;\">\n                                    <label>Slug</label>\n                                    <input type=\"text\" id=\"bSlug\" readonly style=\"background:#f8fafc;color:#64748b;\">\n                                </div>\n\n                                <div class=\"form-group\" style=\"margin-bottom:0;\">\n                                    <label style=\"margin-bottom:10px;\">Story Content</label>\n                                    <textarea id=\"bContent\" rows=\"15\" placeholder=\"Start writing your next article...\"></textarea>\n                                </div>\n\n                                <div style=\"display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;\">\n                                    <button type=\"submit\" class=\"btn-publish\" id=\"submitBtn\">Save Blog</button>\n                                    <button type=\"button\" class=\"btn-cancel\" id=\"cancelBtn\" onclick=\"resetForm()\" style=\"display:none;\">Cancel</button>\n                                </div>\n                            </form>\n                        </div>\n\n                        <aside class=\"editor-settings\">\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">Publishing</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Status</label>\n                                    <select id=\"bStatus\" required>\n                                        <option value=\"Published\">Published</option>\n                                        <option value=\"Draft\">Draft</option>\n                                    </select>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Category</label>\n                                    <select id=\"bCategory\" required>\n                                        <option value=\"\">Select Category</option>\n                                        <option value=\"General\">General</option>\n                                        <option value=\"Digital Marketing\">Digital Marketing</option>\n                                        <option value=\"Web Development\">Web Development</option>\n                                        <option value=\"Instagram Growth\">Instagram Growth</option>\n                                        <option value=\"Business Tips\">Business Tips</option>\n                                        <option value=\"Tech News\">Tech News</option>\n                                    </select>\n                                </div>\n                            </div>\n\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">Discoverability</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Tags</label>\n                                    <input type=\"text\" id=\"bTags\" placeholder=\"SEO, growth, strategy\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Cover Image URL</label>\n                                    <input type=\"text\" id=\"bImageProxy\" placeholder=\"Paste image link here...\">\n                                </div>\n                            </div>\n\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">SEO Settings</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Meta Title</label>\n                                    <input type=\"text\" id=\"bMetaTitle\" maxlength=\"60\" placeholder=\"SEO optimized title for Google...\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Meta Description</label>\n                                    <textarea id=\"bMetaDesc\" rows=\"4\" maxlength=\"160\" placeholder=\"Write a short, catchy description for search results...\"></textarea>\n                                </div>\n                            </div>\n                        </aside>\n                    </div>\n\n                    <div class=\"modern-table-shell\">\n                        <div class=\"table-head\">\n                            <div>\n                                <h3 style=\"margin:0;font-size:1.02rem;color:var(--text);\">Existing Blogs</h3>\n                                <p class=\"section-subtitle\" style=\"margin-top:6px;\">Published and drafted posts in a cleaner editorial library.</p>\n                            </div>\n                            <div class=\"section-actions\">\n                                <button onclick=\"fetchBlogs()\" class=\"section-refresh-btn\"><i class=\"ri-refresh-line\"></i> Refresh</button>\n                            </div>\n                        </div>\n                        <div id=\"blogsTable\" class=\"record-card-grid\"></div>\n                    </div>\n                </div>\n            </div>"
+        "blogs": "<div id=\"blogs\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section\">\n                    <div class=\"section-header\">\n                        <div>\n                            <h2 id=\"formTitle\" class=\"section-title\">Write Blog</h2>\n                            <p class=\"section-subtitle\">A calmer writing environment inspired by modern editorial tools, with Multi-AI Auto Blog Poster and a dedicated settings rail.</p>\n                        </div>\n                        <div class=\"section-actions\">\n                            <button type=\"button\" id=\"toggleAiBlogPanelBtn\" class=\"btn-publish\" style=\"display:inline-flex;align-items:center;gap:8px;\"><i class=\"ri-sparkling-2-fill\"></i> Post New Blog via AI</button>\n                        </div>\n                    </div>\n\n                    <div id=\"aiBlogPanel\" class=\"ai-blog-panel\" style=\"display:none;\">\n                        <div class=\"ai-blog-panel-head\">\n                            <div>\n                                <strong style=\"display:flex;align-items:center;gap:8px;font-size:1.08rem;color:#1e1b4b;\"><i class=\"ri-robot-2-line\" style=\"color:#4f46e5;\"></i> Multi-AI Auto Blog Poster <span id=\"aiSchedulerStatusPill\" class=\"modern-status-badge draft\">Scheduler: Off</span></strong>\n                                <p style=\"margin:4px 0 0;font-size:0.84rem;color:#475569;\">AI #1 writes the full SEO article, AI #2 cross-checks &amp; polishes it, then publishes automatically.</p>\n                            </div>\n                            <div class=\"ai-blog-tabs\">\n                                <button type=\"button\" class=\"ai-blog-tab-btn active\" data-ai-tab=\"instant\">⚡ Instant Topic Poster</button>\n                                <button type=\"button\" class=\"ai-blog-tab-btn\" data-ai-tab=\"schedule\">⏱️ Auto-Schedule &amp; Timing</button>\n                            </div>\n                        </div>\n\n                        <div id=\"aiTabInstant\">\n                            <div class=\"ai-blog-grid\">\n                                <div class=\"toolbar-field\" style=\"margin:0;grid-column:1 / -1;\">\n                                    <label>Blog Topic (Leave blank for AI to pick a fresh trending topic)</label>\n                                    <input type=\"text\" id=\"aiBlogTopic\" placeholder=\"e.g. Instagram Reels Algorithm Tips for 2026 or Exam Updates...\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Category</label>\n                                    <select id=\"aiBlogCategory\">\n                                        <option value=\"Digital Marketing\">Digital Marketing</option>\n                                        <option value=\"Web Development\">Web Development</option>\n                                        <option value=\"Instagram Growth\">Instagram Growth</option>\n                                        <option value=\"Business Tips\">Business Tips</option>\n                                        <option value=\"Tech News\">Tech News</option>\n                                        <option value=\"General\">General</option>\n                                    </select>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Publish Status</label>\n                                    <select id=\"aiBlogStatus\">\n                                        <option value=\"Published\">Published (Go Live)</option>\n                                        <option value=\"Draft\">Save as Draft</option>\n                                    </select>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Extra Instructions / Keywords (Optional)</label>\n                                    <input type=\"text\" id=\"aiBlogNotes\" placeholder=\"e.g. Hinglish/English tone, include key dates or checklist...\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Custom Cover Image URL (Optional — auto-picked if blank)</label>\n                                    <input type=\"text\" id=\"aiBlogCustomImage\" placeholder=\"Paste ImgBB or image link...\">\n                                </div>\n                            </div>\n                            <div style=\"display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;\">\n                                <label style=\"display:inline-flex;align-items:center;gap:8px;font-size:0.86rem;font-weight:600;color:#334155;cursor:pointer;\">\n                                    <input type=\"checkbox\" id=\"aiBlogAutoPublish\" checked style=\"width:16px;height:16px;accent-color:#4f46e5;\"> Auto-post immediately after Cross-AI verification (uncheck to load into editor first)\n                                </label>\n                                <button type=\"button\" id=\"aiBlogGenerateBtn\" class=\"btn-publish\" style=\"display:inline-flex;align-items:center;gap:8px;\"><i class=\"ri-magic-line\"></i> Create Blog via AI</button>\n                            </div>\n                            <div id=\"aiBlogLiveResult\" class=\"ai-blog-status-box\" style=\"display:none;\"></div>\n                        </div>\n\n                        <div id=\"aiTabSchedule\" style=\"display:none;\">\n                            <div class=\"ai-blog-grid\">\n                                <div class=\"toolbar-field\" style=\"margin:0;grid-column:1 / -1;background:#fff;padding:12px 14px;border-radius:14px;border:1px solid #e2e8f0;\">\n                                    <label style=\"display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;cursor:pointer;\">\n                                        <span><strong style=\"color:#0f172a;\">Enable Automatic Scheduled Blog Posting</strong><br><small style=\"color:#64748b;font-weight:500;\">Server automatically generates, cross-AI verifies, and posts a new blog at your selected interval.</small></span>\n                                        <input type=\"checkbox\" id=\"aiScheduleEnabled\" style=\"width:20px;height:20px;accent-color:#4f46e5;\">\n                                    </label>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Upload Timing (Interval)</label>\n                                    <select id=\"aiScheduleInterval\">\n                                        <option value=\"30\">Every 30 Minutes</option>\n                                        <option value=\"60\">Every 1 Hour</option>\n                                        <option value=\"180\">Every 3 Hours</option>\n                                        <option value=\"360\">Every 6 Hours</option>\n                                        <option value=\"720\">Every 12 Hours</option>\n                                        <option value=\"1440\" selected>Every 24 Hours (Daily)</option>\n                                        <option value=\"2880\">Every 48 Hours (2 Days)</option>\n                                        <option value=\"10080\">Every 7 Days (Weekly)</option>\n                                        <option value=\"custom\">Custom Minutes...</option>\n                                    </select>\n                                </div>\n                                <div id=\"aiScheduleCustomWrap\" class=\"toolbar-field\" style=\"margin:0;display:none;\">\n                                    <label>Custom Interval (Minutes, min 15)</label>\n                                    <input type=\"number\" id=\"aiScheduleCustomMinutes\" min=\"15\" max=\"10080\" value=\"60\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Default Category</label>\n                                    <select id=\"aiScheduleCategory\">\n                                        <option value=\"Digital Marketing\">Digital Marketing</option>\n                                        <option value=\"Web Development\">Web Development</option>\n                                        <option value=\"Instagram Growth\">Instagram Growth</option>\n                                        <option value=\"Business Tips\">Business Tips</option>\n                                        <option value=\"Tech News\">Tech News</option>\n                                        <option value=\"General\">General</option>\n                                    </select>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Scheduled Post Status</label>\n                                    <select id=\"aiScheduleStatus\">\n                                        <option value=\"Published\">Published (Auto-Live)</option>\n                                        <option value=\"Draft\">Draft (Review First)</option>\n                                    </select>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;grid-column:1 / -1;\">\n                                    <label>Default Niche / Topic Theme</label>\n                                    <input type=\"text\" id=\"aiScheduleNiche\" placeholder=\"Digital Marketing, SEO, Social Media Growth, Web Development...\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;grid-column:1 / -1;\">\n                                    <label>Topic Queue (Optional — 1 topic per line; auto-generates fresh topics when empty)</label>\n                                    <textarea id=\"aiScheduleQueue\" rows=\"3\" placeholder=\"Instagram Reels Growth Tips 2026&#10;How Fast Websites Increase Conversions&#10;SEO Checklist for Local Businesses\"></textarea>\n                                </div>\n                            </div>\n                            <div style=\"display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;\">\n                                <div id=\"aiScheduleMetaInfo\" style=\"font-size:0.82rem;color:#475569;\">Next run: Not scheduled</div>\n                                <button type=\"button\" id=\"aiScheduleSaveBtn\" class=\"btn-publish\"><i class=\"ri-save-line\"></i> Save Schedule Timing</button>\n                            </div>\n                            <div style=\"margin-top:16px;\">\n                                <strong style=\"font-size:0.88rem;color:#1e293b;\">Recent AI Auto-Blog Runs</strong>\n                                <div id=\"aiBlogHistoryList\" class=\"ai-blog-history-list\"></div>\n                            </div>\n                        </div>\n                    </div>\n\n                    <div class=\"blog-shell\">\n                        <div class=\"editor-shell\">\n                            <form id=\"blogForm\">\n                                <input type=\"hidden\" id=\"editBlogId\">\n                                <input type=\"hidden\" id=\"bImage\">\n\n                                <div id=\"blogCoverDropzone\" class=\"cover-dropzone\" onclick=\"document.getElementById('blogCoverFile').click()\">\n                                    <img id=\"blogCoverPreviewImg\" referrerpolicy=\"no-referrer\" alt=\"Blog cover preview\" style=\"display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;\">\n                                    <div class=\"cover-copy\">\n                                        <div style=\"font-size:2rem;margin-bottom:10px;\">🖼️</div>\n                                        <strong id=\"blogCoverStatusTitle\" style=\"display:block;font-size:1.08rem;\">Upload Cover Image</strong>\n                                        <p id=\"blogCoverStatusHint\" style=\"margin:8px 0 0;color:inherit;\">Drag an image here or click to choose a cover. Image URLs still work too.</p>\n                                    </div>\n                                </div>\n                                <input type=\"file\" id=\"blogCoverFile\" accept=\"image/*\" style=\"display:none;\">\n\n                                <input type=\"text\" id=\"bTitle\" class=\"blog-title-input\" placeholder=\"Untitled story\" required onkeyup=\"generateSlug()\">\n\n                                <div class=\"toolbar-field\" style=\"margin-bottom:16px;\">\n                                    <label>Slug</label>\n                                    <input type=\"text\" id=\"bSlug\" readonly style=\"background:#f8fafc;color:#64748b;\">\n                                </div>\n\n                                <div class=\"form-group\" style=\"margin-bottom:0;\">\n                                    <label style=\"margin-bottom:10px;\">Story Content</label>\n                                    <textarea id=\"bContent\" rows=\"15\" placeholder=\"Start writing your next article...\"></textarea>\n                                </div>\n\n                                <div style=\"display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;\">\n                                    <button type=\"submit\" class=\"btn-publish\" id=\"submitBtn\">Save Blog</button>\n                                    <button type=\"button\" class=\"btn-cancel\" id=\"cancelBtn\" onclick=\"resetForm()\" style=\"display:none;\">Cancel</button>\n                                </div>\n                            </form>\n                        </div>\n\n                        <aside class=\"editor-settings\">\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">Publishing</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Status</label>\n                                    <select id=\"bStatus\" required>\n                                        <option value=\"Published\">Published</option>\n                                        <option value=\"Draft\">Draft</option>\n                                    </select>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Category</label>\n                                    <select id=\"bCategory\" required>\n                                        <option value=\"\">Select Category</option>\n                                        <option value=\"General\">General</option>\n                                        <option value=\"Digital Marketing\">Digital Marketing</option>\n                                        <option value=\"Web Development\">Web Development</option>\n                                        <option value=\"Instagram Growth\">Instagram Growth</option>\n                                        <option value=\"Business Tips\">Business Tips</option>\n                                        <option value=\"Tech News\">Tech News</option>\n                                    </select>\n                                </div>\n                            </div>\n\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">Discoverability</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Tags</label>\n                                    <input type=\"text\" id=\"bTags\" placeholder=\"SEO, growth, strategy\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Cover Image URL</label>\n                                    <input type=\"text\" id=\"bImageProxy\" placeholder=\"Paste image link here...\">\n                                </div>\n                            </div>\n\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">SEO Settings</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Meta Title</label>\n                                    <input type=\"text\" id=\"bMetaTitle\" maxlength=\"60\" placeholder=\"SEO optimized title for Google...\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Meta Description</label>\n                                    <textarea id=\"bMetaDesc\" rows=\"4\" maxlength=\"160\" placeholder=\"Write a short, catchy description for search results...\"></textarea>\n                                </div>\n                            </div>\n                        </aside>\n                    </div>\n\n                    <div class=\"modern-table-shell\">\n                        <div class=\"table-head\">\n                            <div>\n                                <h3 style=\"margin:0;font-size:1.02rem;color:var(--text);\">Existing Blogs</h3>\n                                <p class=\"section-subtitle\" style=\"margin-top:6px;\">Published and drafted posts in a cleaner editorial library.</p>\n                            </div>\n                            <div class=\"section-actions\">\n                                <button onclick=\"fetchBlogs()\" class=\"section-refresh-btn\"><i class=\"ri-refresh-line\"></i> Refresh</button>\n                            </div>\n                        </div>\n                        <div id=\"blogsTable\" class=\"record-card-grid\"></div>\n                    </div>\n                </div>\n            </div>"
     };
 
     function mountSections(sectionIds) {
@@ -571,6 +571,250 @@ function bindBlogEvents() {
             event.preventDefault();
             const file = event.dataTransfer?.files?.[0];
             if (file) loadBlogCoverFile(file);
+        });
+    }
+
+    bindAiBlogEvents();
+}
+
+function renderAiBlogConfigUI(config) {
+    if (!config) return;
+    const pill = document.getElementById('aiSchedulerStatusPill');
+    const enabledEl = document.getElementById('aiScheduleEnabled');
+    const intervalEl = document.getElementById('aiScheduleInterval');
+    const customWrap = document.getElementById('aiScheduleCustomWrap');
+    const customInput = document.getElementById('aiScheduleCustomMinutes');
+    const catEl = document.getElementById('aiScheduleCategory');
+    const statusEl = document.getElementById('aiScheduleStatus');
+    const nicheEl = document.getElementById('aiScheduleNiche');
+    const queueEl = document.getElementById('aiScheduleQueue');
+    const metaEl = document.getElementById('aiScheduleMetaInfo');
+    const historyList = document.getElementById('aiBlogHistoryList');
+
+    const isEnabled = Boolean(config.enabled);
+    if (pill) {
+        pill.textContent = isEnabled ? 'Scheduler: ON' : 'Scheduler: Off';
+        pill.className = `modern-status-badge ${isEnabled ? 'completed' : 'draft'}`;
+    }
+    if (enabledEl) enabledEl.checked = isEnabled;
+
+    const mins = Number(config.intervalMinutes || 1440);
+    const presetValues = ['30', '60', '180', '360', '720', '1440', '2880', '10080'];
+    if (intervalEl) {
+        if (presetValues.includes(String(mins))) {
+            intervalEl.value = String(mins);
+            if (customWrap) customWrap.style.display = 'none';
+        } else {
+            intervalEl.value = 'custom';
+            if (customWrap) customWrap.style.display = 'block';
+            if (customInput) customInput.value = String(mins);
+        }
+    }
+    if (catEl && config.defaultCategory) catEl.value = config.defaultCategory;
+    if (statusEl && config.defaultStatus) statusEl.value = config.defaultStatus;
+    if (nicheEl) nicheEl.value = config.nichePrompt || '';
+    if (queueEl) queueEl.value = Array.isArray(config.topicQueue) ? config.topicQueue.join('\n') : '';
+
+    if (metaEl) {
+        const nextText = isEnabled && config.nextRunAt ? formatAdminDateTime(config.nextRunAt) : 'Paused';
+        const lastText = config.lastRunAt ? formatAdminDateTime(config.lastRunAt) : 'Never';
+        metaEl.innerHTML = `<strong>Next Run:</strong> ${escapeHtml(nextText)} &nbsp;|&nbsp; <strong>Last Run:</strong> ${escapeHtml(lastText)}${config.lastStatus ? ` &nbsp;(${escapeHtml(config.lastStatus)})` : ''}`;
+    }
+
+    if (historyList) {
+        const history = Array.isArray(config.history) ? config.history : [];
+        if (!history.length) {
+            historyList.innerHTML = '<div style="font-size:0.84rem;color:#64748b;padding:10px 0;">No AI blog generations yet.</div>';
+        } else {
+            historyList.innerHTML = history.map((item) => `
+                <div class="ai-blog-history-item">
+                    <div style="flex:1;min-width:200px;">
+                        <div style="font-weight:700;color:#0f172a;font-size:0.9rem;">${escapeHtml(item.title || item.topic || 'AI Blog')}</div>
+                        <div style="font-size:0.78rem;color:#475569;margin-top:4px;">
+                            <strong>Writer:</strong> ${escapeHtml(item.writerModel || 'AI')} &nbsp;→&nbsp; <strong>Verifier:</strong> ${escapeHtml(item.verifierModel || 'AI')}
+                        </div>
+                        ${item.verificationNotes ? `<div style="font-size:0.76rem;color:#64748b;margin-top:3px;">${escapeHtml(item.verificationNotes)}</div>` : ''}
+                    </div>
+                    <div style="text-align:right;font-size:0.76rem;color:#64748b;">
+                        <div>${renderModernStatusBadge(item.status || 'Published', `${item.source === 'scheduled' ? 'Auto' : 'Manual'} • ${item.status || 'Published'}`)}</div>
+                        <div style="margin-top:6px;">${formatAdminDateTime(item.createdAt)}</div>
+                        ${item.slug ? `<a href="/blog/${encodeURIComponent(item.slug)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:4px;color:#4f46e5;font-weight:700;text-decoration:none;">Open Blog ↗</a>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+}
+
+async function fetchAutoBlogConfig() {
+    try {
+        const res = await fetch('/api/admin/blogs/auto-config', { credentials: 'include' });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            renderAiBlogConfigUI(data.config);
+        }
+    } catch (e) {
+        console.error('Failed to fetch auto-blog config:', e);
+    }
+}
+
+function bindAiBlogEvents() {
+    const togglePanelBtn = document.getElementById('toggleAiBlogPanelBtn');
+    const panel = document.getElementById('aiBlogPanel');
+    if (togglePanelBtn && togglePanelBtn.dataset.bound !== 'true') {
+        togglePanelBtn.dataset.bound = 'true';
+        togglePanelBtn.addEventListener('click', () => {
+            if (!panel) return;
+            const willOpen = panel.style.display === 'none';
+            panel.style.display = willOpen ? 'block' : 'none';
+            if (willOpen) fetchAutoBlogConfig();
+        });
+    }
+
+    document.querySelectorAll('.ai-blog-tab-btn').forEach((btn) => {
+        if (btn.dataset.bound === 'true') return;
+        btn.dataset.bound = 'true';
+        btn.addEventListener('click', () => {
+            const tab = btn.dataset.aiTab;
+            document.querySelectorAll('.ai-blog-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+            const instantPane = document.getElementById('aiTabInstant');
+            const schedulePane = document.getElementById('aiTabSchedule');
+            if (instantPane) instantPane.style.display = tab === 'instant' ? 'block' : 'none';
+            if (schedulePane) schedulePane.style.display = tab === 'schedule' ? 'block' : 'none';
+            if (tab === 'schedule') fetchAutoBlogConfig();
+        });
+    });
+
+    const intervalSelect = document.getElementById('aiScheduleInterval');
+    if (intervalSelect && intervalSelect.dataset.bound !== 'true') {
+        intervalSelect.dataset.bound = 'true';
+        intervalSelect.addEventListener('change', () => {
+            const customWrap = document.getElementById('aiScheduleCustomWrap');
+            if (customWrap) {
+                customWrap.style.display = intervalSelect.value === 'custom' ? 'block' : 'none';
+            }
+        });
+    }
+
+    const scheduleSaveBtn = document.getElementById('aiScheduleSaveBtn');
+    if (scheduleSaveBtn && scheduleSaveBtn.dataset.bound !== 'true') {
+        scheduleSaveBtn.dataset.bound = 'true';
+        scheduleSaveBtn.addEventListener('click', async () => {
+            const enabled = Boolean(document.getElementById('aiScheduleEnabled')?.checked);
+            const intervalVal = document.getElementById('aiScheduleInterval')?.value;
+            const customMins = Number(document.getElementById('aiScheduleCustomMinutes')?.value || 60);
+            const intervalMinutes = intervalVal === 'custom' ? customMins : Number(intervalVal || 1440);
+            const defaultCategory = document.getElementById('aiScheduleCategory')?.value || 'Digital Marketing';
+            const defaultStatus = document.getElementById('aiScheduleStatus')?.value || 'Published';
+            const nichePrompt = document.getElementById('aiScheduleNiche')?.value || '';
+            const topicQueue = document.getElementById('aiScheduleQueue')?.value || '';
+
+            scheduleSaveBtn.disabled = true;
+            scheduleSaveBtn.innerText = 'Saving...';
+            try {
+                const res = await fetch('/api/admin/blogs/auto-config', {
+                    method: 'PUT',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        enabled,
+                        intervalMinutes,
+                        defaultCategory,
+                        defaultStatus,
+                        nichePrompt,
+                        topicQueue
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.success) {
+                    renderAiBlogConfigUI(data.config);
+                    alert('✅ ' + (data.message || 'Auto-blog schedule saved!'));
+                } else {
+                    alert('Error: ' + (data.error || data.message || 'Failed to save schedule'));
+                }
+            } catch (err) {
+                alert('Server Error saving schedule');
+            } finally {
+                scheduleSaveBtn.disabled = false;
+                scheduleSaveBtn.innerHTML = '<i class="ri-save-line"></i> Save Schedule Timing';
+            }
+        });
+    }
+
+    const generateBtn = document.getElementById('aiBlogGenerateBtn');
+    if (generateBtn && generateBtn.dataset.bound !== 'true') {
+        generateBtn.dataset.bound = 'true';
+        generateBtn.addEventListener('click', async () => {
+            const topic = document.getElementById('aiBlogTopic')?.value.trim() || '';
+            const category = document.getElementById('aiBlogCategory')?.value || 'Digital Marketing';
+            const status = document.getElementById('aiBlogStatus')?.value || 'Published';
+            const notes = document.getElementById('aiBlogNotes')?.value.trim() || '';
+            const image = document.getElementById('aiBlogCustomImage')?.value.trim() || '';
+            const autoPublish = Boolean(document.getElementById('aiBlogAutoPublish')?.checked);
+            const resultBox = document.getElementById('aiBlogLiveResult');
+
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> AI Writing &amp; Verifying...';
+            if (resultBox) {
+                resultBox.style.display = 'block';
+                resultBox.innerHTML = '🤖 <strong>Step 1/2:</strong> Writer AI is drafting the article &rarr; <strong>Step 2/2:</strong> Alternate AI is verifying, polishing &amp; optimizing SEO... Please wait 10–25s.';
+            }
+
+            try {
+                const res = await fetch('/api/admin/blogs/auto-generate', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ topic, category, status, notes, image, autoPublish })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    throw new Error(data.error || data.message || `AI generation failed (${res.status})`);
+                }
+
+                const meta = data.aiMeta || {};
+                if (data.published && data.blog) {
+                    if (resultBox) {
+                        resultBox.innerHTML = `
+                            ✅ <strong>Blog ${escapeHtml(data.blog.status)} Successfully!</strong><br>
+                            <strong>Title:</strong> ${escapeHtml(data.blog.title)}<br>
+                            <strong>Writer AI:</strong> ${escapeHtml(meta.writerModel || 'AI')} &nbsp;|&nbsp;
+                            <strong>Verifier AI:</strong> ${escapeHtml(meta.verifierModel || 'AI')}<br>
+                            <strong>Verification Note:</strong> ${escapeHtml(meta.verificationNotes || 'Verified')}<br>
+                            <a href="/blog/${encodeURIComponent(data.blog.slug)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;color:#4f46e5;font-weight:700;text-decoration:none;">View Live Blog ↗</a>
+                        `;
+                    }
+                    document.getElementById('aiBlogTopic').value = '';
+                    document.getElementById('aiBlogNotes').value = '';
+                    await fetchBlogs();
+                    await fetchAutoBlogConfig();
+                    alert('✅ AI Blog Created, Cross-Verified & Posted!');
+                } else if (data.draft) {
+                    document.getElementById('editBlogId').value = '';
+                    document.getElementById('bTitle').value = data.draft.title || '';
+                    document.getElementById('bSlug').value = data.draft.slug || '';
+                    updateBlogCoverPreview(data.draft.image || '');
+                    document.getElementById('bCategory').value = data.draft.category || category;
+                    document.getElementById('bStatus').value = data.draft.status || status;
+                    document.getElementById('bTags').value = data.draft.tags || '';
+                    document.getElementById('bMetaTitle').value = data.draft.metaTitle || '';
+                    document.getElementById('bMetaDesc').value = data.draft.metaDesc || '';
+                    setBlogEditorContent(data.draft.content || '');
+                    if (resultBox) {
+                        resultBox.innerHTML = `📝 <strong>Draft loaded into Editor!</strong><br><strong>Writer:</strong> ${escapeHtml(meta.writerModel)} | <strong>Verifier:</strong> ${escapeHtml(meta.verifierModel)}<br>${escapeHtml(meta.verificationNotes || '')}`;
+                    }
+                    alert('📝 AI Draft Verified & Loaded into Editor!');
+                }
+            } catch (err) {
+                console.error('AI Blog generate error:', err);
+                if (resultBox) {
+                    resultBox.innerHTML = `❌ <strong>Error:</strong> ${escapeHtml(err.message || 'Failed to generate AI blog')}`;
+                }
+                alert('Error: ' + (err.message || 'AI blog generation failed'));
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = '<i class="ri-magic-line"></i> Create Blog via AI';
+            }
         });
     }
 }
@@ -1597,6 +1841,7 @@ window.deleteReview = deleteReview;
 window.fetchPendingReviews = fetchPendingReviews;
 window.moderateReview = moderateReview;
 window.fetchBlogs = fetchBlogs;
+window.fetchAutoBlogConfig = fetchAutoBlogConfig;
 window.generateSlug = generateSlug;
 window.initBlogEditor = initBlogEditor;
 window.fetchAdminTickets = fetchAdminTickets;

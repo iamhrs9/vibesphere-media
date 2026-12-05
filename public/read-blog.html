@@ -50,7 +50,7 @@
     }
     </script>
 
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&family=Noto+Sans+Gurmukhi:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     <link
         href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap"
@@ -73,7 +73,26 @@
             padding: 0;
             background-color: #ffffff !important;
             color: #1e293b !important;
-            font-family: 'Outfit', sans-serif;
+            font-family: 'Outfit', 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', 'Noto Sans Tamil', 'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Arabic', sans-serif;
+        }
+
+        .read-lang-select {
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #1e293b;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .read-lang-select:focus,
+        .read-lang-select:hover {
+            border-color: #8b5cf6;
+            background: #ffffff;
         }
 
         /* --- NAVBAR --- */
@@ -313,9 +332,24 @@
 <body>
 
     <header>
-        <div class="nav-inner">
-            <a href="/blog.html" class="back-btn"><i class="ri-arrow-left-line"></i> Back to Blog</a>
-            <span id="blogTopBrand" style="font-weight: 700; color: #1e293b;">VibeSphere<span style="color:#8b5cf6">.</span></span>
+        <div class="nav-inner" style="gap: 10px; flex-wrap: wrap;">
+            <a href="/blog.html" id="backToBlogLink" class="back-btn"><i class="ri-arrow-left-line"></i> <span id="backToBlogText">Back to Blog</span></a>
+            <div style="display:flex;align-items:center;gap:12px;margin-left:auto;">
+                <select id="readBlogLangSelect" class="read-lang-select" aria-label="Translate article">
+                    <option value="en">🌐 English</option>
+                    <option value="hi">हिंदी (Hindi)</option>
+                    <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+                    <option value="mr">मराठी (Marathi)</option>
+                    <option value="ta">தமிழ் (Tamil)</option>
+                    <option value="bn">বাংলা (Bengali)</option>
+                    <option value="gu">ગુજરાતી (Gujarati)</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="de">Deutsch</option>
+                    <option value="ar">العربية</option>
+                </select>
+                <span id="blogTopBrand" style="font-weight: 700; color: #1e293b;">VibeSphere<span style="color:#8b5cf6">.</span></span>
+            </div>
         </div>
     </header>
 
@@ -341,7 +375,7 @@
                     </div>
                 </div>
                 <div class="share-buttons">
-                    <span style="font-size: 0.85rem; color: #64748b; font-weight: 600;">Share:</span>
+                    <span id="shareLabelText" style="font-size: 0.85rem; color: #64748b; font-weight: 600;">Share:</span>
                     <a href="#" class="share-btn wa" id="shareWA" target="_blank" title="Share on WhatsApp"><i
                             class="ri-whatsapp-line"></i></a>
                     <a href="#" class="share-btn tw" id="shareTW" target="_blank" title="Share on X"><i
@@ -388,6 +422,28 @@
         const slug = window.location.pathname.split('/').pop();
         let activeBlogBrandSuffix = 'VibeSphere Blog';
 
+        const READ_UI_STRINGS = {
+            en: { back: 'Back to Blog', publishedOn: 'Published on ', share: 'Share:', translating: 'Loading article...' },
+            hi: { back: 'ब्लॉग पर वापस जाएं', publishedOn: 'प्रकाशित: ', share: 'शेयर:', translating: 'हिंदी में अनुवाद हो रहा है...' },
+            pa: { back: 'ਬਲੌਗ ਤੇ ਵਾਪਸ ਜਾਓ', publishedOn: 'ਪ੍ਰਕਾਸ਼ਿਤ: ', share: 'ਸ਼ੇਅਰ:', translating: 'ਪੰਜਾਬੀ ਵਿੱਚ ਅਨੁਵਾਦ ਹੋ ਰਿਹਾ ਹੈ...' },
+            mr: { back: 'ब्लॉगवर परत जा', publishedOn: 'प्रकाशित: ', share: 'शेअर:', translating: 'मराठीत भाषांतर होत आहे...' },
+            ta: { back: 'வலைப்பதிவுக்குத் திரும்பு', publishedOn: 'வெளியிடப்பட்டது: ', share: 'பகிர்:', translating: 'தமிழில் மொழிபெயர்க்கப்படுகிறது...' },
+            bn: { back: 'ব্লগে ফিরে যান', publishedOn: 'প্রকাশিত: ', share: 'শেয়ার:', translating: 'বাংলায় অনুবাদ হচ্ছে...' },
+            gu: { back: 'બ્લોગ પર પાછા જાઓ', publishedOn: 'પ્રકાશિત: ', share: 'શેર:', translating: 'ગુજરાતીમાં અનુવાદ થઈ રહ્યો છે...' },
+            es: { back: 'Volver al blog', publishedOn: 'Publicado el ', share: 'Compartir:', translating: 'Traduciendo artículo...' },
+            fr: { back: 'Retour au blog', publishedOn: 'Publié le ', share: 'Partager :', translating: 'Traduction en cours...' },
+            de: { back: 'Zurück zum Blog', publishedOn: 'Veröffentlicht am ', share: 'Teilen:', translating: 'Artikel wird übersetzt...' },
+            ar: { back: 'العودة إلى المدونة', publishedOn: 'نُشر في ', share: 'مشاركة:', translating: 'جاري ترجمة المقال...' }
+        };
+
+        const urlParams = new URLSearchParams(window.location.search);
+        let currentReadLang = urlParams.get('lang') || localStorage.getItem('vibeBlogLang') || 'en';
+        if (!READ_UI_STRINGS[currentReadLang]) currentReadLang = 'en';
+        localStorage.setItem('vibeBlogLang', currentReadLang);
+
+        const readLangSelect = document.getElementById('readBlogLangSelect');
+        if (readLangSelect) readLangSelect.value = currentReadLang;
+
         function applyBlogBrandingSettings(settings) {
             if (!settings || !settings.blogBrandingEnabled) return;
             const brandName = String(settings.blogBrandName || 'stublogs').trim() || 'stublogs';
@@ -412,83 +468,126 @@
             if (footerCopyEl) footerCopyEl.innerHTML = `&copy; 2026 ${brandName.replace(/</g, '&lt;')}. All rights reserved.`;
         }
 
-        Promise.all([
-            fetch(`/api/blog/${slug}`).then(res => res.json()),
-            fetch('/api/site-settings/compliance', { credentials: 'include' }).then(res => res.json()).catch(() => null)
-        ])
-            .then(([blog, settings]) => {
-                applyBlogBrandingSettings(settings);
-                document.getElementById('loading').style.display = 'none';
+        let cachedSiteSettings = null;
 
-                if (blog.error) {
-                    document.querySelector('.article-container').innerHTML = `<h2 style="text-align:center; margin-top:50px; color:#64748b;">Blog not found 😕</h2>`;
-                    return;
-                }
+        function loadArticleInLanguage(lang) {
+            currentReadLang = READ_UI_STRINGS[lang] ? lang : 'en';
+            localStorage.setItem('vibeBlogLang', currentReadLang);
+            const ui = READ_UI_STRINGS[currentReadLang] || READ_UI_STRINGS.en;
 
-                document.getElementById('blogContent').style.display = 'block';
+            const nextUrl = new URL(window.location.href);
+            if (currentReadLang === 'en') nextUrl.searchParams.delete('lang');
+            else nextUrl.searchParams.set('lang', currentReadLang);
+            window.history.replaceState({}, '', nextUrl.toString());
 
-                // 1. Set Image
-                const imgEl = document.getElementById('bImg');
-                if (blog.image) imgEl.src = blog.image;
-                else imgEl.style.display = 'none';
+            const backLink = document.getElementById('backToBlogLink');
+            const backText = document.getElementById('backToBlogText');
+            const shareText = document.getElementById('shareLabelText');
+            if (backLink) backLink.href = currentReadLang === 'en' ? '/blog.html' : `/blog.html?lang=${encodeURIComponent(currentReadLang)}`;
+            if (backText) backText.textContent = ui.back;
+            if (shareText) shareText.textContent = ui.share;
 
-                // 2. Set Date
-                let dateStr = "Recent";
-                try {
-                    dateStr = new Date(blog.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-                } catch (e) { }
-                document.getElementById('bDate').innerText = "Published on " + dateStr;
+            const loadingEl = document.getElementById('loading');
+            const contentEl = document.getElementById('blogContent');
+            if (loadingEl) {
+                loadingEl.style.display = 'block';
+                loadingEl.innerHTML = `<i class="ri-loader-4-line ri-spin" style="font-size: 2rem;"></i><p style="font-size:0.95rem;margin-top:8px;">${ui.translating}</p>`;
+            }
+            if (contentEl) contentEl.style.display = 'none';
 
-                // 3. Set Title & SEO Meta Title
-                const title = blog.title || blog.titleHinglish || blog.titleHindi || "Untitled Post";
-                document.getElementById('bTitle').innerText = title;
-                // Agar admin panel se metaTitle daala hai toh wo, warna normal title
-                document.title = `${blog.metaTitle || title} | ${activeBlogBrandSuffix}`;
+            const settingsPromise = cachedSiteSettings
+                ? Promise.resolve(cachedSiteSettings)
+                : fetch('/api/site-settings/compliance', { credentials: 'include' }).then(res => res.json()).catch(() => null);
 
-                // 4. Set Content (🔥 WITH DOMPURIFY SECURITY)
-                const rawContent = blog.content || blog.contentHinglish || blog.contentHindi || "No content.";
-                // Yahan DOMPurify kisi bhi ghalat <script> (XSS attack) ko filter kar dega
-                if (typeof DOMPurify !== 'undefined') {
-                    document.getElementById('bContent').innerHTML = DOMPurify.sanitize(rawContent);
-                } else {
-                    document.getElementById('bContent').innerHTML = rawContent;
-                }
+            Promise.all([
+                fetch(`/api/blog/${slug}?lang=${encodeURIComponent(currentReadLang)}`).then(res => res.json()),
+                settingsPromise
+            ])
+                .then(([blog, settings]) => {
+                    if (settings) cachedSiteSettings = settings;
+                    applyBlogBrandingSettings(cachedSiteSettings);
+                    if (loadingEl) loadingEl.style.display = 'none';
 
-                // 5. SEO Description update
-                const plainText = rawContent.replace(/<[^>]*>?/gm, '');
-                let metaDesc = document.querySelector('meta[name="description"]');
-                if (!metaDesc) {
-                    metaDesc = document.createElement('meta');
-                    metaDesc.name = "description";
-                    document.head.appendChild(metaDesc);
-                }
-                // Agar admin panel se metaDesc daala hai toh wo, warna text trim karke daal do
-                metaDesc.content = blog.metaDesc || plainText.substring(0, 150) + "...";
+                    if (blog.error) {
+                        document.querySelector('.article-container').innerHTML = `<h2 style="text-align:center; margin-top:50px; color:#64748b;">Blog not found 😕</h2>`;
+                        return;
+                    }
 
-                // 6. Set Social Share Links
-                const pageUrl = encodeURIComponent(window.location.href);
-                const pageTitle = encodeURIComponent(title);
+                    const articleContainer = document.querySelector('.article-container');
+                    if (articleContainer) articleContainer.setAttribute('dir', blog.langDir === 'rtl' || currentReadLang === 'ar' ? 'rtl' : 'ltr');
+                    document.documentElement.lang = blog.activeLang || currentReadLang;
 
-                const waLink = document.getElementById('shareWA');
-                const twLink = document.getElementById('shareTW');
-                const inLink = document.getElementById('shareIN');
+                    if (contentEl) contentEl.style.display = 'block';
 
-                // Buttons ke andar link set kar rahe hain
-                if (waLink) waLink.href = `https://api.whatsapp.com/send?text=${pageTitle}%0A${pageUrl}`;
-                if (twLink) twLink.href = `https://twitter.com/intent/tweet?text=${pageTitle}&url=${pageUrl}`;
-                if (inLink) inLink.href = `https://www.linkedin.com/sharing/share-offsite/?url=${pageUrl}`;
+                    // 1. Set Image
+                    const imgEl = document.getElementById('bImg');
+                    if (blog.image) {
+                        imgEl.style.display = 'block';
+                        imgEl.src = blog.image;
+                    } else {
+                        imgEl.style.display = 'none';
+                    }
 
-                // Copy Link function
-                window.copyLink = function () {
-                    navigator.clipboard.writeText(window.location.href);
-                    alert("Link copied to clipboard! 🔗");
-                }
+                    // 2. Set Date
+                    let dateStr = "Recent";
+                    try {
+                        dateStr = new Date(blog.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+                    } catch (e) { }
+                    document.getElementById('bDate').innerText = ui.publishedOn + dateStr;
 
-            })
-            .catch(err => {
-                document.getElementById('loading').innerHTML = "Error loading article.";
-                console.error("Fetch Error:", err);
+                    // 3. Set Title & SEO Meta Title
+                    const title = blog.title || blog.titleHinglish || blog.titleHindi || "Untitled Post";
+                    document.getElementById('bTitle').innerText = title;
+                    document.title = `${blog.metaTitle || title} | ${activeBlogBrandSuffix}`;
+
+                    // 4. Set Content (🔥 WITH DOMPURIFY SECURITY)
+                    const rawContent = blog.content || blog.contentHinglish || blog.contentHindi || "No content.";
+                    if (typeof DOMPurify !== 'undefined') {
+                        document.getElementById('bContent').innerHTML = DOMPurify.sanitize(rawContent);
+                    } else {
+                        document.getElementById('bContent').innerHTML = rawContent;
+                    }
+
+                    // 5. SEO Description update
+                    const plainText = rawContent.replace(/<[^>]*>?/gm, '');
+                    let metaDesc = document.querySelector('meta[name="description"]');
+                    if (!metaDesc) {
+                        metaDesc = document.createElement('meta');
+                        metaDesc.name = "description";
+                        document.head.appendChild(metaDesc);
+                    }
+                    metaDesc.content = blog.metaDesc || plainText.substring(0, 150) + "...";
+
+                    // 6. Set Social Share Links
+                    const pageUrl = encodeURIComponent(window.location.href);
+                    const pageTitle = encodeURIComponent(title);
+
+                    const waLink = document.getElementById('shareWA');
+                    const twLink = document.getElementById('shareTW');
+                    const inLink = document.getElementById('shareIN');
+
+                    if (waLink) waLink.href = `https://api.whatsapp.com/send?text=${pageTitle}%0A${pageUrl}`;
+                    if (twLink) twLink.href = `https://twitter.com/intent/tweet?text=${pageTitle}&url=${pageUrl}`;
+                    if (inLink) inLink.href = `https://www.linkedin.com/sharing/share-offsite/?url=${pageUrl}`;
+
+                    window.copyLink = function () {
+                        navigator.clipboard.writeText(window.location.href);
+                        alert("Link copied to clipboard! 🔗");
+                    }
+                })
+                .catch(err => {
+                    if (loadingEl) loadingEl.innerHTML = "Error loading article.";
+                    console.error("Fetch Error:", err);
+                });
+        }
+
+        if (readLangSelect) {
+            readLangSelect.addEventListener('change', (e) => {
+                loadArticleInLanguage(e.target.value);
             });
+        }
+
+        loadArticleInLanguage(currentReadLang);
     </script>
     <script src="/js/utils/auth.js"></script>
     <script src="/js/utils/global-ui.js"></script>

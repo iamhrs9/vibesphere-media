@@ -1900,6 +1900,7 @@
                     if (tabName === 'blogs') {
                         window.initBlogEditor?.();
                         fetchBlogs();
+                        window.fetchAutoBlogConfig?.();
                     }
                     if (tabName === 'staff-section') fetchStaffData();
                     if (tabName === 'attendance-section') fetchAdminAttendance();
@@ -2290,7 +2291,7 @@
             <script src="/admin/sections/admin-management-section.js"></script>
             <script src="/admin/sections/team-chat-section.js"></script>
             <script src="/admin/sections/client-ops-sections.js"></script>
-            <script src="/admin/sections/content-knowledge-sections.js?v=20261205-3"></script>
+            <script src="/admin/sections/content-knowledge-sections.js?v=20261205-4"></script>
             <script src="/admin/sections/orders-commerce-sections.js"></script>
             <script src="/admin/sections/staff-attendance-sections.js"></script>
             <script src="/admin/sections/finance-section.js"></script>

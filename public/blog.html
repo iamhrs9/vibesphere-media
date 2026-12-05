@@ -41,7 +41,7 @@
     }
     </script>
 
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&family=Noto+Sans+Gurmukhi:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/png" href="vibeicon.png">
@@ -62,7 +62,37 @@
             padding: 0;
             background-color: #ffffff !important;
             color: #1e293b !important;
-            font-family: 'Outfit', sans-serif;
+            font-family: 'Outfit', 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', 'Noto Sans Tamil', 'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Arabic', sans-serif;
+        }
+
+        .blog-lang-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+        }
+
+        .blog-lang-select {
+            padding: 9px 14px;
+            border-radius: 999px;
+            border: 1.5px solid #e2e8f0;
+            background: #ffffff;
+            color: #1e293b;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .blog-lang-select:focus,
+        .blog-lang-select:hover {
+            border-color: #8b5cf6;
+            box-shadow: 0 6px 16px rgba(139, 92, 246, 0.14);
         }
 
         /* --- NAVBAR --- */
@@ -405,9 +435,9 @@
     <div class="hero-section">
         <div class="hero-glow"></div>
         <div class="hero-content">
-            <span class="hero-badge">🚀 Growth & Tech</span>
-            <h1 class="hero-title">Latest Insights</h1>
-            <p class="hero-subtitle">Discover strategies to scale your brand, master tech, and dominate social media in
+            <span class="hero-badge" id="blogHeroBadge">🚀 Growth & Tech</span>
+            <h1 class="hero-title" id="blogHeroTitle">Latest Insights</h1>
+            <p class="hero-subtitle" id="blogHeroSubtitle">Discover strategies to scale your brand, master tech, and dominate social media in
                 2026.</p>
         </div>
     </div>
@@ -416,6 +446,24 @@
             <i class="ri-search-line"></i>
             <input type="text" id="searchInput" placeholder="Search for articles, tips, or guides..."
                 onkeyup="filterBlogs()">
+        </div>
+        <div class="blog-lang-wrap">
+            <label for="blogLangSelect" style="font-size:0.86rem;font-weight:600;color:#475569;display:inline-flex;align-items:center;gap:6px;">
+                <i class="ri-translate-2" style="color:#8b5cf6;font-size:1.05rem;"></i> <span id="blogLangLabel">Language:</span>
+            </label>
+            <select id="blogLangSelect" class="blog-lang-select" aria-label="Select blog language">
+                <option value="en">English</option>
+                <option value="hi">हिंदी (Hindi)</option>
+                <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+                <option value="mr">मराठी (Marathi)</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+                <option value="bn">বাংলা (Bengali)</option>
+                <option value="gu">ગુજરાતી (Gujarati)</option>
+                <option value="es">Español (Spanish)</option>
+                <option value="fr">Français (French)</option>
+                <option value="de">Deutsch (German)</option>
+                <option value="ar">العربية (Arabic)</option>
+            </select>
         </div>
         <div class="category-filters" id="categoryBox">
             <button class="cat-btn active" onclick="setCategory('All', this)">All Insights</button>
@@ -439,6 +487,43 @@
     <script>let allPublishedBlogs = []; // Global array taaki baar-baar API call na karni pade
         let currentCategory = 'All';
 
+        const BLOG_LIST_UI_STRINGS = {
+            en: { title: 'Latest Insights', subtitle: 'Discover strategies to scale your brand, master tech, and dominate social media in 2026.', search: 'Search for articles, tips, or guides...', readBtn: 'Read Article', emptyTitle: 'No articles found!', emptyDesc: 'Try searching for a different keyword or category.', loading: 'Fetching latest articles...', translating: 'Translating articles...', langLabel: 'Language:' },
+            hi: { title: 'ताज़ा लेख और गाइड', subtitle: 'अपने ब्रांड को बढ़ाने, टेक सीखने और डिजिटल ग्रोथ के लिए उपयोगी रणनीतियाँ पढ़ें।', search: 'लेख, टिप्स या गाइड खोजें...', readBtn: 'लेख पढ़ें', emptyTitle: 'कोई लेख नहीं मिला!', emptyDesc: 'दूसरा कीवर्ड या कैटेगरी चुनकर देखें।', loading: 'लेख लोड हो रहे हैं...', translating: 'हिंदी में अनुवाद हो रहा है...', langLabel: 'भाषा:' },
+            pa: { title: 'ਤਾਜ਼ਾ ਲੇਖ ਅਤੇ ਗਾਈਡ', subtitle: 'ਆਪਣੇ ਬ੍ਰਾਂਡ ਨੂੰ ਵਧਾਉਣ ਅਤੇ ਡਿਜੀਟਲ ਗ੍ਰੋਥ ਲਈ ਤਾਜ਼ਾ ਰਣਨੀਤੀਆਂ ਪੜ੍ਹੋ।', search: 'ਲੇਖ ਜਾਂ ਟਿਪਸ ਖੋਜੋ...', readBtn: 'ਲੇਖ ਪੜ੍ਹੋ', emptyTitle: 'ਕੋਈ ਲੇਖ ਨਹੀਂ ਮਿਲਿਆ!', emptyDesc: 'ਹੋਰ ਸ਼ਬਦ ਜਾਂ ਕੈਟਾਗਰੀ ਅਜ਼ਮਾਓ।', loading: 'ਲੇਖ ਲੋਡ ਹੋ ਰਹੇ ਹਨ...', translating: 'ਪੰਜਾਬੀ ਵਿੱਚ ਅਨੁਵਾਦ ਹੋ ਰਿਹਾ ਹੈ...', langLabel: 'ਭਾਸ਼ਾ:' },
+            mr: { title: 'ताजे लेख आणि मार्गदर्शन', subtitle: 'तुमचा ब्रँड वाढवण्यासाठी आणि डिजिटल प्रगतीसाठी प्रभावी टिप्स वाचा.', search: 'लेख किंवा टिप्स शोधा...', readBtn: 'लेख वाचा', emptyTitle: 'कोणताही लेख सापडला नाही!', emptyDesc: 'दुसरा कीवर्ड किंवा वर्ग निवडा.', loading: 'लेख लोड होत आहेत...', translating: 'मराठीत भाषांतर होत आहे...', langLabel: 'भाषा:' },
+            ta: { title: 'புதிய கட்டுரைகள்', subtitle: 'உங்கள் பிராண்டை வளர்க்கவும் டிஜிட்டல் வளர்ச்சி பெறவும் வழிகாட்டிகளைப் படியுங்கள்.', search: 'கட்டுரைகளைத் தேடுங்கள்...', readBtn: 'கட்டுரையைப் படிக்கவும்', emptyTitle: 'கட்டுரைகள் எதுவும் இல்லை!', emptyDesc: 'வேறு சொல் அல்லது வகையை முயற்சிக்கவும்.', loading: 'கட்டுரைகள் ஏற்றப்படுகின்றன...', translating: 'தமிழில் மொழிபெயர்க்கப்படுகிறது...', langLabel: 'மொழி:' },
+            bn: { title: 'সর্বশেষ নিবন্ধ ও গাইড', subtitle: 'আপনার ব্র্যান্ড বাড়াতে এবং ডিজিটাল সাফল্যের জন্য কার্যকর কৌশল পড়ুন।', search: 'নিবন্ধ বা টিপস খুঁজুন...', readBtn: 'নিবন্ধ পড়ুন', emptyTitle: 'কোনো নিবন্ধ পাওয়া যায়নি!', emptyDesc: 'অন্য কীওয়ার্ড বা বিভাগ চেষ্টা করুন।', loading: 'নিবন্ধ লোড হচ্ছে...', translating: 'বাংলায় অনুবাদ হচ্ছে...', langLabel: 'ভাষা:' },
+            gu: { title: 'તાજા લેખો અને માર્ગદર્શન', subtitle: 'તમારી બ્રાન્ડ વધારવા અને ડિજિટલ વિકાસ માટે ઉપયોગી ટિપ્સ વાંચો.', search: 'લેખો અથવા ટિપ્સ શોધો...', readBtn: 'લેખ વાંચો', emptyTitle: 'કોઈ લેખ મળ્યો નથી!', emptyDesc: 'બીજો કીવર્ડ અથવા કેટેગરી અજમાવો.', loading: 'લેખો લોડ થઈ રહ્યા છે...', translating: 'ગુજરાતીમાં અનુવાદ થઈ રહ્યો છે...', langLabel: 'ભાષા:' },
+            es: { title: 'Últimos Artículos', subtitle: 'Descubre estrategias para hacer crecer tu marca y dominar el mundo digital en 2026.', search: 'Buscar artículos, consejos o guías...', readBtn: 'Leer artículo', emptyTitle: '¡No se encontraron artículos!', emptyDesc: 'Intenta buscar otra palabra clave o categoría.', loading: 'Cargando artículos...', translating: 'Traduciendo artículos...', langLabel: 'Idioma:' },
+            fr: { title: 'Derniers Articles', subtitle: 'Découvrez des stratégies pour développer votre marque et maîtriser le numérique en 2026.', search: 'Rechercher des articles ou guides...', readBtn: 'Lire l’article', emptyTitle: 'Aucun article trouvé !', emptyDesc: 'Essayez un autre mot-clé ou une autre catégorie.', loading: 'Chargement des articles...', translating: 'Traduction en cours...', langLabel: 'Langue:' },
+            de: { title: 'Neueste Beiträge', subtitle: 'Entdecke Strategien für Markenwachstum, Technik und digitales Marketing 2026.', search: 'Artikel, Tipps oder Guides suchen...', readBtn: 'Artikel lesen', emptyTitle: 'Keine Artikel gefunden!', emptyDesc: 'Versuche ein anderes Suchwort oder eine andere Kategorie.', loading: 'Artikel werden geladen...', translating: 'Beiträge werden übersetzt...', langLabel: 'Sprache:' },
+            ar: { title: 'أحدث المقالات والأدلة', subtitle: 'اكتشف أفضل الاستراتيجيات لتنمية علامتك التجارية والنجاح الرقمي في 2026.', search: 'ابحث عن المقالات أو النصائح...', readBtn: 'اقرأ المقال', emptyTitle: 'لم يتم العثور على مقالات!', emptyDesc: 'جرّب البحث بكلمة مختلفة أو فئة أخرى.', loading: 'جاري تحميل المقالات...', translating: 'جاري الترجمة...', langLabel: 'اللغة:' }
+        };
+
+        const urlParams = new URLSearchParams(window.location.search);
+        let currentBlogLang = urlParams.get('lang') || localStorage.getItem('vibeBlogLang') || 'en';
+        if (!BLOG_LIST_UI_STRINGS[currentBlogLang]) currentBlogLang = 'en';
+        localStorage.setItem('vibeBlogLang', currentBlogLang);
+
+        const langSelectEl = document.getElementById('blogLangSelect');
+        if (langSelectEl) langSelectEl.value = currentBlogLang;
+
+        function applyBlogListUiLanguage(lang) {
+            const strings = BLOG_LIST_UI_STRINGS[lang] || BLOG_LIST_UI_STRINGS.en;
+            const titleEl = document.getElementById('blogHeroTitle');
+            const subEl = document.getElementById('blogHeroSubtitle');
+            const searchEl = document.getElementById('searchInput');
+            const labelEl = document.getElementById('blogLangLabel');
+            if (titleEl) titleEl.textContent = strings.title;
+            if (subEl) subEl.textContent = strings.subtitle;
+            if (searchEl) searchEl.placeholder = strings.search;
+            if (labelEl) labelEl.textContent = strings.langLabel;
+
+            const blogContainer = document.getElementById('blogList');
+            if (blogContainer) blogContainer.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+        }
+
         document.addEventListener('complianceLoaded', (event) => {
             const detail = event?.detail || {};
             if (!detail.blogBrandingEnabled) return;
@@ -454,30 +539,58 @@
             }
         });
 
-        // Fetch Blogs API
-        fetch('/api/blogs')
-            .then(res => res.json())
-            .then(data => {
-                // Sirf 'Published' blogs ko filter karke array mein save karenge (Drafts hata denge)
-                allPublishedBlogs = data.filter(blog => blog.status !== 'Draft');
-                renderBlogs(allPublishedBlogs); // Pehli baar saare blogs dikhao
-            })
-            .catch(err => {
-                console.error(err);
-                document.getElementById('blogList').innerHTML = `<p class="empty-state" style="grid-column: 1/-1;">Failed to load blogs. Please try again later.</p>`;
+        function loadBlogsForLanguage(lang) {
+            currentBlogLang = BLOG_LIST_UI_STRINGS[lang] ? lang : 'en';
+            localStorage.setItem('vibeBlogLang', currentBlogLang);
+            const nextUrl = new URL(window.location.href);
+            if (currentBlogLang === 'en') nextUrl.searchParams.delete('lang');
+            else nextUrl.searchParams.set('lang', currentBlogLang);
+            window.history.replaceState({}, '', nextUrl.toString());
+
+            applyBlogListUiLanguage(currentBlogLang);
+            const strings = BLOG_LIST_UI_STRINGS[currentBlogLang] || BLOG_LIST_UI_STRINGS.en;
+            const container = document.getElementById('blogList');
+            if (container) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="ri-loader-4-line empty-icon ri-spin"></i>
+                        <p>${currentBlogLang === 'en' ? strings.loading : strings.translating}</p>
+                    </div>
+                `;
+            }
+
+            fetch(`/api/blogs?lang=${encodeURIComponent(currentBlogLang)}`)
+                .then(res => res.json())
+                .then(data => {
+                    allPublishedBlogs = (Array.isArray(data) ? data : []).filter(blog => blog.status !== 'Draft');
+                    filterBlogs();
+                })
+                .catch(err => {
+                    console.error(err);
+                    document.getElementById('blogList').innerHTML = `<p class="empty-state" style="grid-column: 1/-1;">Failed to load blogs. Please try again later.</p>`;
+                });
+        }
+
+        if (langSelectEl) {
+            langSelectEl.addEventListener('change', (e) => {
+                loadBlogsForLanguage(e.target.value);
             });
+        }
+
+        loadBlogsForLanguage(currentBlogLang);
 
         // Blogs Render Karne ka Function
         function renderBlogs(blogsToShow) {
             const container = document.getElementById('blogList');
             container.innerHTML = '';
+            const strings = BLOG_LIST_UI_STRINGS[currentBlogLang] || BLOG_LIST_UI_STRINGS.en;
 
             if (blogsToShow.length === 0) {
                 container.innerHTML = `
                     <div class="empty-state">
                         <i class="ri-article-line empty-icon"></i>
-                        <h3>No articles found!</h3>
-                        <p>Try searching for a different keyword or category.</p>
+                        <h3>${strings.emptyTitle}</h3>
+                        <p>${strings.emptyDesc}</p>
                     </div>
                 `;
                 return;
@@ -497,6 +610,9 @@
 
                 const fallbackCover = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420"><rect width="800" height="420" fill="#f1f5f9"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="28" font-weight="600">No Cover Image</text></svg>');
                 const safeImgSrc = (blog.image || fallbackCover).replace(/"/g, '&quot;');
+                const articleHref = currentBlogLang && currentBlogLang !== 'en'
+                    ? `/blog/${blog.slug}?lang=${encodeURIComponent(currentBlogLang)}`
+                    : `/blog/${blog.slug}`;
 
                 const html = `
                     <article class="blog-card">
@@ -509,8 +625,8 @@
                                 ${catBadge}
                             </div>
                             <h3 class="card-title">${displayTitle}</h3>
-                            <a href="/blog/${blog.slug}" class="read-btn">
-                                Read Article <i class="ri-arrow-right-line"></i>
+                            <a href="${articleHref}" class="read-btn">
+                                ${strings.readBtn} <i class="ri-arrow-right-line"></i>
                             </a>
                         </div>
                     </article>
