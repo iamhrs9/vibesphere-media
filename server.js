@@ -3005,6 +3005,60 @@ app.get('*', async (req, res, next) => {
     }
 });
 
+function resolvePublicSiteOrigin(req) {
+    const rawHost = String(req?.headers?.['x-forwarded-host'] || req?.get?.('host') || '').split(',')[0].trim();
+    const rawProto = String(req?.headers?.['x-forwarded-proto'] || req?.protocol || 'https').split(',')[0].trim();
+    const proto = /^https?$/i.test(rawProto) ? rawProto.toLowerCase() : 'https';
+    if (!rawHost) return 'https://vibespheremedia.in';
+    return `${proto}://${rawHost}`;
+}
+
+app.get('/robots.txt', (req, res) => {
+    const origin = resolvePublicSiteOrigin(req);
+    res.type('text/plain').send(`User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);
+});
+
+app.get('/sitemap.xml', async (req, res) => {
+    try {
+        const origin = resolvePublicSiteOrigin(req);
+        const xmlEscape = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+        const staticPages = [
+            { loc: `${origin}/`, changefreq: 'daily', priority: '1.0', lastmod: new Date().toISOString().slice(0, 10) },
+            { loc: `${origin}/blog`, changefreq: 'daily', priority: '0.9', lastmod: new Date().toISOString().slice(0, 10) },
+            { loc: `${origin}/packages`, changefreq: 'weekly', priority: '0.8', lastmod: '2026-02-06' },
+            { loc: `${origin}/contact`, changefreq: 'monthly', priority: '0.7', lastmod: '2026-02-06' }
+        ];
+
+        const publishedBlogs = await Blog.find({ status: 'Published' })
+            .sort({ date: -1 })
+            .select('slug date updatedAt')
+            .lean();
+
+        const blogUrls = publishedBlogs
+            .filter(b => b && b.slug)
+            .map((b) => {
+                const modDate = new Date(b.updatedAt || b.date || Date.now());
+                const lastmod = Number.isNaN(modDate.getTime()) ? new Date().toISOString().slice(0, 10) : modDate.toISOString().slice(0, 10);
+                return {
+                    loc: `${origin}/blog/${encodeURIComponent(b.slug)}`,
+                    changefreq: 'weekly',
+                    priority: '0.8',
+                    lastmod
+                };
+            });
+
+        const urlEntries = [...staticPages, ...blogUrls].map((entry) => (
+            `  <url>\n    <loc>${xmlEscape(entry.loc)}</loc>\n    <lastmod>${xmlEscape(entry.lastmod)}</lastmod>\n    <changefreq>${xmlEscape(entry.changefreq)}</changefreq>\n    <priority>${xmlEscape(entry.priority)}</priority>\n  </url>`
+        )).join('\n');
+
+        res.set('Cache-Control', 'public, max-age=300');
+        res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlEntries}\n</urlset>\n`);
+    } catch (err) {
+        console.error('Sitemap generation error:', err.message);
+        res.status(500).type('text/plain').send('Failed to generate sitemap');
+    }
+});
+
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html', 'htm'] }));
 
 // Dynamic page routes (serve HTML shell, JS fetches data from API)
@@ -4977,6 +5031,10 @@ const autoBlogConfigSchema = new mongoose.Schema({
     intervalMinutes: { type: Number, default: 1440 },
     defaultCategory: { type: String, default: 'Digital Marketing' },
     defaultStatus: { type: String, enum: ['Published', 'Draft'], default: 'Published' },
+    defaultLength: { type: String, default: 'medium' },
+    defaultCustomWords: { type: Number, default: 1000 },
+    defaultInlineImages: { type: Boolean, default: true },
+    defaultInlineImageCount: { type: Number, default: 2 },
     nichePrompt: { type: String, default: 'Digital Marketing, SEO, Social Media Growth, Web Development, and Online Business Tips' },
     topicQueue: { type: [String], default: [] },
     nextRunAt: { type: Date, default: null },
@@ -4994,6 +5052,9 @@ const autoBlogConfigSchema = new mongoose.Schema({
             writerModel: String,
             verifierModel: String,
             verificationNotes: String,
+            researchProvider: String,
+            lengthLabel: String,
+            wordCount: Number,
             createdAt: { type: Date, default: Date.now }
         }],
         default: []
@@ -5010,6 +5071,10 @@ async function getOrCreateAutoBlogConfig() {
                 intervalMinutes: 1440,
                 defaultCategory: 'Digital Marketing',
                 defaultStatus: 'Published',
+                defaultLength: 'medium',
+                defaultCustomWords: 1000,
+                defaultInlineImages: true,
+                defaultInlineImageCount: 2,
                 nichePrompt: 'Digital Marketing, SEO, Social Media Growth, Web Development, and Online Business Tips',
                 topicQueue: [],
                 history: []
@@ -10902,11 +10967,696 @@ function normalizeBlogCategoryChoice(rawCategory, fallback = 'General') {
     return validCategories.includes(fallback) ? fallback : 'General';
 }
 
+const AUTO_BLOG_LENGTH_SPECS = {
+    short: {
+        key: 'short',
+        label: 'Short (~450–600 words)',
+        minWords: 450,
+        maxWords: 600,
+        maxTokens: 2200,
+        timeoutMs: 25000,
+        structureHint: '3-4 concise sections, crisp bullet points, and quick actionable takeaways.'
+    },
+    medium: {
+        key: 'medium',
+        label: 'Medium (~800–1100 words)',
+        minWords: 800,
+        maxWords: 1100,
+        maxTokens: 3400,
+        timeoutMs: 30000,
+        structureHint: '5-6 well-paced sections with practical details and balanced pros/cons.'
+    },
+    long: {
+        key: 'long',
+        label: 'Long / In-Depth (~1400–1800 words)',
+        minWords: 1400,
+        maxWords: 1800,
+        maxTokens: 5200,
+        timeoutMs: 42000,
+        structureHint: '7-9 thorough sections with deep breakdowns, comparisons, FAQs, and real review insights.'
+    },
+    comprehensive: {
+        key: 'comprehensive',
+        label: 'Mega Guide (~2200–2800 words)',
+        minWords: 2200,
+        maxWords: 2800,
+        maxTokens: 7500,
+        timeoutMs: 55000,
+        structureHint: '10+ comprehensive pillar-style sections, detailed checklists, pros/cons, and a thorough FAQ block.'
+    }
+};
+
+function resolveBlogLengthSpec(rawLength, customWords = 0) {
+    const clean = String(rawLength || '').trim().toLowerCase();
+    const numericWords = clean === 'custom' ? Number(customWords) : Number(clean);
+    if (Number.isFinite(numericWords) && numericWords >= 250) {
+        const clamped = Math.min(4000, Math.round(numericWords));
+        const minW = Math.max(250, Math.round(clamped * 0.85));
+        const maxW = Math.min(4200, Math.round(clamped * 1.15));
+        return {
+            key: `custom:${clamped}`,
+            label: `Custom (~${clamped} words)`,
+            minWords: minW,
+            maxWords: maxW,
+            maxTokens: Math.min(8192, Math.max(2000, Math.round(maxW * 2.6))),
+            timeoutMs: clamped >= 1800 ? 55000 : clamped >= 1100 ? 40000 : 28000,
+            structureHint: `Target approximately ${clamped} words with clear <h2>/<h3> subsections.`
+        };
+    }
+    return AUTO_BLOG_LENGTH_SPECS[clean] || AUTO_BLOG_LENGTH_SPECS.medium;
+}
+
+function countHtmlWords(html) {
+    const plain = String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    return plain ? plain.split(' ').length : 0;
+}
+
+function isCleanRealImageCandidate(url) {
+    if (!url || !/^https?:\/\//i.test(url)) return false;
+    // Block stock watermarks, social proxies, rival blog infographics/posters, YouTube thumbnails & low-res thumbnails
+    if (/shutterstock|istockphoto|alamy|gettyimages|dreamstime|123rf|depositphotos|vecteezy|fbsbx|lookaside/i.test(url)) {
+        return false;
+    }
+    if (/guidevera|edufever|collegedekho|getmyuni|zollege|leverageedu|mycollegebuddy|ytimg\.com|youtu\.be|\/_next\/image/i.test(url)) {
+        return false;
+    }
+    if (/\.svg(\?|$)|favicon|logo-icon|sprite|\/logo[._-]|default-avatar|avatar\.|badge/i.test(url)) return false;
+    if (/\/pdf\/fee\/|_\d{2,3}x\d{2,3}\.(?:jpg|jpeg|png|webp)|\/(?:poster|infographic|thumbnail|banner)[_-]?\d*\./i.test(url)) return false;
+    return true;
+}
+
+function scoreRealImageCandidate(url, meta = {}) {
+    let score = 0;
+    try {
+        const parsed = new URL(url);
+        const host = parsed.hostname.toLowerCase();
+        const fullPath = `${host}${parsed.pathname}`.toLowerCase();
+        if (/\.(edu|ac)\.in$|\.(edu|gov|org)$|wikimedia\.org|wikipedia\.org/.test(host)) score += 60;
+        if (/campus|building|college|university|lab|classroom|library|exterior|gallery|about-us|hero/.test(fullPath)) score += 20;
+        if (/\/blog\/|\/blogs\/|\/wp-content\/uploads\/.*(?:top|best|vs|list)/i.test(fullPath)) score -= 35;
+        if (/careers360|shiksha\.com|collegedunia\.com/.test(host)) score -= 15;
+    } catch (_e) { }
+    if (Number(meta?.imageWidth || 0) >= 600) score += 20;
+    else if (Number(meta?.imageWidth || 0) >= 450) score += 10;
+    return score;
+}
+
+function extractCleanImageEntityQuery(topic) {
+    const clean = String(topic || '').trim();
+    if (!clean) return '';
+    return clean
+        .replace(/\b(?:vs\.?|versus|top\s*\d+|best|honest|review|reviews|pros\s*(?:and|&)?\s*cons|good\s*or\s*not|comparison|compare|guide|for\s+[a-z0-9+]+|in\s+20\d{2}|20\d{2})\b/gi, ' ')
+        .replace(/[?!:|,/]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+async function verifyImageHasNoRivalBranding(imageUrl, subjectHint = '') {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5500);
+    let buf = null;
+    let ctype = '';
+    try {
+        const res = await fetch(imageUrl, {
+            method: 'GET',
+            signal: ctrl.signal,
+            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; VibeSphereBot/1.0)' }
+        });
+        ctype = String(res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+        if (!res.ok || !/^image\/(jpeg|jpg|png|webp)$/i.test(ctype)) {
+            return { ok: false, reason: 'invalid_content_type' };
+        }
+        const ab = await res.arrayBuffer();
+        if (!ab || ab.byteLength < 6000 || ab.byteLength > 4 * 1024 * 1024) {
+            return { ok: false, reason: 'invalid_size' };
+        }
+        buf = Buffer.from(ab);
+    } catch (_err) {
+        return { ok: false, reason: 'fetch_failed' };
+    } finally {
+        clearTimeout(timer);
+    }
+
+    const geminiKey = process.env.GEMINI_API_KEY;
+    if (!geminiKey || !buf) {
+        return { ok: true, reason: 'bytes_verified_no_vision_key' };
+    }
+
+    const vCtrl = new AbortController();
+    const vTimer = setTimeout(() => vCtrl.abort(), 7500);
+    try {
+        const visionPrompt = `Inspect this image candidate for a blog post${subjectHint ? ` about "${subjectHint}"` : ''}.
+Return ONLY valid JSON: {"clean": true|false, "reason": "short 5-word reason"}.
+Set clean=false if ANY of these are true:
+1) It is a third-party blog graphic, coaching ad, ranking poster, or infographic with large overlay marketing text (like "TOP 10...", "BEST COLLEGES...").
+2) It displays another website/blog/YouTube/brand logo or watermark (e.g. Guidevera, Shiksha, Collegedunia, Careers360, coaching institute logos).
+3) It is a fee table screenshot, tiny blurry graphic, or unrelated meme.
+Set clean=true ONLY if it is a genuine real-world photograph or clean official campus/product/editorial photo without rival blog branding.`;
+
+        const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-preview:generateContent?key=${geminiKey}`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: vCtrl.signal,
+                body: JSON.stringify({
+                    contents: [{
+                        role: 'user',
+                        parts: [
+                            { text: visionPrompt },
+                            { inlineData: { mimeType: ctype, data: buf.toString('base64') } }
+                        ]
+                    }],
+                    generationConfig: { temperature: 0.1, maxOutputTokens: 120 }
+                })
+            }
+        );
+        if (!res.ok) return { ok: true, reason: 'vision_http_fallback' };
+        const data = await res.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const parsed = parseBlogAiJson(text);
+        if (parsed && typeof parsed.clean === 'boolean') {
+            return { ok: parsed.clean, reason: String(parsed.reason || '') };
+        }
+        return { ok: true, reason: 'vision_unparsed_fallback' };
+    } catch (_e) {
+        return { ok: true, reason: 'vision_timeout_fallback' };
+    } finally {
+        clearTimeout(vTimer);
+    }
+}
+
+async function pickVerifiedRealImageUrls(candidates = [], maxCount = 4, { subjectHint = '', verifyVision = true } = {}) {
+    if (maxCount <= 0) return [];
+    const seen = new Set();
+    const normalized = [];
+    for (const rawItem of candidates) {
+        const cleanUrl = String(typeof rawItem === 'string' ? rawItem : rawItem?.url || '').trim();
+        if (!cleanUrl || seen.has(cleanUrl) || !isCleanRealImageCandidate(cleanUrl)) continue;
+        seen.add(cleanUrl);
+        const meta = typeof rawItem === 'object' ? rawItem : {};
+        normalized.push({ url: cleanUrl, score: scoreRealImageCandidate(cleanUrl, meta) });
+    }
+    normalized.sort((a, b) => b.score - a.score);
+
+    const picked = [];
+    const maxAttempts = Math.min(normalized.length, Math.max(8, maxCount * 3));
+    for (let i = 0; i < maxAttempts && picked.length < maxCount; i++) {
+        const candidateUrl = normalized[i].url;
+        const check = verifyVision
+            ? await verifyImageHasNoRivalBranding(candidateUrl, subjectHint)
+            : { ok: true };
+        if (check.ok) {
+            picked.push(candidateUrl);
+        } else if (check.reason && check.reason !== 'fetch_failed' && check.reason !== 'invalid_size') {
+            console.log(`🖼️ [AutoBlog Image Guard] Rejected (${check.reason}): ${candidateUrl}`);
+        }
+    }
+    return picked;
+}
+
+async function pickFirstReachableImageUrl(candidates = []) {
+    const urls = await pickVerifiedRealImageUrls(candidates, 1, { verifyVision: false });
+    return urls[0] || '';
+}
+
+async function fetchSerperSearch(query, { type = 'search', num = 6 } = {}) {
+    const key = process.env.SERPER_API_KEY;
+    if (!key) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 9000);
+    try {
+        const endpoint = type === 'images' ? 'https://google.serper.dev/images' : 'https://google.serper.dev/search';
+        const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-API-KEY': key
+            },
+            body: JSON.stringify({ q: query, gl: 'in', hl: 'en', num }),
+            signal: ctrl.signal
+        });
+        if (!res.ok) throw new Error(`Serper HTTP ${res.status}`);
+        return await res.json();
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function fetchTavilySearch(query) {
+    const key = process.env.TAVILY_API_KEY;
+    if (!key) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
+    try {
+        const res = await fetch('https://api.tavily.com/search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                api_key: key,
+                query,
+                search_depth: 'advanced',
+                include_answer: true,
+                include_images: true,
+                max_results: 6
+            }),
+            signal: ctrl.signal
+        });
+        if (!res.ok) throw new Error(`Tavily HTTP ${res.status}`);
+        return await res.json();
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function fetchGoogleNewsRssItems(query, limit = 5) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 7000);
+    try {
+        const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-IN&gl=IN&ceid=IN:en`;
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) return [];
+        const xml = await res.text();
+        const items = [...xml.matchAll(/<item>[\s\S]*?<title>([\s\S]*?)<\/title>[\s\S]*?(?:<pubDate>([\s\S]*?)<\/pubDate>)?[\s\S]*?<\/item>/gi)];
+        return items.slice(0, limit).map((m) => ({
+            title: String(m[1] || '').replace(/<!\[CDATA\[|\]\]>/g, '').trim(),
+            pubDate: String(m[2] || '').trim()
+        })).filter(i => i.title);
+    } catch (_e) {
+        return [];
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function fetchWikimediaImageCandidates(query) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    try {
+        const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url|mime&format=json`;
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) return [];
+        const data = await res.json();
+        const pages = Object.values(data?.query?.pages || {});
+        return pages
+            .map(p => p?.imageinfo?.[0])
+            .filter(info => info?.url && /^image\/(jpeg|jpg|png|webp)$/i.test(info.mime || ''))
+            .map(info => info.url);
+    } catch (_e) {
+        return [];
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function fetchPageSnippetViaJina(targetUrl) {
+    if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) return '';
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6500);
+    try {
+        const res = await fetch(`https://r.jina.ai/${targetUrl}`, {
+            headers: { 'Accept': 'text/plain' },
+            signal: ctrl.signal
+        });
+        if (!res.ok) return '';
+        const text = await res.text();
+        return String(text || '').replace(/\s+/g, ' ').trim().slice(0, 1800);
+    } catch (_e) {
+        return '';
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+function extractComparisonSubjects(topic) {
+    const clean = String(topic || '').trim();
+    if (!clean) return [];
+
+    // Strip common trailing qualifiers like "for BPT", "in India", ": honest review", "? which is better"
+    const stripped = clean
+        .replace(/(?:\s*[:|\-?].*|\s+(?:for|in|review|comparison|which\s+is\s+better)\s+.*)$/i, '')
+        .trim();
+
+    if (/\b(?:vs\.?|versus|compared\s+to)\b/i.test(stripped)) {
+        const parts = stripped
+            .split(/\s+(?:vs\.?|versus|compared\s+to)\s+|,\s*/i)
+            .map(s => s.replace(/^(?:compare|between)\s+/i, '').trim())
+            .filter(s => s.length >= 2 && s.length <= 70);
+        if (parts.length >= 2) return parts.slice(0, 5);
+    }
+
+    const compareCommaMatch = clean.match(/^(?:compare|comparison\s+of|between)\s+(.+)/i);
+    if (compareCommaMatch) {
+        const parts = compareCommaMatch[1]
+            .replace(/(?:\s*[:|\-?].*|\s+(?:for|in)\s+.*)$/i, '')
+            .split(/\s*(?:,|&|\band\b|\bor\b)\s*/i)
+            .map(s => s.trim())
+            .filter(s => s.length >= 2 && s.length <= 70);
+        if (parts.length >= 2) return parts.slice(0, 5);
+    }
+
+    return [];
+}
+
+function isMultiComparisonTopic(topic, compareSubjects = []) {
+    if (Array.isArray(compareSubjects) && compareSubjects.length >= 2) return true;
+    return /\b(?:top\s*\d+|best\s+.{3,45}\s+(?:in|for)|compare|comparison|vs\.?|versus)\b/i.test(String(topic || ''));
+}
+
+function classifyResearchPlatform(url) {
+    try {
+        const host = new URL(url).hostname.replace(/^www\./i, '').toLowerCase();
+        if (host.includes('reddit.com')) return 'Reddit';
+        if (host.includes('shiksha.com')) return 'Shiksha';
+        if (host.includes('collegedunia.com')) return 'Collegedunia';
+        if (host.includes('quora.com')) return 'Quora';
+        if (host.includes('youtube.com') || host.includes('youtu.be')) return 'YouTube';
+        if (host.includes('trustpilot.com') || host.includes('g2.com') || host.includes('capterra.com')) return 'Review Site';
+        return host;
+    } catch (_e) {
+        return 'Web';
+    }
+}
+
+function escapeHtmlAttr(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function sanitizeAndEnforceVerifiedLinks(html, verifiedSources = [], verifiedImages = []) {
+    const rawHtml = String(html || '').trim();
+    if (!rawHtml) return '';
+    const allowedMap = new Map();
+    verifiedSources.forEach((src) => {
+        const u = String(src?.url || '').trim();
+        if (u) allowedMap.set(u.replace(/\/+$/, ''), u);
+    });
+    const allowedImageMap = new Map();
+    verifiedImages.forEach((imgUrl) => {
+        const u = String(imgUrl || '').trim();
+        if (u) allowedImageMap.set(u.replace(/\/+$/, ''), u);
+    });
+
+    let sanitized = rawHtml.replace(/<a\b([^>]*?)href=(["'])(https?:\/\/[^"']+)\2([^>]*)>([\s\S]*?)<\/a>/gi, (_full, _pre, _q, href, _post, innerText) => {
+        const cleanHref = String(href || '').trim().replace(/&amp;/g, '&');
+        const normalizedKey = cleanHref.replace(/\/+$/, '');
+        const matchedUrl = allowedMap.get(normalizedKey);
+        if (!matchedUrl) return innerText;
+        return `<a href="${matchedUrl}" target="_blank" rel="noopener nofollow">${innerText}</a>`;
+    });
+
+    // Enforce only verified live-research URLs inside <img> tags (drop hallucinated/broken tags cleanly)
+    sanitized = sanitized.replace(/<figure\b[^>]*>\s*<img\b([^>]*?)src=(["'])([^"']+)\2([^>]*)>(?:\s*<figcaption>([\s\S]*?)<\/figcaption>)?\s*<\/figure>|<img\b([^>]*?)src=(["'])([^"']+)\7([^>]*)>/gi, (full, pre1, _q1, src1, post1, figCap, _pre2, _q2, src2) => {
+        const rawSrc = String(src1 || src2 || '').trim().replace(/&amp;/g, '&');
+        const matchedSrc = allowedImageMap.get(rawSrc.replace(/\/+$/, ''));
+        if (!matchedSrc) return '';
+        const altMatch = (full.match(/\balt=(["'])(.*?)\1/i) || [])[2] || '';
+        const cleanAlt = escapeHtmlAttr(altMatch.trim());
+        if (src1 !== undefined) {
+            const capHtml = figCap && figCap.trim() ? `<figcaption>${figCap.trim()}</figcaption>` : '';
+            return `<figure class="blog-inline-figure"><img src="${matchedSrc}" alt="${cleanAlt}" loading="lazy" referrerpolicy="no-referrer">${capHtml}</figure>`;
+        }
+        return `<figure class="blog-inline-figure"><img src="${matchedSrc}" alt="${cleanAlt}" loading="lazy" referrerpolicy="no-referrer"></figure>`;
+    });
+
+    return sanitized;
+}
+
+function injectInlineImagesIntoBlogHtml(html, inlineImageItems = [], { maxImages = 2, topic = '' } = {}) {
+    const content = String(html || '').trim();
+    if (!content || maxImages <= 0 || !Array.isArray(inlineImageItems) || !inlineImageItems.length) {
+        return content;
+    }
+
+    const existingImgUrls = new Set(
+        [...content.matchAll(/<img\b[^>]*src=(["'])([^"']+)\1/gi)].map((m) => String(m[2] || '').replace(/\/+$/, ''))
+    );
+    let remaining = maxImages - existingImgUrls.size;
+    if (remaining <= 0) return content;
+
+    const candidatesToInsert = inlineImageItems.filter((item) => {
+        const u = String(item?.url || item || '').trim();
+        return u && !existingImgUrls.has(u.replace(/\/+$/, ''));
+    });
+    if (!candidatesToInsert.length) return content;
+
+    // Split right after section headings + their first paragraph, avoiding the final Sources section
+    const sections = content.split(/(?=<h2\b)/i);
+    if (sections.length <= 2) return content;
+
+    const candidateIndices = [];
+    for (let i = 1; i < sections.length; i++) {
+        if (/Sources\s*(?:&amp;|&)?\s*Community\s*References/i.test(sections[i])) continue;
+        candidateIndices.push(i);
+    }
+    if (!candidateIndices.length) return content;
+
+    const step = Math.max(1, Math.floor(candidateIndices.length / Math.min(remaining, candidatesToInsert.length)));
+    let imgCursor = 0;
+
+    for (let idxPos = 0; idxPos < candidateIndices.length && remaining > 0 && imgCursor < candidatesToInsert.length; idxPos += step) {
+        const secIdx = candidateIndices[idxPos];
+        const secHtml = sections[secIdx];
+        const h2TextMatch = secHtml.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i);
+        const rawHeading = h2TextMatch ? h2TextMatch[1].replace(/<[^>]+>/g, '').trim() : '';
+        const imgEntry = candidatesToInsert[imgCursor++];
+        const imgUrl = String(imgEntry?.url || imgEntry || '').trim();
+        const captionBase = String(imgEntry?.label || rawHeading || topic || '').trim().slice(0, 88);
+        const sourceHost = String(imgEntry?.sourceHost || '').trim();
+        const caption = sourceHost && !captionBase.toLowerCase().includes(sourceHost.toLowerCase())
+            ? `${captionBase} (Source: ${sourceHost})`
+            : captionBase;
+        const figureHtml = `<figure class="blog-inline-figure"><img src="${imgUrl}" alt="${escapeHtmlAttr(caption)}" loading="lazy" referrerpolicy="no-referrer">${caption ? `<figcaption>${escapeHtmlAttr(caption)}</figcaption>` : ''}</figure>`;
+
+        const firstParaEnd = secHtml.search(/<\/p>/i);
+        if (firstParaEnd !== -1) {
+            sections[secIdx] = `${secHtml.slice(0, firstParaEnd + 4)}\n${figureHtml}\n${secHtml.slice(firstParaEnd + 4)}`;
+        } else {
+            const h2End = secHtml.search(/<\/h2>/i);
+            sections[secIdx] = h2End !== -1
+                ? `${secHtml.slice(0, h2End + 5)}\n${figureHtml}\n${secHtml.slice(h2End + 5)}`
+                : `${secHtml}\n${figureHtml}`;
+        }
+        remaining--;
+    }
+
+    return sections.join('');
+}
+
+async function researchTopicLiveForBlog({ topic = '', category = 'General', nichePrompt = '', neededImages = 3 } = {}) {
+    const queryBase = String(topic || '').trim() || `${category} trends 2026 ${nichePrompt}`.slice(0, 120);
+    const compareSubjects = extractComparisonSubjects(queryBase);
+    const isComparison = isMultiComparisonTopic(queryBase, compareSubjects);
+    const cleanImgEntity = extractCleanImageEntityQuery(queryBase) || queryBase;
+    const blocks = [];
+    const providersUsed = [];
+    const imageCandidates = [];
+    const deepReadUrls = [];
+    const sourceMap = new Map();
+    const registerSource = (url, title) => {
+        const cleanUrl = String(url || '').trim();
+        if (!/^https?:\/\//i.test(cleanUrl)) return;
+        const normKey = cleanUrl.replace(/\/+$/, '');
+        if (!sourceMap.has(normKey)) {
+            sourceMap.set(normKey, {
+                url: cleanUrl,
+                title: String(title || classifyResearchPlatform(cleanUrl)).trim().slice(0, 120),
+                platform: classifyResearchPlatform(cleanUrl)
+            });
+        }
+    };
+
+    // 1. Serper.dev (Google Web + Reddit/Forums + Per-Subject Comparison + Clean Campus/Entity Images)
+    if (process.env.SERPER_API_KEY) {
+        try {
+            const communityQuery = compareSubjects.length >= 2
+                ? `${compareSubjects.join(' ')} review site:reddit.com OR site:quora.com OR site:shiksha.com OR site:collegedunia.com`
+                : `${queryBase} review pros cons site:reddit.com OR site:shiksha.com OR site:collegedunia.com OR site:quora.com`;
+
+            const subjectList = compareSubjects.slice(0, 4);
+            const cleanImgSearchQuery = subjectList.length >= 2
+                ? `${subjectList[0]} campus building official photo`
+                : `${cleanImgEntity} official photo`;
+
+            const [webRes, reviewRes, imgRes, subjectDataPairs] = await Promise.all([
+                fetchSerperSearch(queryBase, { type: 'search', num: 6 }),
+                fetchSerperSearch(communityQuery, { type: 'search', num: 6 }),
+                neededImages > 0 ? fetchSerperSearch(cleanImgSearchQuery, { type: 'images', num: 8 }) : Promise.resolve(null),
+                subjectList.length >= 2
+                    ? Promise.all(subjectList.map((subj) => Promise.all([
+                        fetchSerperSearch(`${subj} reviews fees pros cons`, { type: 'search', num: 3 }),
+                        neededImages > 1 ? fetchSerperSearch(`${subj} official campus photo`, { type: 'images', num: 4 }) : Promise.resolve(null)
+                    ])))
+                    : Promise.resolve([])
+            ]);
+
+            if (webRes) {
+                providersUsed.push('Google Search (Serper)');
+                if (webRes.answerBox?.snippet || webRes.answerBox?.answer) {
+                    blocks.push(`DIRECT GOOGLE ANSWER:\n${webRes.answerBox.answer || webRes.answerBox.snippet}`);
+                }
+                if (webRes.knowledgeGraph?.description) {
+                    blocks.push(`ENTITY INFO (${webRes.knowledgeGraph.title || queryBase}):\n${webRes.knowledgeGraph.description}`);
+                }
+                const organicLines = (webRes.organic || []).slice(0, 5).map((item, idx) => {
+                    registerSource(item.link, item.title);
+                    if (idx < 1 && item.link) deepReadUrls.push(item.link);
+                    return `- [${classifyResearchPlatform(item.link)}] ${item.title} (${item.link}): ${item.snippet || ''}`;
+                }).join('\n');
+                if (organicLines) blocks.push(`TOP WEB RESULTS:\n${organicLines}`);
+            }
+
+            if (reviewRes && Array.isArray(reviewRes.organic) && reviewRes.organic.length) {
+                providersUsed.push('Reddit & Forum Reviews');
+                const reviewLines = reviewRes.organic.slice(0, 6).map((item, idx) => {
+                    registerSource(item.link, item.title);
+                    if (idx < 2 && item.link) deepReadUrls.unshift(item.link);
+                    return `- [${classifyResearchPlatform(item.link)}] "${item.title}" (${item.link}): ${item.snippet || ''}`;
+                }).join('\n');
+                blocks.push(`COMMUNITY & USER DISCUSSIONS (Reddit / Shiksha / Collegedunia / Quora — cite contrasting viewpoints & real URLs):\n${reviewLines}`);
+            }
+
+            const pushSerperImgs = (imgs = [], defaultLabel = '') => {
+                imgs.forEach((img) => {
+                    if (img?.imageUrl) {
+                        imageCandidates.push({
+                            url: img.imageUrl,
+                            imageWidth: Number(img.imageWidth || 0),
+                            label: String(img.title || defaultLabel || '').trim()
+                        });
+                    }
+                });
+            };
+            if (imgRes && Array.isArray(imgRes.images)) pushSerperImgs(imgRes.images, cleanImgEntity);
+
+            if (Array.isArray(subjectDataPairs) && subjectDataPairs.length) {
+                const perSubjBlocks = [];
+                subjectDataPairs.forEach(([sWeb, sImg], idx) => {
+                    const subjName = subjectList[idx];
+                    if (sWeb && Array.isArray(sWeb.organic) && sWeb.organic.length) {
+                        const sLines = sWeb.organic.slice(0, 3).map((item) => {
+                            registerSource(item.link, item.title);
+                            return `  - [${classifyResearchPlatform(item.link)}] ${item.title} (${item.link}): ${item.snippet || ''}`;
+                        }).join('\n');
+                        perSubjBlocks.push(`SUBJECT "${subjName}":\n${sLines}`);
+                    }
+                    if (sImg && Array.isArray(sImg.images)) pushSerperImgs(sImg.images, subjName);
+                });
+                if (perSubjBlocks.length) {
+                    blocks.push(`MULTI-OPTION COMPARISON DATA:\n${perSubjBlocks.join('\n')}`);
+                }
+            }
+        } catch (serperErr) {
+            console.warn('⚠️ [AutoBlog Research] Serper failed:', serperErr.message);
+        }
+    }
+
+    // 2. Tavily API (AI-ready search + Reddit + comparison pros/cons)
+    if (process.env.TAVILY_API_KEY) {
+        try {
+            const tavilyQuery = compareSubjects.length >= 2
+                ? `${compareSubjects.join(' vs ')} reddit reviews comparison pros cons`
+                : `${queryBase} reddit reviews pros cons student user experience`;
+            const tavilyData = await fetchTavilySearch(tavilyQuery);
+            if (tavilyData) {
+                providersUsed.push('Tavily Web & Reddit');
+                if (tavilyData.answer) {
+                    blocks.push(`TAVILY LIVE SUMMARY:\n${tavilyData.answer}`);
+                }
+                const tavilyLines = (tavilyData.results || []).slice(0, 6).map((r) => {
+                    registerSource(r.url, r.title);
+                    return `- [${classifyResearchPlatform(r.url)}] "${r.title}" (${r.url}): ${String(r.content || '').slice(0, 480)}`;
+                }).join('\n');
+                if (tavilyLines) blocks.push(`TAVILY DETAILED SOURCES:\n${tavilyLines}`);
+                if (neededImages > 0 && Array.isArray(tavilyData.images)) {
+                    tavilyData.images.forEach((img) => {
+                        const imgUrl = typeof img === 'string' ? img : img?.url;
+                        const imgDesc = typeof img === 'object' ? (img?.description || '') : '';
+                        if (imgUrl) imageCandidates.push({ url: imgUrl, label: imgDesc || cleanImgEntity });
+                    });
+                }
+            }
+        } catch (tavilyErr) {
+            console.warn('⚠️ [AutoBlog Research] Tavily failed:', tavilyErr.message);
+        }
+    }
+
+    // 3. Always-On Zero-Key Fallbacks (Google News RSS + Wikimedia + Jina Deep Thread/Page Read)
+    const uniqueDeepUrls = [...new Set(deepReadUrls)].slice(0, 3);
+    const [newsItems, wikiImages, ...deepSnippets] = await Promise.all([
+        fetchGoogleNewsRssItems(queryBase, 4),
+        (neededImages > 0 && imageCandidates.length < 3) ? fetchWikimediaImageCandidates(cleanImgEntity) : Promise.resolve([]),
+        ...uniqueDeepUrls.map(u => fetchPageSnippetViaJina(u))
+    ]);
+
+    if (newsItems.length) {
+        providersUsed.push('Google News RSS');
+        blocks.push(`RECENT NEWS HEADLINES:\n${newsItems.map(n => `- ${n.title} (${n.pubDate})`).join('\n')}`);
+    }
+    if (deepSnippets.some(Boolean)) {
+        providersUsed.push('Jina Live Page Reader');
+        deepSnippets.forEach((txt, i) => {
+            if (!txt) return;
+            const srcUrl = uniqueDeepUrls[i] || '';
+            blocks.push(`EXCERPT FROM LIVE DISCUSSION/PAGE #${i + 1} (${classifyResearchPlatform(srcUrl)} - ${srcUrl}):\n${txt}`);
+        });
+    }
+    wikiImages.forEach(u => imageCandidates.push({ url: u, label: cleanImgEntity }));
+
+    const candidateLabelMap = new Map();
+    imageCandidates.forEach((item) => {
+        const u = String(typeof item === 'string' ? item : item?.url || '').trim();
+        if (u && typeof item === 'object' && item?.label && !candidateLabelMap.has(u)) {
+            candidateLabelMap.set(u, item.label);
+        }
+    });
+
+    const verifiedSources = Array.from(sourceMap.values()).slice(0, 14);
+    if (verifiedSources.length) {
+        blocks.push(`VERIFIED REFERENCE LINKS (ONLY cite exact URLs from this list):\n${verifiedSources.map((s, idx) => `${idx + 1}. [${s.platform}] ${s.title} => ${s.url}`).join('\n')}`);
+    }
+
+    const targetImgTotal = Math.max(0, Math.min(6, Number(neededImages || 0)));
+    const verifiedImageUrls = targetImgTotal > 0
+        ? await pickVerifiedRealImageUrls(imageCandidates, targetImgTotal, { subjectHint: cleanImgEntity, verifyVision: true })
+        : [];
+    const realImageUrl = verifiedImageUrls[0] || '';
+    const inlineImages = verifiedImageUrls.slice(1).map((u, idx) => {
+        let sourceHost = '';
+        try { sourceHost = new URL(u).hostname.replace(/^www\./i, ''); } catch (_e) { }
+        return {
+            url: u,
+            sourceHost,
+            label: candidateLabelMap.get(u) || `${cleanImgEntity} photo #${idx + 1}`
+        };
+    });
+    const researchSummary = blocks.join('\n\n').slice(0, 8200);
+
+    return {
+        researchSummary,
+        realImageUrl,
+        inlineImages,
+        verifiedImageUrls,
+        verifiedSources,
+        isComparison,
+        compareSubjects,
+        researchProvider: providersUsed.length ? [...new Set(providersUsed)].join(' + ') : 'None (Offline AI knowledge)'
+    };
+}
+
 async function generateAndVerifyBlogWithAI({
     topic = '',
     category = 'Digital Marketing',
     nichePrompt = '',
-    notes = ''
+    notes = '',
+    useLiveResearch = true,
+    includeInlineImages = true,
+    inlineImageCount = 2,
+    blogLength = 'medium',
+    customWords = 0
 } = {}) {
     const providers = getAiBlogProviderPool();
     if (!providers.length) {
@@ -10919,20 +11669,53 @@ async function generateAndVerifyBlogWithAI({
     const cleanTopic = String(topic || '').trim();
     const targetCategory = normalizeBlogCategoryChoice(category, 'Digital Marketing');
     const niche = String(nichePrompt || '').trim() || 'Digital Marketing, SEO, Social Media Growth, Web Development, and Online Business Tips';
+    const lengthSpec = resolveBlogLengthSpec(blogLength, customWords);
+    const parsedInlineCount = Number(inlineImageCount);
+    const inlineImageBudget = includeInlineImages === false
+        ? 0
+        : (Number.isFinite(parsedInlineCount) ? Math.max(0, Math.min(5, Math.round(parsedInlineCount))) : 2);
 
-    const writerPrompt = `You are a senior editorial blog writer. Write a complete, original, high-value SEO blog article.
+    const research = useLiveResearch
+        ? await researchTopicLiveForBlog({ topic: cleanTopic, category: targetCategory, nichePrompt: niche, neededImages: 1 + inlineImageBudget })
+        : { researchSummary: '', realImageUrl: '', inlineImages: [], verifiedImageUrls: [], verifiedSources: [], isComparison: false, compareSubjects: [], researchProvider: 'Disabled' };
+
+    const verifiedSourcesList = Array.isArray(research.verifiedSources) ? research.verifiedSources : [];
+    const verifiedLinksBlock = verifiedSourcesList.length
+        ? verifiedSourcesList.map((s, idx) => `${idx + 1}. [${s.platform}] ${s.title} -> ${s.url}`).join('\n')
+        : '';
+    const inlineImagesList = (inlineImageBudget > 0 && Array.isArray(research.inlineImages))
+        ? research.inlineImages.slice(0, inlineImageBudget)
+        : [];
+    const inlineImagesBlock = inlineImagesList.length
+        ? inlineImagesList.map((img, idx) => `${idx + 1}. "${img.label}"${img.sourceHost ? ` (Source: ${img.sourceHost})` : ''} -> ${img.url}`).join('\n')
+        : '';
+    const allowedMediaUrls = [research.realImageUrl, ...inlineImagesList.map(i => i.url)].filter(Boolean);
+    const comparisonSubjectsText = research.compareSubjects?.length >= 2
+        ? research.compareSubjects.map((s, i) => `Option ${i + 1}: ${s}`).join(', ')
+        : '';
+
+    if (research.researchProvider && research.researchProvider !== 'None (Offline AI knowledge)') {
+        console.log(`🌐 [AutoBlog Stage 0 - Research] Sources: ${research.researchProvider}${research.realImageUrl ? ' | Clean cover found' : ''} | ${inlineImagesList.length}/${inlineImageBudget} clean inline photos | ${verifiedSourcesList.length} ref URLs`);
+    }
+
+    const writerPrompt = `You are a senior editorial blog writer. Write a complete, original, deeply analytical SEO blog article grounded in real facts, authentic community feedback, and balanced multi-side reasoning.
 
 ${cleanTopic
     ? `Required Topic: "${cleanTopic}"`
     : `Topic Selection: Invent a fresh, practical, trending topic aligned with category "${targetCategory}" and niche "${niche}".`}
 ${notes ? `Additional Instructions / Keywords: ${notes}` : ''}
 Target Category: ${targetCategory}
+Target Length: ${lengthSpec.minWords}-${lengthSpec.maxWords} words (${lengthSpec.label}) — ${lengthSpec.structureHint}
+${research.isComparison ? `Comparison Focus: Contrast ${comparisonSubjectsText || 'all options covered by this topic'} objectively.\nMANDATORY COMPARISON TABLE & VERDICT:\n- Include a clean HTML comparison table wrapped as <div class="blog-table-wrap"><table class="blog-comparison-table"><thead><tr><th>Criteria</th>...columns for EVERY option...</tr></thead><tbody>...</tbody></table></div> near the top/middle comparing ALL items across 5-7 key criteria (Strengths, Weaknesses/Complaints on Reddit & Forums, Affordability/Fees if verified, Practical/Hands-on Value, Best Suited For).\n- If an exact fee or metric is not verified in the research, write "Check official site" or "Not specified in public reviews" instead of guessing.\n- Follow the table with a concise "Quick Verdict: Who Should Pick Which?" section.` : ''}
 ${existingTitlesList ? `Avoid duplicating these recent titles:\n- ${existingTitlesList}` : ''}
 
+${research.researchSummary ? `=== LIVE INTERNET, COMMUNITY DISCUSSIONS & NEWS RESEARCH ===\n${research.researchSummary}\n=== END LIVE RESEARCH ===\nCRITICAL WRITING & CITATION RULES FOR REAL REVIEWS / "VS" COMPARISONS:\n- Ground claims in concrete details and real sentiment from the live research above instead of generic fluff.\n- Explicitly attribute contrasting real-user perspectives naturally with inline reference links, e.g.: "In a <a href="EXACT_URL_FROM_VERIFIED_LIST" target="_blank" rel="noopener nofollow">Reddit discussion</a>, one user noted ..., whereas another commenter pointed out ... — taking both views into account, we can conclude that..." or "Student reviews on Shiksha/Collegedunia highlight ..., while another group warns about ...".\n- Use <blockquote> for 1-2 standout takeaways summarizing real community consensus or contrasting viewpoints.\n- ${verifiedLinksBlock ? 'Add a concise <h3>Sources &amp; Community References</h3><ul><li>...</li></ul> section at the end linking 3-5 exact URLs from VERIFIED REFERENCE LINKS above.' : ''}` : ''}
+${inlineImagesBlock ? `\nVERIFIED INLINE IMAGES (UP TO ${inlineImageBudget} CLEAN PHOTOS — ONLY USE THESE EXACT URLS):\n${inlineImagesBlock}\nPlace up to ${inlineImagesList.length} relevant <figure class="blog-inline-figure"><img src="EXACT_IMAGE_URL" alt="descriptive alt text" loading="lazy" referrerpolicy="no-referrer"><figcaption>Concise caption with source domain</figcaption></figure> inside matching <h2> sections. NEVER invent image URLs.` : '\nDO NOT insert <img> or <figure> tags inside the article body.'}
+
 Requirements:
-1. Write 650-1000 words of clear, actionable, human-sounding content.
-2. Format "content" as clean semantic HTML using ONLY <h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>, <em>, <blockquote>. Do NOT include <h1>, <html>, <body>, <script>, or markdown asterisks (**).
-3. Do NOT invent fake statistics, fake phone numbers, or personal names.
+1. Write ${lengthSpec.minWords}-${lengthSpec.maxWords} words of clear, actionable, human-sounding content matching the requested length (${lengthSpec.label}).
+2. Format "content" as clean semantic HTML using ONLY <h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>, <em>, <blockquote>, <a>, <div class="blog-table-wrap">, <table>, <thead>, <tbody>, <tr>, <th>, <td>, <figure>, <figcaption>, <img>. Do NOT include <h1>, <html>, <body>, <script>, or markdown asterisks (**).
+3. STRICT ANTI-HALLUCINATION: Do NOT invent fake Reddit usernames (never fabricate u/handles not explicitly shown in research), fake quotes, fake fees, or fake URLs. Only cite exact https:// URLs that appear verbatim in VERIFIED REFERENCE LINKS above.
 4. Keep "metaTitle" <= 60 characters and "metaDesc" <= 155 characters.
 5. "category" must be one of: Digital Marketing, Web Development, Instagram Growth, Business Tips, Tech News, General.
 
@@ -10952,8 +11735,8 @@ Return ONLY valid JSON (no extra commentary) in this exact shape:
 
     for (const provider of providers) {
         try {
-            console.log(`✍️ [AutoBlog Stage 1 - Writer] Trying ${provider.name}...`);
-            const raw = await callSingleBlogAiProvider(provider, writerPrompt, { temperature: 0.75, maxTokens: 3200 });
+            console.log(`✍️ [AutoBlog Stage 1 - Writer] Trying ${provider.name} (${lengthSpec.label})...`);
+            const raw = await callSingleBlogAiProvider(provider, writerPrompt, { temperature: 0.75, maxTokens: lengthSpec.maxTokens, timeoutMs: lengthSpec.timeoutMs });
             const parsed = parseBlogAiJson(raw);
             if (parsed && String(parsed.title || '').trim() && String(parsed.content || '').trim().length >= 100) {
                 writerDraft = parsed;
@@ -10972,7 +11755,6 @@ Return ONLY valid JSON (no extra commentary) in this exact shape:
         throw new Error(`All Writer AI providers failed (${lastWriterError})`);
     }
 
-    // Stage 2: Cross-AI Verification & Polishing (prefer a DIFFERENT AI family)
     const verifierCandidates = [
         ...providers.filter(p => p.family !== writerProvider.family),
         ...providers.filter(p => p.model !== writerProvider.model && p.family === writerProvider.family)
@@ -10980,11 +11762,15 @@ Return ONLY valid JSON (no extra commentary) in this exact shape:
 
     const verifierPrompt = `You are a strict Chief Editor & Fact-Checker AI reviewing a blog draft written by another AI.
 Your job:
-1. Verify accuracy, remove any vague filler, robotic phrasing, or unsupported/exaggerated claims.
-2. Fix any leftover markdown (**bold**, ## headings) into proper HTML (<strong>, <h2>, <h3>, <p>, <ul>, <li>).
-3. Ensure clean structure, strong readability, and valid SEO lengths (metaTitle <= 60 chars, metaDesc <= 155 chars).
-4. Keep the article faithful to the topic "${cleanTopic || writerDraft.title}".
+1. Verify accuracy against the live research below (if provided), remove vague filler, robotic phrasing, or unsupported/fabricated claims (including any invented Reddit usernames or made-up quotes).
+2. Fix any leftover markdown (**bold**, ## headings, markdown | tables) into proper semantic HTML (<strong>, <h2>, <h3>, <p>, <ul>, <li>, <blockquote>, <a>, <div class="blog-table-wrap"><table><thead><tbody><tr><th><td>, <figure>, <figcaption>, <img>).
+3. For reviews or comparisons (2+ items): ensure there is a clean, factual <div class="blog-table-wrap"><table class="blog-comparison-table">...</table></div> comparing every option accurately, strengthen balanced multi-side Reddit/forum perspectives, and strip any unverified URLs from <a> or <img> tags.
+4. Keep the article faithful to the topic "${cleanTopic || writerDraft.title}" and preserve the requested target length of ${lengthSpec.minWords}-${lengthSpec.maxWords} words (${lengthSpec.label}) without compressing detailed sections short.
+5. Ensure valid SEO lengths (metaTitle <= 60 chars, metaDesc <= 155 chars).
 
+${research.researchSummary ? `LIVE RESEARCH REFERENCE:\n${research.researchSummary.slice(0, 3500)}\n` : ''}
+${verifiedLinksBlock ? `VERIFIED REFERENCE LINKS (ONLY URLS ALLOWED IN <a> TAGS):\n${verifiedLinksBlock}\n` : ''}
+${inlineImagesBlock ? `VERIFIED INLINE IMAGES (ONLY URLS ALLOWED IN <img> TAGS):\n${inlineImagesBlock}\n` : ''}
 Draft JSON to verify & polish:
 ${JSON.stringify({
     title: writerDraft.title,
@@ -11020,7 +11806,7 @@ Return ONLY valid JSON in this exact shape:
     for (const vProvider of verifierCandidates) {
         try {
             console.log(`🔍 [AutoBlog Stage 2 - Verifier] Reviewing via ${vProvider.name}...`);
-            const raw = await callSingleBlogAiProvider(vProvider, verifierPrompt, { temperature: 0.4, maxTokens: 3400 });
+            const raw = await callSingleBlogAiProvider(vProvider, verifierPrompt, { temperature: 0.4, maxTokens: Math.min(8192, lengthSpec.maxTokens + 400), timeoutMs: lengthSpec.timeoutMs });
             const verified = parseBlogAiJson(raw);
             if (verified && String(verified.title || '').trim() && String(verified.content || '').trim().length >= 100) {
                 finalArticle = {
@@ -11041,13 +11827,29 @@ Return ONLY valid JSON in this exact shape:
         }
     }
 
+    finalArticle.content = sanitizeAndEnforceVerifiedLinks(finalArticle.content, verifiedSourcesList, allowedMediaUrls);
+    if (inlineImageBudget > 0 && inlineImagesList.length) {
+        finalArticle.content = injectInlineImagesIntoBlogHtml(finalArticle.content, inlineImagesList, {
+            maxImages: inlineImageBudget,
+            topic: cleanTopic || finalArticle.title
+        });
+    }
+    const inlineImageCountFound = (finalArticle.content.match(/<img\b/gi) || []).length;
+    const wordCount = countHtmlWords(finalArticle.content);
     return {
         article: finalArticle,
+        realImageUrl: research.realImageUrl || '',
         aiMeta: {
             topic: cleanTopic || finalArticle.title,
             writerModel: writerProvider.name,
             verifierModel: verifierName,
-            verificationNotes
+            verificationNotes,
+            researchProvider: research.researchProvider || 'None',
+            lengthLabel: lengthSpec.label,
+            wordCount,
+            referenceCount: verifiedSourcesList.length,
+            inlineImageCount: inlineImageCountFound,
+            isComparison: Boolean(research.isComparison)
         }
     };
 }
@@ -11060,13 +11862,18 @@ async function createBlogFromAiPipeline({
     nichePrompt = '',
     notes = '',
     source = 'manual',
-    autoPublish = true
+    autoPublish = true,
+    useLiveResearch = true,
+    includeInlineImages = true,
+    inlineImageCount = 2,
+    blogLength = 'medium',
+    customWords = 0
 } = {}) {
-    const { article, aiMeta } = await generateAndVerifyBlogWithAI({ topic, category, nichePrompt, notes });
+    const { article, realImageUrl, aiMeta } = await generateAndVerifyBlogWithAI({ topic, category, nichePrompt, notes, useLiveResearch, includeInlineImages, inlineImageCount, blogLength, customWords });
     const slug = await resolveUniqueBlogSlug('', article.title);
     const resolvedImage = String(image || '').trim()
         ? await resolveBlogImageUrl(image)
-        : (AUTO_BLOG_CATEGORY_COVERS[article.category] || AUTO_BLOG_CATEGORY_COVERS.General);
+        : (realImageUrl || AUTO_BLOG_CATEGORY_COVERS[article.category] || AUTO_BLOG_CATEGORY_COVERS.General);
 
     const cleanStatus = status === 'Draft' ? 'Draft' : 'Published';
 
@@ -11111,6 +11918,9 @@ async function createBlogFromAiPipeline({
                         writerModel: aiMeta.writerModel,
                         verifierModel: aiMeta.verifierModel,
                         verificationNotes: aiMeta.verificationNotes,
+                        researchProvider: aiMeta.researchProvider,
+                        lengthLabel: aiMeta.lengthLabel,
+                        wordCount: aiMeta.wordCount,
                         createdAt: new Date()
                     }],
                     $position: 0,
@@ -11128,7 +11938,16 @@ async function createBlogFromAiPipeline({
 app.get('/api/admin/blogs/auto-config', async (_req, res) => {
     try {
         const config = await getOrCreateAutoBlogConfig();
-        res.json({ success: true, config, serverTime: new Date().toISOString() });
+        res.json({
+            success: true,
+            config,
+            capabilities: {
+                serper: Boolean(process.env.SERPER_API_KEY),
+                tavily: Boolean(process.env.TAVILY_API_KEY),
+                googleNewsAndJina: true
+            },
+            serverTime: new Date().toISOString()
+        });
     } catch (error) {
         res.status(500).json({ success: false, error: error.message || 'Failed to load auto-blog config' });
     }
@@ -11147,6 +11966,20 @@ app.put('/api/admin/blogs/auto-config', async (req, res) => {
 
         const defaultCategory = normalizeBlogCategoryChoice(body.defaultCategory ?? current.defaultCategory, 'Digital Marketing');
         const defaultStatus = (body.defaultStatus ?? current.defaultStatus) === 'Draft' ? 'Draft' : 'Published';
+        let defaultInlineImageCount = body.defaultInlineImageCount !== undefined
+            ? Number(body.defaultInlineImageCount)
+            : Number(current.defaultInlineImageCount !== undefined ? current.defaultInlineImageCount : (current.defaultInlineImages === false ? 0 : 2));
+        if (!Number.isFinite(defaultInlineImageCount) || defaultInlineImageCount < 0) defaultInlineImageCount = 0;
+        if (defaultInlineImageCount > 5) defaultInlineImageCount = 5;
+        defaultInlineImageCount = Math.round(defaultInlineImageCount);
+        const defaultInlineImages = defaultInlineImageCount > 0;
+        const allowedLengths = ['short', 'medium', 'long', 'comprehensive', 'custom'];
+        const rawLength = String(body.defaultLength ?? current.defaultLength ?? 'medium').trim().toLowerCase();
+        const defaultLength = allowedLengths.includes(rawLength) ? rawLength : 'medium';
+        let defaultCustomWords = body.defaultCustomWords !== undefined ? Number(body.defaultCustomWords) : Number(current.defaultCustomWords || 1000);
+        if (!Number.isFinite(defaultCustomWords) || defaultCustomWords < 250) defaultCustomWords = 1000;
+        if (defaultCustomWords > 4000) defaultCustomWords = 4000;
+        defaultCustomWords = Math.round(defaultCustomWords);
         const nichePrompt = String(body.nichePrompt !== undefined ? body.nichePrompt : current.nichePrompt).trim()
             || 'Digital Marketing, SEO, Social Media Growth, Web Development, and Online Business Tips';
 
@@ -11172,6 +12005,10 @@ app.put('/api/admin/blogs/auto-config', async (req, res) => {
                     intervalMinutes,
                     defaultCategory,
                     defaultStatus,
+                    defaultLength,
+                    defaultCustomWords,
+                    defaultInlineImages,
+                    defaultInlineImageCount,
                     nichePrompt,
                     topicQueue,
                     nextRunAt
@@ -11189,7 +12026,7 @@ app.put('/api/admin/blogs/auto-config', async (req, res) => {
 // 0e. Trigger Instant AI Blog Generation (Write -> Cross-AI Verify -> Auto-Post or Draft)
 app.post('/api/admin/blogs/auto-generate', async (req, res) => {
     try {
-        const { topic, category, status, image, notes, autoPublish = true } = req.body || {};
+        const { topic, category, status, image, notes, autoPublish = true, useLiveResearch = true, includeInlineImages = true, inlineImageCount = 2, blogLength = 'medium', customWords = 0 } = req.body || {};
         const result = await createBlogFromAiPipeline({
             topic,
             category,
@@ -11197,7 +12034,12 @@ app.post('/api/admin/blogs/auto-generate', async (req, res) => {
             image,
             notes,
             source: 'manual',
-            autoPublish: autoPublish !== false
+            autoPublish: autoPublish !== false,
+            useLiveResearch: useLiveResearch !== false,
+            includeInlineImages: includeInlineImages !== false && Number(inlineImageCount) !== 0,
+            inlineImageCount,
+            blogLength,
+            customWords
         });
         res.json({ success: true, ...result });
     } catch (error) {
@@ -11230,11 +12072,16 @@ function startAutoBlogWorker() {
             );
 
             console.log(`🤖 [AutoBlog Scheduler] Running scheduled generation${nextTopic ? ` for topic "${nextTopic}"` : ''}...`);
+            const schedImgCount = Number(config.defaultInlineImageCount !== undefined ? config.defaultInlineImageCount : (config.defaultInlineImages === false ? 0 : 2));
             await createBlogFromAiPipeline({
                 topic: nextTopic,
                 category: config.defaultCategory || 'Digital Marketing',
                 status: config.defaultStatus || 'Published',
                 nichePrompt: config.nichePrompt,
+                blogLength: config.defaultLength || 'medium',
+                customWords: config.defaultCustomWords || 1000,
+                includeInlineImages: schedImgCount > 0,
+                inlineImageCount: schedImgCount,
                 source: 'scheduled',
                 autoPublish: true
             });
@@ -11380,7 +12227,7 @@ function splitHtmlIntoTranslatableChunks(html, maxLen = 2200) {
     if (!raw) return [];
     if (raw.length <= maxLen) return [raw];
 
-    const tokens = raw.split(/(<\/(?:p|h[1-6]|ul|ol|li|blockquote|div|table|section)>|<br\s*\/?>|<hr\s*\/?>)/gi);
+    const tokens = raw.split(/(<\/(?:figure|p|h[1-6]|ul|ol|li|blockquote|div|table|section)>|<br\s*\/?>|<hr\s*\/?>)/gi);
     const chunks = [];
     let current = '';
 
@@ -11461,8 +12308,17 @@ async function translatePlainTextViaMyMemory(text, targetLang) {
 }
 
 async function translateTextOrHtmlFree(input, targetLang, { isHtml = false } = {}) {
-    const raw = String(input || '').trim();
+    let raw = String(input || '').trim();
     if (!raw) return '';
+
+    const preservedImgTags = [];
+    if (isHtml) {
+        raw = raw.replace(/<img\b[^>]*>/gi, (tag) => {
+            const idx = preservedImgTags.length;
+            preservedImgTags.push(tag);
+            return `[[VIMG_${idx}]]`;
+        });
+    }
 
     const chunks = isHtml ? splitHtmlIntoTranslatableChunks(raw, 2200) : [raw.slice(0, 4000)];
     const translatedChunks = [];
@@ -11483,7 +12339,11 @@ async function translateTextOrHtmlFree(input, targetLang, { isHtml = false } = {
         }
     }
 
-    return translatedChunks.join(isHtml ? '\n' : ' ');
+    let joined = translatedChunks.join(isHtml ? '\n' : ' ');
+    if (isHtml && preservedImgTags.length) {
+        joined = joined.replace(/\[\[\s*VIMG[_\s-]*(\d+)\s*\]\]/gi, (_m, idx) => preservedImgTags[Number(idx)] || '');
+    }
+    return joined;
 }
 
 function shouldSkipBlogTranslation(blog, targetLang) {
@@ -11628,6 +12488,27 @@ app.get('/api/blogs', async (req, res) => {
     }
 });
 
+
+async function getRelatedPublishedBlogs(currentBlog, limit = 3) {
+    if (!currentBlog || !currentBlog.slug) return [];
+    const sameCat = currentBlog.category
+        ? await Blog.find({ slug: { $ne: currentBlog.slug }, status: 'Published', category: currentBlog.category })
+            .sort({ date: -1 })
+            .limit(limit)
+            .select('title slug image category date')
+            .lean()
+        : [];
+    if (sameCat.length >= limit) return sameCat;
+
+    const excludeSlugs = [currentBlog.slug, ...sameCat.map(b => b.slug)];
+    const fallback = await Blog.find({ slug: { $nin: excludeSlugs }, status: 'Published' })
+        .sort({ date: -1 })
+        .limit(limit - sameCat.length)
+        .select('title slug image category date')
+        .lean();
+    return [...sameCat, ...fallback];
+}
+
 // 5. Get Single Blog (Public 🌍 - For Reading, with optional ?lang=xx)
 app.get('/api/blog/:slug', async (req, res) => {
     try {
@@ -11635,11 +12516,18 @@ app.get('/api/blog/:slug', async (req, res) => {
         const rawBlog = await Blog.findOne({ slug: req.params.slug }).lean();
         if (rawBlog) {
             const requestedLang = req.query.lang ? normalizeBlogLangCode(req.query.lang) : 'en';
-            const blog = req.query.lang
-                ? await getLocalizedBlogObject(rawBlog, requestedLang, { fullContent: true })
-                : rawBlog;
+            const [blog, rawRelated, settings] = await Promise.all([
+                req.query.lang
+                    ? getLocalizedBlogObject(rawBlog, requestedLang, { fullContent: true })
+                    : Promise.resolve(rawBlog),
+                getRelatedPublishedBlogs(rawBlog, 3),
+                getOrCreateSiteSettings().catch(() => null)
+            ]);
 
-            const settings = await getOrCreateSiteSettings().catch(() => null);
+            const relatedBlogs = (requestedLang !== 'en' && rawRelated.length)
+                ? await Promise.all(rawRelated.map(rb => getLocalizedBlogObject(rb, requestedLang, { fullContent: false })))
+                : rawRelated;
+
             if (settings?.hideOwnerName) {
                 return res.json({
                     ...blog,
@@ -11647,10 +12535,11 @@ app.get('/api/blog/:slug', async (req, res) => {
                     content: maskOwnerNameText(blog.content),
                     metaTitle: maskOwnerNameText(blog.metaTitle),
                     metaDesc: maskOwnerNameText(blog.metaDesc),
-                    tags: maskOwnerNameText(blog.tags)
+                    tags: maskOwnerNameText(blog.tags),
+                    relatedBlogs: relatedBlogs.map(rb => ({ ...rb, title: maskOwnerNameText(rb.title) }))
                 });
             }
-            res.json(blog);
+            res.json({ ...blog, relatedBlogs });
         } else {
             res.status(404).json({ error: "Blog not found" });
         }
@@ -11659,10 +12548,131 @@ app.get('/api/blog/:slug', async (req, res) => {
     }
 });
 
-// 6. Serve Single Blog Page (Frontend Route)
-app.get('/blog/:slug', (req, res) => {
-    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
-    res.sendFile(path.join(__dirname, 'public', 'read-blog.html'));
+function renderSsrSingleBlogHtml(req, templateHtml, blog, relatedBlogs = [], settings = null, activeLang = 'en') {
+    const origin = resolvePublicSiteOrigin(req);
+    const hideOwner = Boolean(settings?.hideOwnerName);
+    const maskText = (val) => hideOwner ? maskOwnerNameText(String(val || '')) : String(val || '');
+
+    const rawTitle = maskText(blog.title || blog.titleHinglish || blog.titleHindi || 'Untitled Post');
+    const rawContent = maskText(blog.content || blog.contentHinglish || blog.contentHindi || '');
+    const plainDesc = String(maskText(blog.metaDesc) || rawContent.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim().slice(0, 155));
+    const seoTitle = String(maskText(blog.metaTitle) || rawTitle).trim();
+    const keywords = String(maskText(blog.tags) || `${blog.category || 'Blog'}, Guide`).trim();
+
+    const useCustomBrand = Boolean(settings?.blogBrandingEnabled);
+    const brandName = useCustomBrand ? (String(settings.blogBrandName || 'stublogs').trim() || 'stublogs') : 'VibeSphere Media';
+    const authorName = useCustomBrand ? (String(settings.blogAuthorName || 'StuBlogs Team').trim() || 'StuBlogs Team') : 'VibeSphere Team';
+    const avatarLetter = authorName.charAt(0).toUpperCase() || 'S';
+
+    const canonicalUrl = `${origin}/blog/${encodeURIComponent(blog.slug)}`;
+    const ogImageUrl = blog.image && /^https?:\/\//i.test(blog.image) ? blog.image : `${origin}/logo.webp`;
+    const dateIso = (() => {
+        try { return new Date(blog.date || Date.now()).toISOString(); } catch (_e) { return new Date().toISOString(); }
+    })();
+    const dateHuman = (() => {
+        try { return new Date(blog.date || Date.now()).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (_e) { return 'Recent'; }
+    })();
+
+    const jsonLdObj = {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        headline: rawTitle,
+        description: plainDesc,
+        image: ogImageUrl,
+        datePublished: dateIso,
+        dateModified: (() => { try { return new Date(blog.updatedAt || blog.date || Date.now()).toISOString(); } catch (_e) { return dateIso; } })(),
+        author: { '@type': 'Organization', name: authorName, url: origin },
+        publisher: {
+            '@type': 'Organization',
+            name: brandName,
+            logo: { '@type': 'ImageObject', url: `${origin}/logo.webp` }
+        },
+        mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl }
+    };
+    const jsonLdStr = JSON.stringify(jsonLdObj, null, 2).replace(/<\/script>/gi, '<\\/script>');
+
+    const relatedHtml = Array.isArray(relatedBlogs) && relatedBlogs.length
+        ? `<h3 class="related-blogs-heading">${activeLang === 'hi' ? 'संबंधित ब्लॉग (और पढ़ें)' : 'Related Articles'}</h3><div class="related-blogs-grid">${relatedBlogs.map((item) => {
+            const rTitle = maskText(item.title);
+            const rSuffix = activeLang && activeLang !== 'en' ? `?lang=${encodeURIComponent(activeLang)}` : '';
+            return `<a class="related-blog-card" href="/blog/${encodeURIComponent(item.slug)}${rSuffix}">${item.image ? `<img class="related-blog-thumb" src="${escapeHtmlAttr(item.image)}" alt="${escapeHtmlAttr(rTitle)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">` : ''}<div class="related-blog-body"><span class="related-blog-cat">${escapeHtmlAttr(item.category || 'Article')}</span><div class="related-blog-title">${escapeHtmlAttr(rTitle)}</div></div></a>`;
+        }).join('')}</div>`
+        : '';
+
+    let html = String(templateHtml || '');
+    html = html
+        .replace(/<html lang="en">/, `<html lang="${escapeHtmlAttr(activeLang || 'en')}">`)
+        .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(seoTitle)} | ${escapeHtmlAttr(brandName)}</title>`)
+        .replace(/<meta name="description" id="meta-desc"[\s\S]*?content="[^"]*">/i, `<meta name="description" id="meta-desc" content="${escapeHtmlAttr(plainDesc)}">`)
+        .replace(/<meta name="keywords"[\s\S]*?content="[^"]*">/i, `<meta name="keywords" content="${escapeHtmlAttr(keywords)}">`)
+        .replace(/<meta name="author" id="meta-author" content="[^"]*">/i, `<meta name="author" id="meta-author" content="${escapeHtmlAttr(authorName)}">`)
+        .replace(/<link rel="canonical" id="canonicalLink" href="[^"]*">/i, `<link rel="canonical" id="canonicalLink" href="${escapeHtmlAttr(canonicalUrl)}">`)
+        .replace(/<meta property="og:title" id="og-title" content="[^"]*">/i, `<meta property="og:title" id="og-title" content="${escapeHtmlAttr(seoTitle)}">`)
+        .replace(/<meta property="og:description" id="og-desc"[\s\S]*?content="[^"]*">/i, `<meta property="og:description" id="og-desc" content="${escapeHtmlAttr(plainDesc)}">`)
+        .replace(/<meta property="og:url" id="og-url" content="[^"]*">/i, `<meta property="og:url" id="og-url" content="${escapeHtmlAttr(canonicalUrl)}">`)
+        .replace(/<meta property="og:image" id="og-image" content="[^"]*">/i, `<meta property="og:image" id="og-image" content="${escapeHtmlAttr(ogImageUrl)}">`)
+        .replace(/<meta property="og:site_name" id="og-site-name" content="[^"]*">/i, `<meta property="og:site_name" id="og-site-name" content="${escapeHtmlAttr(brandName)}">`)
+        .replace(/<meta name="twitter:title" id="tw-title" content="[^"]*">/i, `<meta name="twitter:title" id="tw-title" content="${escapeHtmlAttr(seoTitle)}">`)
+        .replace(/<meta name="twitter:description" id="tw-desc" content="[^"]*">/i, `<meta name="twitter:description" id="tw-desc" content="${escapeHtmlAttr(plainDesc)}">`)
+        .replace(/<meta name="twitter:image" id="tw-image" content="[^"]*">/i, `<meta name="twitter:image" id="tw-image" content="${escapeHtmlAttr(ogImageUrl)}">`)
+        .replace(/<script id="blogJsonLd" type="application\/ld\+json">[\s\S]*?<\/script>/i, `<script id="blogJsonLd" type="application/ld+json">\n${jsonLdStr}\n</script>`)
+        .replace(/<body>/i, `<body data-ssr-slug="${escapeHtmlAttr(blog.slug)}" data-ssr-lang="${escapeHtmlAttr(activeLang)}">`)
+        .replace(/<div id="loading" class="loader" style="padding: 10px 0;"><\/div>/i, `<div id="loading" class="loader" style="display: none; padding: 10px 0;"></div>`)
+        .replace(/<div id="blogContent" style="display: none;">/i, `<div id="blogContent" style="display: block;">`)
+        .replace(/<span id="blogTopBrand"([^>]*)>[\s\S]*?<\/span>/i, `<span id="blogTopBrand"$1>${escapeHtmlAttr(brandName)}</span>`)
+        .replace(/<img id="bImg" class="featured-img" src="" referrerpolicy="no-referrer" alt="Blog Cover"/i,
+            blog.image
+                ? `<img id="bImg" class="featured-img" src="${escapeHtmlAttr(blog.image)}" referrerpolicy="no-referrer" alt="${escapeHtmlAttr(rawTitle)}"`
+                : `<img id="bImg" class="featured-img" src="" referrerpolicy="no-referrer" alt="Blog Cover" style="display:none;"`)
+        .replace(/<h1 id="bTitle">Loading Title\.\.\.<\/h1>/i, `<h1 id="bTitle">${escapeHtmlAttr(rawTitle)}</h1>`)
+        .replace(/<div class="author-avatar" id="blogAuthorAvatar">V<\/div>/i, `<div class="author-avatar" id="blogAuthorAvatar">${escapeHtmlAttr(avatarLetter)}</div>`)
+        .replace(/<p id="blogAuthorName">VibeSphere Team<\/p>/i, `<p id="blogAuthorName">${escapeHtmlAttr(authorName)}</p>`)
+        .replace(/<span id="bDate">Loading Date\.\.\.<\/span>/i, `<span id="bDate">Published on ${escapeHtmlAttr(dateHuman)}</span>`)
+        .replace(/<div id="bContent" class="content-body"><\/div>/i, `<div id="bContent" class="content-body">${rawContent}</div>`)
+        .replace(/<section id="relatedBlogsSection" class="related-blogs-section" style="display: none;"><\/section>/i,
+            relatedHtml
+                ? `<section id="relatedBlogsSection" class="related-blogs-section" style="display: block;">${relatedHtml}</section>`
+                : `<section id="relatedBlogsSection" class="related-blogs-section" style="display: none;"></section>`)
+        .replace(/<h2 id="blogFooterBrand"([^>]*)>[\s\S]*?<\/h2>/i, `<h2 id="blogFooterBrand"$1>${escapeHtmlAttr(brandName)}</h2>`)
+        .replace(/<p id="blogFooterCopy"([^>]*)>[\s\S]*?<\/p>/i, `<p id="blogFooterCopy"$1>&copy; 2026 ${escapeHtmlAttr(brandName)}. All rights reserved.</p>`);
+
+    return html;
+}
+
+// 6. Serve Single Blog Page (Server-Side Rendered SEO + Schema + Related Internal Links)
+app.get('/blog/:slug', async (req, res) => {
+    try {
+        res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+        const templatePath = path.join(__dirname, 'public', 'read-blog.html');
+        let templateHtml = fs.readFileSync(templatePath, 'utf8');
+
+        const rawBlog = await Blog.findOne({ slug: req.params.slug }).lean();
+        if (!rawBlog) {
+            templateHtml = templateHtml
+                .replace(/<title>[\s\S]*?<\/title>/i, '<title>Blog Not Found</title>')
+                .replace(/<meta name="robots" id="meta-robots" content="[^"]*">/i, '<meta name="robots" id="meta-robots" content="noindex, nofollow">');
+            return res.status(404).type('html').send(templateHtml);
+        }
+
+        const requestedLang = req.query.lang ? normalizeBlogLangCode(req.query.lang) : 'en';
+        const [blog, rawRelated, settings] = await Promise.all([
+            requestedLang !== 'en'
+                ? getLocalizedBlogObject(rawBlog, requestedLang, { fullContent: true })
+                : Promise.resolve(rawBlog),
+            getRelatedPublishedBlogs(rawBlog, 3),
+            getOrCreateSiteSettings().catch(() => null)
+        ]);
+
+        const relatedBlogs = (requestedLang !== 'en' && rawRelated.length)
+            ? await Promise.all(rawRelated.map(rb => getLocalizedBlogObject(rb, requestedLang, { fullContent: false })))
+            : rawRelated;
+
+        const ssrHtml = renderSsrSingleBlogHtml(req, templateHtml, blog, relatedBlogs, settings, requestedLang);
+        res.type('html').send(ssrHtml);
+    } catch (err) {
+        console.error('SSR single blog error:', err.message);
+        res.sendFile(path.join(__dirname, 'public', 'read-blog.html'));
+    }
 });
 
 // ==========================================

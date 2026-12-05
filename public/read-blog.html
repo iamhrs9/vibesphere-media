@@ -11,26 +11,27 @@
         content="Read expert Digital Marketing, Instagram Growth, and Web Development articles on the VibeSphere Blog. Actionable strategies for entrepreneurs and businesses.">
     <meta name="keywords"
         content="VibeSphere Blog Article, Digital Marketing Tips, Instagram Growth Guide, Social Media Strategy, Web Development Tutorial">
-    <meta name="author" content="VibeSphere Media">
-    <meta name="robots" content="index, follow">
+    <meta name="author" id="meta-author" content="VibeSphere Media">
+    <meta name="robots" id="meta-robots" content="index, follow">
+    <link rel="canonical" id="canonicalLink" href="https://vibespheremedia.in/blog">
 
-    <!-- Open Graph (will be updated by JS) -->
+    <!-- Open Graph -->
     <meta property="og:type" content="article">
     <meta property="og:title" id="og-title" content="Blog | VibeSphere Media">
     <meta property="og:description" id="og-desc"
         content="Expert tips and strategies from VibeSphere Media's growth blog.">
-    <meta property="og:url" content="https://vibespheremedia.in/blog">
-    <meta property="og:image" content="https://vibespheremedia.in/logo.webp">
-    <meta property="og:site_name" content="VibeSphere Media">
+    <meta property="og:url" id="og-url" content="https://vibespheremedia.in/blog">
+    <meta property="og:image" id="og-image" content="https://vibespheremedia.in/logo.webp">
+    <meta property="og:site_name" id="og-site-name" content="VibeSphere Media">
 
     <!-- Twitter Cards -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="VibeSphere Blog">
-    <meta name="twitter:description" content="Growth strategies and digital marketing insights.">
-    <meta name="twitter:image" content="https://vibespheremedia.in/logo.webp">
+    <meta name="twitter:title" id="tw-title" content="VibeSphere Blog">
+    <meta name="twitter:description" id="tw-desc" content="Growth strategies and digital marketing insights.">
+    <meta name="twitter:image" id="tw-image" content="https://vibespheremedia.in/logo.webp">
 
-    <!-- JSON-LD: BlogPosting schema (base; JS updates the real article name) -->
-    <script type="application/ld+json">
+    <!-- JSON-LD: BlogPosting schema -->
+    <script id="blogJsonLd" type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "BlogPosting",
@@ -287,12 +288,49 @@
             margin-bottom: 1.5em;
         }
 
+        .content-body a {
+            color: #4f46e5;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            font-weight: 500;
+            word-break: break-word;
+        }
+
+        .content-body a:hover {
+            color: #3730a3;
+        }
+
         /* Make sure images inside content fit the screen */
         .content-body img {
             max-width: 100%;
             height: auto;
-            border-radius: 10px;
+            border-radius: 12px;
             margin: 20px 0;
+            display: block;
+        }
+
+        .content-body figure,
+        .content-body figure.blog-inline-figure {
+            margin: 28px 0;
+            padding: 0;
+        }
+
+        .content-body figure img {
+            margin: 0 auto;
+            width: 100%;
+            max-height: 460px;
+            object-fit: cover;
+            border-radius: 14px;
+            box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.18);
+        }
+
+        .content-body figcaption {
+            margin-top: 8px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #64748b;
+            font-family: 'Outfit', sans-serif;
+            line-height: 1.45;
         }
 
         /* Blockquotes styling - Claude Style */
@@ -315,6 +353,61 @@
         .content-body li {
             margin-bottom: 10px;
             padding-left: 5px;
+        }
+
+        /* Responsive Multi-Item Comparison Tables */
+        .content-body .blog-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 26px 0;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 10px 25px -12px rgba(15, 23, 42, 0.12);
+            background: #ffffff;
+        }
+
+        .content-body table {
+            width: 100%;
+            min-width: 540px;
+            border-collapse: collapse;
+            font-family: 'Outfit', 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', sans-serif;
+            font-size: 0.94rem;
+            line-height: 1.5;
+            text-align: left;
+            color: #1e293b;
+        }
+
+        .content-body thead tr {
+            background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%);
+            border-bottom: 2px solid #cbd5e1;
+        }
+
+        .content-body th {
+            padding: 13px 16px;
+            font-weight: 700;
+            color: #1e1b4b;
+            white-space: nowrap;
+        }
+
+        .content-body td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: top;
+        }
+
+        .content-body tbody tr:nth-child(even) {
+            background: #f8fafc;
+        }
+
+        .content-body tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .content-body td:first-child,
+        .content-body th:first-child {
+            font-weight: 700;
+            color: #0f172a;
         }
 
         /* Headings inside content */
@@ -463,6 +556,84 @@
             gap: 14px;
             flex-wrap: wrap;
         }
+
+        /* --- RELATED BLOGS (INTERNAL LINKING FOR SEO) --- */
+        .related-blogs-section {
+            margin-top: 56px;
+            padding-top: 32px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .related-blogs-heading {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 18px;
+        }
+
+        .related-blogs-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .related-blog-card {
+            display: flex;
+            flex-direction: column;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            overflow: hidden;
+            text-decoration: none;
+            color: inherit;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        .related-blog-card:hover {
+            transform: translateY(-3px);
+            border-color: #c7d2fe;
+            box-shadow: 0 12px 24px -12px rgba(79, 70, 229, 0.28);
+        }
+
+        .related-blog-thumb {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            display: block;
+            background: #e2e8f0;
+        }
+
+        .related-blog-body {
+            padding: 12px 14px 14px;
+        }
+
+        .related-blog-cat {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #4f46e5;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 6px;
+        }
+
+        .related-blog-title {
+            font-size: 0.94rem;
+            font-weight: 700;
+            line-height: 1.38;
+            color: #1e293b;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        @media screen and (max-width: 768px) {
+            .related-blogs-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 
@@ -531,7 +702,7 @@
 
             <div id="bContent" class="content-body"></div>
 
-
+            <section id="relatedBlogsSection" class="related-blogs-section" style="display: none;"></section>
 
         </div>
     </div>
@@ -662,6 +833,55 @@
             `;
         }
 
+        function enhanceRenderedArticleContent(contentNode) {
+            if (!contentNode) return;
+            contentNode.querySelectorAll('img').forEach((inlineImg) => {
+                inlineImg.loading = 'lazy';
+                inlineImg.referrerPolicy = 'no-referrer';
+                inlineImg.addEventListener('error', () => {
+                    const fig = inlineImg.closest('figure');
+                    if (fig) fig.remove();
+                    else inlineImg.remove();
+                });
+            });
+            contentNode.querySelectorAll('table').forEach((tbl) => {
+                if (!tbl.closest('.blog-table-wrap')) {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'blog-table-wrap';
+                    tbl.parentNode.insertBefore(wrap, tbl);
+                    wrap.appendChild(tbl);
+                }
+            });
+        }
+
+        function renderRelatedBlogsSection(items = [], lang = 'en') {
+            const container = document.getElementById('relatedBlogsSection');
+            if (!container) return;
+            if (!Array.isArray(items) || !items.length) {
+                container.style.display = 'none';
+                container.innerHTML = '';
+                return;
+            }
+            const suffix = lang && lang !== 'en' ? `?lang=${encodeURIComponent(lang)}` : '';
+            const escapeTxt = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const heading = lang === 'hi' ? 'संबंधित ब्लॉग (और पढ़ें)' : 'Related Articles';
+            container.style.display = 'block';
+            container.innerHTML = `
+                <h3 class="related-blogs-heading">${heading}</h3>
+                <div class="related-blogs-grid">
+                    ${items.map((item) => `
+                        <a class="related-blog-card" href="/blog/${encodeURIComponent(item.slug)}${suffix}">
+                            ${item.image ? `<img class="related-blog-thumb" src="${escapeTxt(item.image)}" alt="${escapeTxt(item.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : ''}
+                            <div class="related-blog-body">
+                                <span class="related-blog-cat">${escapeTxt(item.category || 'Article')}</span>
+                                <div class="related-blog-title">${escapeTxt(item.title)}</div>
+                            </div>
+                        </a>
+                    `).join('')}
+                </div>
+            `;
+        }
+
         function loadArticleInLanguage(lang) {
             currentReadLang = READ_UI_STRINGS[lang] ? lang : 'en';
             localStorage.setItem('vibeBlogLang', currentReadLang);
@@ -735,13 +955,16 @@
 
                     // 4. Set Content (🔥 WITH DOMPURIFY SECURITY)
                     const rawContent = blog.content || blog.contentHinglish || blog.contentHindi || "No content.";
+                    const contentNode = document.getElementById('bContent');
                     if (typeof DOMPurify !== 'undefined') {
-                        document.getElementById('bContent').innerHTML = DOMPurify.sanitize(rawContent);
+                        contentNode.innerHTML = DOMPurify.sanitize(rawContent);
                     } else {
-                        document.getElementById('bContent').innerHTML = rawContent;
+                        contentNode.innerHTML = rawContent;
                     }
+                    enhanceRenderedArticleContent(contentNode);
+                    renderRelatedBlogsSection(blog.relatedBlogs || [], currentReadLang);
 
-                    // 5. SEO Description update
+                    // 5. SEO Description & Canonical Update
                     const plainText = rawContent.replace(/<[^>]*>?/gm, '');
                     let metaDesc = document.querySelector('meta[name="description"]');
                     if (!metaDesc) {
@@ -750,6 +973,8 @@
                         document.head.appendChild(metaDesc);
                     }
                     metaDesc.content = blog.metaDesc || plainText.substring(0, 150) + "...";
+                    const canonicalEl = document.getElementById('canonicalLink');
+                    if (canonicalEl) canonicalEl.href = `${window.location.origin}/blog/${encodeURIComponent(blog.slug || slug)}`;
 
                     // 6. Set Social Share Links
                     const pageUrl = encodeURIComponent(window.location.href);
@@ -802,7 +1027,26 @@
             });
         }
 
-        loadArticleInLanguage(currentReadLang);
+        // Fast zero-flash path when server already SSR-hydrated this exact blog & language
+        const ssrSlug = document.body?.dataset?.ssrSlug || '';
+        const ssrLang = document.body?.dataset?.ssrLang || 'en';
+        if (ssrSlug && ssrSlug === decodeURIComponent(slug) && ssrLang === currentReadLang) {
+            enhanceRenderedArticleContent(document.getElementById('bContent'));
+            const pageUrl = encodeURIComponent(window.location.href);
+            const pageTitle = encodeURIComponent(document.getElementById('bTitle')?.innerText || document.title);
+            const waLink = document.getElementById('shareWA');
+            const twLink = document.getElementById('shareTW');
+            const inLink = document.getElementById('shareIN');
+            if (waLink) waLink.href = `https://api.whatsapp.com/send?text=${pageTitle}%0A${pageUrl}`;
+            if (twLink) twLink.href = `https://twitter.com/intent/tweet?text=${pageTitle}&url=${pageUrl}`;
+            if (inLink) inLink.href = `https://www.linkedin.com/sharing/share-offsite/?url=${pageUrl}`;
+            window.copyLink = function () {
+                navigator.clipboard.writeText(window.location.href);
+                alert("Link copied to clipboard! 🔗");
+            };
+        } else {
+            loadArticleInLanguage(currentReadLang);
+        }
     </script>
     <script src="/js/utils/auth.js"></script>
     <script src="/js/utils/global-ui.js"></script>
