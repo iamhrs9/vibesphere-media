@@ -76,23 +76,130 @@
             font-family: 'Outfit', 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', 'Noto Sans Tamil', 'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Arabic', sans-serif;
         }
 
-        .read-lang-select {
-            padding: 6px 12px;
-            border-radius: 999px;
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
+        .vs-lang-switcher {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            z-index: 60;
+        }
+
+        .vs-lang-trigger {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px 6px 8px;
+            border-radius: 50px;
+            border: 1px solid #e2e8f0;
+            background: rgba(255, 255, 255, 0.96);
             color: #1e293b;
             font-family: inherit;
             font-size: 0.82rem;
             font-weight: 600;
             cursor: pointer;
-            outline: none;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+            transition: all 0.2s ease;
+            white-space: nowrap;
         }
 
-        .read-lang-select:focus,
-        .read-lang-select:hover {
-            border-color: #8b5cf6;
-            background: #ffffff;
+        .vs-lang-trigger:hover,
+        .vs-lang-switcher.open .vs-lang-trigger {
+            border-color: rgba(139, 92, 246, 0.55);
+            box-shadow: 0 6px 16px rgba(139, 92, 246, 0.18);
+        }
+
+        .vs-lang-icon-badge {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.14), rgba(99, 102, 241, 0.2));
+            color: #7c3aed;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.88rem;
+            flex-shrink: 0;
+        }
+
+        .vs-lang-chevron {
+            color: #64748b;
+            font-size: 1rem;
+            transition: transform 0.2s ease;
+        }
+
+        .vs-lang-switcher.open .vs-lang-chevron {
+            transform: rotate(180deg);
+            color: #7c3aed;
+        }
+
+        .vs-lang-menu {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            width: 290px;
+            max-width: calc(100vw - 28px);
+            padding: 10px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(139, 92, 246, 0.18);
+            box-shadow: 0 24px 50px -12px rgba(15, 23, 42, 0.2);
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-8px) scale(0.97);
+            transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+            z-index: 120;
+        }
+
+        .vs-lang-switcher.open .vs-lang-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
+
+        .vs-lang-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid transparent;
+            border-radius: 11px;
+            background: transparent;
+            color: #334155;
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .vs-lang-option:hover {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .vs-lang-option.active {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(99, 102, 241, 0.14));
+            border-color: rgba(139, 92, 246, 0.35);
+            color: #6d28d9;
+        }
+
+        .vs-lang-option i {
+            font-size: 0.9rem;
+            opacity: 0;
+            color: #7c3aed;
+            flex-shrink: 0;
+        }
+
+        .vs-lang-option.active i {
+            opacity: 1;
         }
 
         /* --- NAVBAR --- */
@@ -168,7 +275,7 @@
 
         /* --- 🔥 CLAUDE STYLE RICH TEXT CONTENT --- */
         .content-body {
-            font-family: 'Charter', 'Bitstream Charter', 'Source Serif 4', Georgia, serif;
+            font-family: 'Charter', 'Bitstream Charter', 'Source Serif 4', 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', 'Noto Sans Tamil', 'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Arabic', Georgia, serif;
             font-size: 1.15rem;
             line-height: 1.8;
             color: #1a1a1a;
@@ -213,7 +320,7 @@
         /* Headings inside content */
         .content-body h2,
         .content-body h3 {
-            font-family: 'Outfit', sans-serif;
+            font-family: 'Outfit', 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', 'Noto Sans Tamil', 'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Arabic', sans-serif;
             /* Headings sans-serif hi achhe lagte hain */
             color: #1e293b;
             margin-top: 40px;
@@ -335,19 +442,26 @@
         <div class="nav-inner" style="gap: 10px; flex-wrap: wrap;">
             <a href="/blog.html" id="backToBlogLink" class="back-btn"><i class="ri-arrow-left-line"></i> <span id="backToBlogText">Back to Blog</span></a>
             <div style="display:flex;align-items:center;gap:12px;margin-left:auto;">
-                <select id="readBlogLangSelect" class="read-lang-select" aria-label="Translate article">
-                    <option value="en">🌐 English</option>
-                    <option value="hi">हिंदी (Hindi)</option>
-                    <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
-                    <option value="mr">मराठी (Marathi)</option>
-                    <option value="ta">தமிழ் (Tamil)</option>
-                    <option value="bn">বাংলা (Bengali)</option>
-                    <option value="gu">ગુજરાતી (Gujarati)</option>
-                    <option value="es">Español</option>
-                    <option value="fr">Français</option>
-                    <option value="de">Deutsch</option>
-                    <option value="ar">العربية</option>
-                </select>
+                <div class="vs-lang-switcher" id="readBlogLangSwitcher">
+                    <button type="button" class="vs-lang-trigger" id="readBlogLangTrigger" aria-haspopup="listbox" aria-expanded="false">
+                        <span class="vs-lang-icon-badge"><i class="ri-translate-2"></i></span>
+                        <span id="readBlogLangCurrentLabel">English</span>
+                        <i class="ri-arrow-down-s-line vs-lang-chevron"></i>
+                    </button>
+                    <div class="vs-lang-menu" id="readBlogLangMenu" role="listbox" aria-label="Translate article">
+                        <button type="button" class="vs-lang-option active" data-lang="en" role="option"><span>English</span><i class="ri-check-line"></i></button>
+                        <button type="button" class="vs-lang-option" data-lang="hi" role="option"><span>हिंदी (Hindi)</span><i class="ri-check-line"></i></button>
+                        <button type="button" class="vs-lang-option" data-lang="pa" role="option"><span>ਪੰਜਾਬੀ</span><i class="ri-check-line"></i></button>
+                        <button type="button" class="vs-lang-option" data-lang="mr" role="option"><span>मराठी</span><i class="ri-check-line"></i></button>
+                        <button type="button" class="vs-lang-option" data-lang="ta" role="option"><span>தமிழ்</span><i class="ri-check-line"></i></button>
+                        <button type="button" class="vs-lang-option" data-lang="bn" role="option"><span>বাংলা</span><i class="ri-check-line"></i></button>
+                        <button type="button" class="vs-lang-option" data-lang="gu" role="option"><span>ગુજરાતી</span><i class="ri-check-line"></i></button>
+                        <button type="button" class="vs-lang-option" data-lang="es" role="option"><span>Español</span><i class="ri-check-line"></i></button>
+                        <button type="button" class="vs-lang-option" data-lang="fr" role="option"><span>Français</span><i class="ri-check-line"></i></button>
+                        <button type="button" class="vs-lang-option" data-lang="de" role="option"><span>Deutsch</span><i class="ri-check-line"></i></button>
+                        <button type="button" class="vs-lang-option" data-lang="ar" role="option"><span>العربية</span><i class="ri-check-line"></i></button>
+                    </div>
+                </div>
                 <span id="blogTopBrand" style="font-weight: 700; color: #1e293b;">VibeSphere<span style="color:#8b5cf6">.</span></span>
             </div>
         </div>
@@ -436,13 +550,29 @@
             ar: { back: 'العودة إلى المدونة', publishedOn: 'نُشر في ', share: 'مشاركة:', translating: 'جاري ترجمة المقال...' }
         };
 
+        const READ_LANG_LABELS = {
+            en: 'English', hi: 'हिंदी', pa: 'ਪੰਜਾਬੀ', mr: 'मराठी', ta: 'தமிழ்',
+            bn: 'বাংলা', gu: 'ગુજરાતી', es: 'Español', fr: 'Français', de: 'Deutsch', ar: 'العربية'
+        };
+
         const urlParams = new URLSearchParams(window.location.search);
         let currentReadLang = urlParams.get('lang') || localStorage.getItem('vibeBlogLang') || 'en';
         if (!READ_UI_STRINGS[currentReadLang]) currentReadLang = 'en';
         localStorage.setItem('vibeBlogLang', currentReadLang);
 
-        const readLangSelect = document.getElementById('readBlogLangSelect');
-        if (readLangSelect) readLangSelect.value = currentReadLang;
+        const readLangSwitcher = document.getElementById('readBlogLangSwitcher');
+        const readLangTrigger = document.getElementById('readBlogLangTrigger');
+        const readLangCurrentLabel = document.getElementById('readBlogLangCurrentLabel');
+
+        function syncReadLangDropdownUI(lang) {
+            if (readLangCurrentLabel) readLangCurrentLabel.textContent = READ_LANG_LABELS[lang] || 'English';
+            document.querySelectorAll('#readBlogLangMenu .vs-lang-option').forEach((btn) => {
+                const isActive = btn.dataset.lang === lang;
+                btn.classList.toggle('active', isActive);
+                btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            });
+        }
+        syncReadLangDropdownUI(currentReadLang);
 
         function applyBlogBrandingSettings(settings) {
             if (!settings || !settings.blogBrandingEnabled) return;
@@ -473,6 +603,7 @@
         function loadArticleInLanguage(lang) {
             currentReadLang = READ_UI_STRINGS[lang] ? lang : 'en';
             localStorage.setItem('vibeBlogLang', currentReadLang);
+            syncReadLangDropdownUI(currentReadLang);
             const ui = READ_UI_STRINGS[currentReadLang] || READ_UI_STRINGS.en;
 
             const nextUrl = new URL(window.location.href);
@@ -581,9 +712,31 @@
                 });
         }
 
-        if (readLangSelect) {
-            readLangSelect.addEventListener('change', (e) => {
-                loadArticleInLanguage(e.target.value);
+        if (readLangTrigger && readLangSwitcher) {
+            readLangTrigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isOpen = readLangSwitcher.classList.toggle('open');
+                readLangTrigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            });
+            document.querySelectorAll('#readBlogLangMenu .vs-lang-option').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const nextLang = btn.dataset.lang || 'en';
+                    readLangSwitcher.classList.remove('open');
+                    readLangTrigger.setAttribute('aria-expanded', 'false');
+                    if (nextLang !== currentReadLang) loadArticleInLanguage(nextLang);
+                });
+            });
+            document.addEventListener('click', (e) => {
+                if (!readLangSwitcher.contains(e.target)) {
+                    readLangSwitcher.classList.remove('open');
+                    readLangTrigger.setAttribute('aria-expanded', 'false');
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    readLangSwitcher.classList.remove('open');
+                    readLangTrigger.setAttribute('aria-expanded', 'false');
+                }
             });
         }
 

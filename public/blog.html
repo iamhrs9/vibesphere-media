@@ -65,34 +65,158 @@
             font-family: 'Outfit', 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', 'Noto Sans Tamil', 'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Arabic', sans-serif;
         }
 
-        .blog-lang-wrap {
+        .search-lang-row {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
+            gap: 12px;
+            width: 100%;
+            max-width: 700px;
             flex-wrap: wrap;
-            margin-top: 14px;
         }
 
-        .blog-lang-select {
-            padding: 9px 14px;
-            border-radius: 999px;
-            border: 1.5px solid #e2e8f0;
-            background: #ffffff;
+        .search-lang-row .search-box {
+            flex: 1 1 320px;
+            max-width: none;
+        }
+
+        .vs-lang-switcher {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            z-index: 40;
+        }
+
+        .vs-lang-trigger {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 11px 16px 11px 12px;
+            border-radius: 50px;
+            border: 1px solid #e2e8f0;
+            background: rgba(255, 255, 255, 0.96);
             color: #1e293b;
             font-family: inherit;
-            font-size: 0.88rem;
+            font-size: 0.9rem;
             font-weight: 600;
             cursor: pointer;
-            outline: none;
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+            transition: all 0.25s ease;
+            white-space: nowrap;
         }
 
-        .blog-lang-select:focus,
-        .blog-lang-select:hover {
-            border-color: #8b5cf6;
-            box-shadow: 0 6px 16px rgba(139, 92, 246, 0.14);
+        .vs-lang-trigger:hover,
+        .vs-lang-switcher.open .vs-lang-trigger {
+            border-color: rgba(139, 92, 246, 0.55);
+            box-shadow: 0 8px 20px -4px rgba(139, 92, 246, 0.22);
+            transform: translateY(-1px);
+        }
+
+        .vs-lang-icon-badge {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.14), rgba(99, 102, 241, 0.2));
+            color: #7c3aed;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.98rem;
+            flex-shrink: 0;
+        }
+
+        .vs-lang-chevron {
+            color: #64748b;
+            font-size: 1.05rem;
+            transition: transform 0.22s ease;
+        }
+
+        .vs-lang-switcher.open .vs-lang-chevron {
+            transform: rotate(180deg);
+            color: #7c3aed;
+        }
+
+        .vs-lang-menu {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            width: 300px;
+            max-width: calc(100vw - 32px);
+            padding: 10px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(139, 92, 246, 0.18);
+            box-shadow: 0 24px 50px -12px rgba(15, 23, 42, 0.2);
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-8px) scale(0.97);
+            transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+            z-index: 120;
+        }
+
+        .vs-lang-switcher.open .vs-lang-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
+
+        .vs-lang-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            width: 100%;
+            padding: 9px 11px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            background: transparent;
+            color: #334155;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .vs-lang-option:hover {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .vs-lang-option.active {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(99, 102, 241, 0.14));
+            border-color: rgba(139, 92, 246, 0.35);
+            color: #6d28d9;
+        }
+
+        .vs-lang-option i {
+            font-size: 0.95rem;
+            opacity: 0;
+            color: #7c3aed;
+            flex-shrink: 0;
+        }
+
+        .vs-lang-option.active i {
+            opacity: 1;
+        }
+
+        @media (max-width: 600px) {
+            .vs-lang-menu {
+                left: 50%;
+                right: auto;
+                transform: translate(-50%, -8px) scale(0.97);
+            }
+
+            .vs-lang-switcher.open .vs-lang-menu {
+                transform: translate(-50%, 0) scale(1);
+            }
         }
 
         /* --- NAVBAR --- */
@@ -442,28 +566,32 @@
         </div>
     </div>
     <div class="filter-section">
-        <div class="search-box">
-            <i class="ri-search-line"></i>
-            <input type="text" id="searchInput" placeholder="Search for articles, tips, or guides..."
-                onkeyup="filterBlogs()">
-        </div>
-        <div class="blog-lang-wrap">
-            <label for="blogLangSelect" style="font-size:0.86rem;font-weight:600;color:#475569;display:inline-flex;align-items:center;gap:6px;">
-                <i class="ri-translate-2" style="color:#8b5cf6;font-size:1.05rem;"></i> <span id="blogLangLabel">Language:</span>
-            </label>
-            <select id="blogLangSelect" class="blog-lang-select" aria-label="Select blog language">
-                <option value="en">English</option>
-                <option value="hi">हिंदी (Hindi)</option>
-                <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
-                <option value="mr">मराठी (Marathi)</option>
-                <option value="ta">தமிழ் (Tamil)</option>
-                <option value="bn">বাংলা (Bengali)</option>
-                <option value="gu">ગુજરાતી (Gujarati)</option>
-                <option value="es">Español (Spanish)</option>
-                <option value="fr">Français (French)</option>
-                <option value="de">Deutsch (German)</option>
-                <option value="ar">العربية (Arabic)</option>
-            </select>
+        <div class="search-lang-row">
+            <div class="search-box">
+                <i class="ri-search-line"></i>
+                <input type="text" id="searchInput" placeholder="Search for articles, tips, or guides..."
+                    onkeyup="filterBlogs()">
+            </div>
+            <div class="vs-lang-switcher" id="blogLangSwitcher">
+                <button type="button" class="vs-lang-trigger" id="blogLangTrigger" aria-haspopup="listbox" aria-expanded="false">
+                    <span class="vs-lang-icon-badge"><i class="ri-translate-2"></i></span>
+                    <span id="blogLangCurrentLabel">English</span>
+                    <i class="ri-arrow-down-s-line vs-lang-chevron"></i>
+                </button>
+                <div class="vs-lang-menu" id="blogLangMenu" role="listbox" aria-label="Select blog language">
+                    <button type="button" class="vs-lang-option active" data-lang="en" role="option"><span>English</span><i class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="hi" role="option"><span>हिंदी (Hindi)</span><i class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="pa" role="option"><span>ਪੰਜਾਬੀ</span><i class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="mr" role="option"><span>मराठी</span><i class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="ta" role="option"><span>தமிழ்</span><i class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="bn" role="option"><span>বাংলা</span><i class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="gu" role="option"><span>ગુજરાતી</span><i class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="es" role="option"><span>Español</span><i class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="fr" role="option"><span>Français</span><i class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="de" role="option"><span>Deutsch</span><i class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="ar" role="option"><span>العربية</span><i class="ri-check-line"></i></button>
+                </div>
+            </div>
         </div>
         <div class="category-filters" id="categoryBox">
             <button class="cat-btn active" onclick="setCategory('All', this)">All Insights</button>
@@ -501,24 +629,38 @@
             ar: { title: 'أحدث المقالات والأدلة', subtitle: 'اكتشف أفضل الاستراتيجيات لتنمية علامتك التجارية والنجاح الرقمي في 2026.', search: 'ابحث عن المقالات أو النصائح...', readBtn: 'اقرأ المقال', emptyTitle: 'لم يتم العثور على مقالات!', emptyDesc: 'جرّب البحث بكلمة مختلفة أو فئة أخرى.', loading: 'جاري تحميل المقالات...', translating: 'جاري الترجمة...', langLabel: 'اللغة:' }
         };
 
+        const BLOG_LANG_LABELS = {
+            en: 'English', hi: 'हिंदी', pa: 'ਪੰਜਾਬੀ', mr: 'मराठी', ta: 'தமிழ்',
+            bn: 'বাংলা', gu: 'ગુજરાતી', es: 'Español', fr: 'Français', de: 'Deutsch', ar: 'العربية'
+        };
+
         const urlParams = new URLSearchParams(window.location.search);
         let currentBlogLang = urlParams.get('lang') || localStorage.getItem('vibeBlogLang') || 'en';
         if (!BLOG_LIST_UI_STRINGS[currentBlogLang]) currentBlogLang = 'en';
         localStorage.setItem('vibeBlogLang', currentBlogLang);
 
-        const langSelectEl = document.getElementById('blogLangSelect');
-        if (langSelectEl) langSelectEl.value = currentBlogLang;
+        const langSwitcherEl = document.getElementById('blogLangSwitcher');
+        const langTriggerEl = document.getElementById('blogLangTrigger');
+        const langLabelEl = document.getElementById('blogLangCurrentLabel');
+
+        function syncBlogLangDropdownUI(lang) {
+            if (langLabelEl) langLabelEl.textContent = BLOG_LANG_LABELS[lang] || 'English';
+            document.querySelectorAll('#blogLangMenu .vs-lang-option').forEach((btn) => {
+                const isActive = btn.dataset.lang === lang;
+                btn.classList.toggle('active', isActive);
+                btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            });
+        }
 
         function applyBlogListUiLanguage(lang) {
             const strings = BLOG_LIST_UI_STRINGS[lang] || BLOG_LIST_UI_STRINGS.en;
             const titleEl = document.getElementById('blogHeroTitle');
             const subEl = document.getElementById('blogHeroSubtitle');
             const searchEl = document.getElementById('searchInput');
-            const labelEl = document.getElementById('blogLangLabel');
             if (titleEl) titleEl.textContent = strings.title;
             if (subEl) subEl.textContent = strings.subtitle;
             if (searchEl) searchEl.placeholder = strings.search;
-            if (labelEl) labelEl.textContent = strings.langLabel;
+            syncBlogLangDropdownUI(lang);
 
             const blogContainer = document.getElementById('blogList');
             if (blogContainer) blogContainer.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
@@ -571,9 +713,31 @@
                 });
         }
 
-        if (langSelectEl) {
-            langSelectEl.addEventListener('change', (e) => {
-                loadBlogsForLanguage(e.target.value);
+        if (langTriggerEl && langSwitcherEl) {
+            langTriggerEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isOpen = langSwitcherEl.classList.toggle('open');
+                langTriggerEl.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            });
+            document.querySelectorAll('#blogLangMenu .vs-lang-option').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const nextLang = btn.dataset.lang || 'en';
+                    langSwitcherEl.classList.remove('open');
+                    langTriggerEl.setAttribute('aria-expanded', 'false');
+                    if (nextLang !== currentBlogLang) loadBlogsForLanguage(nextLang);
+                });
+            });
+            document.addEventListener('click', (e) => {
+                if (!langSwitcherEl.contains(e.target)) {
+                    langSwitcherEl.classList.remove('open');
+                    langTriggerEl.setAttribute('aria-expanded', 'false');
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    langSwitcherEl.classList.remove('open');
+                    langTriggerEl.setAttribute('aria-expanded', 'false');
+                }
             });
         }
 
