@@ -11577,6 +11577,118 @@ async function fetchSerperSearch(query, { type = 'search', num = 6 } = {}) {
     const timer = setTimeout(() => ctrl.abort(), 9000);
     try {
         const endpoint = type === 'images' ? 'https://google.serper.dev/images' : 'https://google.serper.dev/search';
+        const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-API-KEY': key
+            },
+            body: JSON.stringify({ q: query, gl: 'in', hl: 'en', num }),
+            signal: ctrl.signal
+        });
+        if (!res.ok) throw new Error(`Serper HTTP ${res.status}`);
+        return await res.json();
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function fetchTavilySearch(query) {
+    const key = process.env.TAVILY_API_KEY;
+    if (!key) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
+    try {
+        const res = await fetch('https://api.tavily.com/search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                api_key: key,
+                query,
+                search_depth: 'advanced',
+                include_answer: true,
+                include_images: true,
+                max_results: 6
+            }),
+            signal: ctrl.signal
+        });
+        if (!res.ok) throw new Error(`Tavily HTTP ${res.status}`);
+        return await res.json();
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function fetchGoogleNewsRssItems(query, limit = 5) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 7000);
+    try {
+        const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-IN&gl=IN&ceid=IN:en`;
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) return [];
+        const xml = await res.text();
+        const items = [...xml.matchAll(/<item>[\s\S]*?<title>([\s\S]*?)<\/title>[\s\S]*?(?:<pubDate>([\s\S]*?)<\/pubDate>)?[\s\S]*?<\/item>/gi)];
+        return items.slice(0, limit).map((m) => ({
+            title: String(m[1] || '').replace(/<!\[CDATA\[|\]\]>/g, '').trim(),
+            pubDate: String(m[2] || '').trim()
+        })).filter(i => i.title);
+    } catch (_e) {
+        return [];
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function fetchWikimediaImageCandidates(query) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    try {
+        const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url|mime&format=json`;
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) return [];
+        const data = await res.json();
+        const pages = Object.values(data?.query?.pages || {});
+        return pages
+            .map(p => p?.imageinfo?.[0])
+            .filter(info => info?.url && /^image\/(jpeg|jpg|png|webp)$/i.test(info.mime || ''))
+            .map(info => info.url);
+    } catch (_e) {
+        return [];
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function fetchPageSnippetViaJina(targetUrl) {
+    if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) return '';
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6500);
+    try {
+        const res = await fetch(`https://r.jina.ai/${targetUrl}`, {
+            headers: { 'Accept': 'text/plain' },
+            signal: ctrl.signal
+        });
+        if (!res.ok) return '';
+        const text = await res.text();
+        return String(text || '').replace(/\s+/g, ' ').trim().slice(0, 1800);
+    } catch (_e) {
+        return '';
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+function extractComparisonSubjects(topic) {
+    const clean = String(topic || '').trim();
+    if (!clean) return [];
+
+    // Strip common trailing qualifiers like "for BPT", "in India", ": honest review", "? which is better"
+    const stripped = clean
+        .replace(/(?:\s*[:|\-?].*|\s+(?:for|in|review|comparison|which\s+is\s+better)\s+.*)$/i, '')
+        .trim();
+
+    if (/\b(?:vs\.?|versus|compared\s+to)\b/i.test(stripped)) {
+        const parts = stripped
             .split(/\s+(?:vs\.?|versus|compared\s+to)\s+|,\s*/i)
             .map(s => s.replace(/^(?:compare|between)\s+/i, '').trim())
             .filter(s => s.length >= 2 && s.length <= 70);
