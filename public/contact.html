@@ -58,6 +58,15 @@
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-T2S183WP4V"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-T2S183WP4V');
+    </script>
+    <script src="/js/ga-events.js" defer></script>
 </head>
 
 <body>
@@ -240,6 +249,9 @@
                 const result = await response.json();
 
                 if (result.success) {
+                    if (typeof window.vibeTrackGaEvent === 'function') {
+                        window.vibeTrackGaEvent('generate_lead', { method: 'contact_form', service: data.service || '' });
+                    }
                     alert("✅ " + result.message);
                     this.reset();
                 } else {

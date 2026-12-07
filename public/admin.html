@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <title>Admin Dashboard - VibeSphere</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1342,6 +1343,19 @@
                         <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
                     </svg></span><span class="nav-label"> Write Blog</span>
             </button>
+            <button class="sidebar-link" data-label="All Blogs" onclick="navTo('all-blogs-section', this);">
+                <span class="nav-icon"><svg viewBox="0 0 24 24">
+                        <path d="M4 6h16"></path>
+                        <path d="M4 12h16"></path>
+                        <path d="M4 18h10"></path>
+                    </svg></span><span class="nav-label"> All Blogs</span>
+            </button>
+            <button class="sidebar-link" data-label="AI Blog Studio" onclick="navTo('ai-blogs-section', this);">
+                <span class="nav-icon"><svg viewBox="0 0 24 24">
+                        <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"></path>
+                        <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"></path>
+                    </svg></span><span class="nav-label"> AI Blog Studio</span>
+            </button>
             <button class="sidebar-link" data-label="Resources"
                 onclick="navTo('resources-section', this); fetchAdminResources();">
                 <span class="nav-icon"><svg viewBox="0 0 24 24">
@@ -1567,6 +1581,8 @@
             <div id="smm-orders-section" class="section"></div>
 
             <div id="blogs" class="section"></div>
+            <div id="all-blogs-section" class="section"></div>
+            <div id="ai-blogs-section" class="section"></div>
 
             <div id="staff-section" class="section"></div>
 
@@ -1880,6 +1896,9 @@
                         'smm-rates-section': 'SMM Rate Manager',
                         'coupons-section': 'Coupon Manager',
                         'smm-orders-section': 'SMM Orders',
+                        'blogs': 'Write Blog',
+                        'all-blogs-section': 'All Blogs Library',
+                        'ai-blogs-section': 'AI Blog Studio & Scheduler',
                         'legal-pages-section': 'Legal Pages Management',
                         'banner-management-section': 'Banner Management',
                         'site-settings-section': 'Site Settings & Compliance'
@@ -1899,7 +1918,11 @@
                     if (tabName === 'smm-orders-section') fetchSmmOrders();
                     if (tabName === 'blogs') {
                         window.initBlogEditor?.();
+                    }
+                    if (tabName === 'all-blogs-section') {
                         fetchBlogs();
+                    }
+                    if (tabName === 'ai-blogs-section') {
                         window.fetchAutoBlogConfig?.();
                     }
                     if (tabName === 'staff-section') fetchStaffData();
@@ -1978,7 +2001,7 @@
                     if (!perms.orders) hideLabels.push('Orders', 'SMM Orders');
                     if (!perms.commerce) hideLabels.push('Packages', 'Services', 'Coupons');
                     if (!perms.smm) hideLabels.push('SMM Rates');
-                    if (!perms.content) hideLabels.push('Legal Pages', 'Write Blog', 'Resources', 'General Reviews', 'Pkg Reviews', 'Banner Management', 'Careers', 'Deliver Project');
+                    if (!perms.content) hideLabels.push('Legal Pages', 'Write Blog', 'All Blogs', 'AI Blog Studio', 'Resources', 'General Reviews', 'Pkg Reviews', 'Banner Management', 'Careers', 'Deliver Project');
                     if (!perms.clients) hideLabels.push('Clients', 'Meetings');
                     if (!perms.helpdesk) hideLabels.push('Helpdesk', 'Staff Tickets');
 
@@ -2291,7 +2314,7 @@
             <script src="/admin/sections/admin-management-section.js"></script>
             <script src="/admin/sections/team-chat-section.js"></script>
             <script src="/admin/sections/client-ops-sections.js"></script>
-            <script src="/admin/sections/content-knowledge-sections.js?v=20261205-9"></script>
+            <script src="/admin/sections/content-knowledge-sections.js?v=20261206-1"></script>
             <script src="/admin/sections/orders-commerce-sections.js"></script>
             <script src="/admin/sections/staff-attendance-sections.js"></script>
             <script src="/admin/sections/finance-section.js"></script>

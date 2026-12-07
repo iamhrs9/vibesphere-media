@@ -12,6 +12,7 @@
         content="Instagram Growth Tips, Web Development Blog, Digital Marketing Strategy, VibeSphere Blog, SEO Tips 2026">
     <meta name="author" content="VibeSphere Media">
     <link rel="canonical" href="https://vibespheremedia.in/blog" />
+    <link rel="alternate" type="application/rss+xml" title="VibeSphere Media Blog RSS" href="/rss.xml">
 
     <meta property="og:type" content="website">
     <meta property="og:title" content="Unlock Digital Growth | VibeSphere Blog">
@@ -418,6 +419,10 @@
 
         /* --- CARD DESIGN --- */
         .blog-card {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+            cursor: pointer;
             background: #fff;
             border: 1px solid #f1f5f9;
             border-radius: 20px;
@@ -540,6 +545,15 @@
             }
         }
     </style>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-T2S183WP4V"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-T2S183WP4V');
+    </script>
+    <script src="/js/ga-events.js" defer></script>
 </head>
 
 <body>
@@ -669,6 +683,15 @@
         };
 
         const urlParams = new URLSearchParams(window.location.search);
+        const initialCatParam = String(urlParams.get('category') || '').trim();
+        if (initialCatParam) {
+            currentCategory = initialCatParam;
+            document.querySelectorAll('.cat-btn').forEach((btn) => {
+                const txt = (btn.textContent || '').trim();
+                const isMatch = txt.toLowerCase() === initialCatParam.toLowerCase();
+                btn.classList.toggle('active', isMatch);
+            });
+        }
         let currentBlogLang = urlParams.get('lang') || localStorage.getItem('vibeBlogLang') || 'en';
         if (!BLOG_LIST_UI_STRINGS[currentBlogLang]) currentBlogLang = 'en';
         localStorage.setItem('vibeBlogLang', currentBlogLang);
@@ -808,14 +831,13 @@
             blogsToShow.forEach(blog => {
                 let dateStr = "Recent";
                 try {
-                    dateStr = new Date(blog.date).toLocaleDateString('en-US', {
-                        year: 'numeric', month: 'short', day: 'numeric'
-                    });
+                    const d = new Date(blog.date);
+                    if (!isNaN(d.getTime())) {
+                        dateStr = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                    }
                 } catch (e) { }
 
                 const displayTitle = blog.title || blog.titleHinglish || blog.titleHindi || "Untitled Post";
-                // Category badge dikhane ke liye
-                const catBadge = blog.category ? `<span style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; margin-left: 10px; text-transform: uppercase;">${blog.category}</span>` : '';
 
                 const fallbackCover = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420"><rect width="800" height="420" fill="#f1f5f9"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="28" font-weight="600">No Cover Image</text></svg>');
                 const safeImgSrc = (blog.image || fallbackCover).replace(/"/g, '&quot;');
@@ -824,21 +846,18 @@
                     : `/blog/${blog.slug}`;
 
                 const html = `
-                    <article class="blog-card">
+                    <a href="${articleHref}" class="blog-card">
                         <div class="img-wrapper">
                             <img src="${safeImgSrc}" referrerpolicy="no-referrer" class="blog-img" alt="Blog Thumb" data-fallback="${fallbackCover}" onerror="this.onerror=null;this.src=this.dataset.fallback">
                         </div>
                         <div class="card-content">
-                            <div style="display: flex; align-items: center; margin-bottom: 10px;">
-                                <span class="card-meta" style="margin-bottom: 0;">${dateStr}</span>
-                                ${catBadge}
-                            </div>
+                            <span class="card-meta">${dateStr}</span>
                             <h3 class="card-title">${displayTitle}</h3>
-                            <a href="${articleHref}" class="read-btn">
+                            <span class="read-btn">
                                 ${strings.readBtn} <i class="ri-arrow-right-line"></i>
-                            </a>
+                            </span>
                         </div>
-                    </article>
+                    </a>
                 `;
                 container.innerHTML += html;
             });
@@ -863,14 +882,16 @@
             const searchTerm = document.getElementById('searchInput').value.toLowerCase().trim();
 
             const filteredData = allPublishedBlogs.filter(blog => {
-                // Title, Tags, ya Content me search match kare
+                // Title, Category, Tags, aur MetaDesc me background search match kare
                 const titleMatch = (blog.title || '').toLowerCase().includes(searchTerm);
+                const catMatch = (blog.category || '').toLowerCase().includes(searchTerm);
                 const tagsMatch = (blog.tags || '').toLowerCase().includes(searchTerm);
+                const descMatch = (blog.metaDesc || '').toLowerCase().includes(searchTerm);
 
-                // Category match kare
+                // Category filter match kare
                 const categoryMatch = currentCategory === 'All' || blog.category === currentCategory;
 
-                return (titleMatch || tagsMatch) && categoryMatch;
+                return (titleMatch || catMatch || tagsMatch || descMatch) && categoryMatch;
             });
 
             renderBlogs(filteredData);

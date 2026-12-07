@@ -1,7 +1,9 @@
 (function () {
     const SECTION_HTML = {
         "resources-section": "<div id=\"resources-section\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section resource-shell\">\n                    <div class=\"section-header\">\n                        <div>\n                            <h2 class=\"section-title\">Resource Management</h2>\n                            <p class=\"section-subtitle\">A cleaner cloud-drive style knowledge base with upload-first actions and richer file cards.</p>\n                        </div>\n                        <div class=\"section-actions\">\n                            <button class=\"section-refresh-btn\" onclick=\"fetchAdminResources()\"><i class=\"ri-refresh-line\"></i> Refresh</button>\n                        </div>\n                    </div>\n\n                    <div class=\"resource-dropzone\" id=\"resourceDropzone\" onclick=\"document.getElementById('resType').value='pdf'; toggleResourceInput(); document.getElementById('resFile').click();\">\n                        <div>\n                            <div style=\"font-size:2rem;margin-bottom:8px;\">☁️</div>\n                            <strong style=\"display:block;font-size:1.05rem;color:var(--text);\">Drag and drop files here to upload</strong>\n                            <p class=\"section-subtitle\" style=\"margin-top:8px;\">Perfect for PDFs, playbooks, reference docs, and shareable links.</p>\n                        </div>\n                    </div>\n\n                    <div class=\"staff-card\" style=\"padding:20px;margin:0;\">\n                        <div class=\"resource-form-grid\">\n                            <div class=\"toolbar-field\" style=\"margin:0;\">\n                                <label>Title</label>\n                                <input type=\"text\" id=\"resTitle\" placeholder=\"e.g. Sales Script v2\">\n                            </div>\n                            <div class=\"toolbar-field\" style=\"margin:0;\">\n                                <label>Type</label>\n                                <select id=\"resType\" onchange=\"toggleResourceInput()\">\n                                    <option value=\"link\">Link</option>\n                                    <option value=\"text\">Text</option>\n                                    <option value=\"pdf\">PDF Upload</option>\n                                </select>\n                            </div>\n                            <div id=\"resContentWrap\" class=\"toolbar-field\" style=\"margin:0;\">\n                                <label>Content / URL</label>\n                                <input type=\"text\" id=\"resContent\" placeholder=\"https://... or paste notes\">\n                            </div>\n                            <div id=\"resFileWrap\" class=\"toolbar-field\" style=\"display:none;margin:0;\">\n                                <label>PDF File</label>\n                                <input type=\"file\" id=\"resFile\" accept=\".pdf\">\n                            </div>\n                            <button onclick=\"addResource()\" class=\"btn-publish\">Add Resource</button>\n                        </div>\n                    </div>\n\n                    <div id=\"resourcesList\" class=\"resource-drive-grid\"></div>\n                </div>\n            </div>",
-        "blogs": "<div id=\"blogs\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section\">\n                    <div class=\"section-header\">\n                        <div>\n                            <h2 id=\"formTitle\" class=\"section-title\">Write Blog</h2>\n                            <p class=\"section-subtitle\">A calmer writing environment inspired by modern editorial tools, with Multi-AI Auto Blog Poster and a dedicated settings rail.</p>\n                        </div>\n                        <div class=\"section-actions\">\n                            <button type=\"button\" id=\"toggleAiBlogPanelBtn\" class=\"btn-publish\" style=\"display:inline-flex;align-items:center;gap:8px;\"><i class=\"ri-sparkling-2-fill\"></i> Post New Blog via AI</button>\n                        </div>\n                    </div>\n\n                    <div id=\"aiBlogPanel\" class=\"ai-blog-panel\" style=\"display:none;\">\n                        <div class=\"ai-blog-panel-head\">\n                            <div>\n                                <strong style=\"display:flex;align-items:center;gap:8px;font-size:1.08rem;color:#1e1b4b;\"><i class=\"ri-robot-2-line\" style=\"color:#4f46e5;\"></i> Multi-AI Auto Blog Poster <span id=\"aiSchedulerStatusPill\" class=\"modern-status-badge draft\">Scheduler: Off</span></strong>\n                                <p style=\"margin:4px 0 0;font-size:0.84rem;color:#475569;\">AI #1 writes the full SEO article, AI #2 cross-checks &amp; polishes it, then publishes automatically.</p>\n                                <div id=\"aiResearchStatusBar\" style=\"margin-top:8px;font-size:0.78rem;color:#475569;font-weight:600;\">🌐 Live Research: Checking sources...</div>\n                            </div>\n                            <div class=\"ai-blog-tabs\">\n                                <button type=\"button\" class=\"ai-blog-tab-btn active\" data-ai-tab=\"instant\">⚡ Instant Topic Poster</button>\n                                <button type=\"button\" class=\"ai-blog-tab-btn\" data-ai-tab=\"schedule\">⏱️ Auto-Schedule &amp; Timing</button>\n                            </div>\n                        </div>\n\n                        <div id=\"aiTabInstant\">\n                            <div class=\"ai-blog-grid\">\n                                <div class=\"toolbar-field\" style=\"margin:0;grid-column:1 / -1;\">\n                                    <label>Blog Topic (Leave blank for AI to pick a fresh trending topic)</label>\n                                    <input type=\"text\" id=\"aiBlogTopic\" placeholder=\"e.g. Instagram Reels Algorithm Tips for 2026 or Exam Updates...\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Category</label>\n                                    <select id=\"aiBlogCategory\">\n                                        <option value=\"Digital Marketing\">Digital Marketing</option>\n                                        <option value=\"Web Development\">Web Development</option>\n                                        <option value=\"Instagram Growth\">Instagram Growth</option>\n                                        <option value=\"Business Tips\">Business Tips</option>\n                                        <option value=\"Tech News\">Tech News</option>\n                                        <option value=\"General\">General</option>\n                                    </select>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Publish Status</label>\n                                    <select id=\"aiBlogStatus\">\n                                        <option value=\"Published\">Published (Go Live)</option>\n                                        <option value=\"Draft\">Save as Draft</option>\n                                    </select>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Blog Length (Size)</label>\n                                    <select id=\"aiBlogLength\">\n                                        <option value=\"short\">Short (~450–600 words)</option>\n                                        <option value=\"medium\" selected>Medium (~800–1100 words)</option>\n                                        <option value=\"long\">Long / In-Depth (~1400–1800 words)</option>\n                                        <option value=\"comprehensive\">Mega Guide (~2200–2800 words)</option>\n                                        <option value=\"custom\">Custom Word Count...</option>\n                                    </select>\n                                </div>\n                                <div id=\"aiBlogCustomWordsWrap\" class=\"toolbar-field\" style=\"margin:0;display:none;\">\n                                    <label>Custom Words (250–4000)</label>\n                                    <input type=\"number\" id=\"aiBlogCustomWords\" min=\"250\" max=\"4000\" step=\"50\" value=\"1200\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>In-Body Photos (Clean No-Poster)</label>\n                                    <select id=\"aiBlogInlineImageCount\">\n                                        <option value=\"0\">0 Photos (Cover Only)</option>\n                                        <option value=\"1\">1 Photo inside blog</option>\n                                        <option value=\"2\" selected>2 Photos inside blog (Recommended)</option>\n                                        <option value=\"3\">3 Photos inside blog</option>\n                                        <option value=\"4\">4 Photos inside blog</option>\n                                        <option value=\"5\">5 Photos inside blog</option>\n                                    </select>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Extra Instructions / Keywords (Optional)</label>\n                                    <input type=\"text\" id=\"aiBlogNotes\" placeholder=\"e.g. Hinglish/English tone, include key dates or checklist...\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Custom Cover Image URL (Optional — auto-picked if blank)</label>\n                                    <input type=\"text\" id=\"aiBlogCustomImage\" placeholder=\"Paste ImgBB or image link...\">\n                                </div>\n                            </div>\n                            <div style=\"display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;\">\n                                <div style=\"display:flex;flex-direction:column;gap:8px;\">\n                                    <label style=\"display:inline-flex;align-items:center;gap:8px;font-size:0.86rem;font-weight:600;color:#334155;cursor:pointer;\">\n                                        <input type=\"checkbox\" id=\"aiBlogUseLiveResearch\" checked style=\"width:16px;height:16px;accent-color:#4f46e5;\"> Live Web, Reddit Reviews &amp; Real Photo (Serper / Tavily / News+Wiki)\n                                    </label>\n                                    <label style=\"display:inline-flex;align-items:center;gap:8px;font-size:0.86rem;font-weight:600;color:#334155;cursor:pointer;\">\n                                        <input type=\"checkbox\" id=\"aiBlogAutoPublish\" checked style=\"width:16px;height:16px;accent-color:#4f46e5;\"> Auto-post immediately after Cross-AI verification (uncheck to load into editor first)\n                                    </label>\n                                </div>\n                                <button type=\"button\" id=\"aiBlogGenerateBtn\" class=\"btn-publish\" style=\"display:inline-flex;align-items:center;gap:8px;\"><i class=\"ri-magic-line\"></i> Create Blog via AI</button>\n                            </div>\n                            <div id=\"aiBlogLiveResult\" class=\"ai-blog-status-box\" style=\"display:none;\"></div>\n                        </div>\n\n                        <div id=\"aiTabSchedule\" style=\"display:none;\">\n                            <div class=\"ai-blog-grid\">\n                                <div class=\"toolbar-field\" style=\"margin:0;grid-column:1 / -1;background:#fff;padding:12px 14px;border-radius:14px;border:1px solid #e2e8f0;\">\n                                    <label style=\"display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;cursor:pointer;\">\n                                        <span><strong style=\"color:#0f172a;\">Enable Automatic Scheduled Blog Posting</strong><br><small style=\"color:#64748b;font-weight:500;\">Server automatically generates, cross-AI verifies, and posts a new blog at your selected interval.</small></span>\n                                        <input type=\"checkbox\" id=\"aiScheduleEnabled\" style=\"width:20px;height:20px;accent-color:#4f46e5;\">\n                                    </label>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Upload Timing (Interval)</label>\n                                    <select id=\"aiScheduleInterval\">\n                                        <option value=\"30\">Every 30 Minutes</option>\n                                        <option value=\"60\">Every 1 Hour</option>\n                                        <option value=\"180\">Every 3 Hours</option>\n                                        <option value=\"360\">Every 6 Hours</option>\n                                        <option value=\"720\">Every 12 Hours</option>\n                                        <option value=\"1440\" selected>Every 24 Hours (Daily)</option>\n                                        <option value=\"2880\">Every 48 Hours (2 Days)</option>\n                                        <option value=\"10080\">Every 7 Days (Weekly)</option>\n                                        <option value=\"custom\">Custom Minutes...</option>\n                                    </select>\n                                </div>\n                                <div id=\"aiScheduleCustomWrap\" class=\"toolbar-field\" style=\"margin:0;display:none;\">\n                                    <label>Custom Interval (Minutes, min 15)</label>\n                                    <input type=\"number\" id=\"aiScheduleCustomMinutes\" min=\"15\" max=\"10080\" value=\"60\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Default Category</label>\n                                    <select id=\"aiScheduleCategory\">\n                                        <option value=\"Digital Marketing\">Digital Marketing</option>\n                                        <option value=\"Web Development\">Web Development</option>\n                                        <option value=\"Instagram Growth\">Instagram Growth</option>\n                                        <option value=\"Business Tips\">Business Tips</option>\n                                        <option value=\"Tech News\">Tech News</option>\n                                        <option value=\"General\">General</option>\n                                    </select>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Scheduled Post Status</label>\n                                    <select id=\"aiScheduleStatus\">\n                                        <option value=\"Published\">Published (Auto-Live)</option>\n                                        <option value=\"Draft\">Draft (Review First)</option>\n                                    </select>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Default Blog Length</label>\n                                    <select id=\"aiScheduleLength\">\n                                        <option value=\"short\">Short (~450–600 words)</option>\n                                        <option value=\"medium\" selected>Medium (~800–1100 words)</option>\n                                        <option value=\"long\">Long / In-Depth (~1400–1800 words)</option>\n                                        <option value=\"comprehensive\">Mega Guide (~2200–2800 words)</option>\n                                        <option value=\"custom\">Custom Word Count...</option>\n                                    </select>\n                                </div>\n                                <div id=\"aiScheduleCustomWordsWrap\" class=\"toolbar-field\" style=\"margin:0;display:none;\">\n                                    <label>Custom Words (250–4000)</label>\n                                    <input type=\"number\" id=\"aiScheduleCustomWords\" min=\"250\" max=\"4000\" step=\"50\" value=\"1200\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;grid-column:1 / -1;\">\n                                    <label>Default Niche / Topic Theme</label>\n                                    <input type=\"text\" id=\"aiScheduleNiche\" placeholder=\"Digital Marketing, SEO, Social Media Growth, Web Development...\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;grid-column:1 / -1;\">\n                                    <label>Topic Queue (Optional — 1 topic per line; auto-generates fresh topics when empty)</label>\n                                    <textarea id=\"aiScheduleQueue\" rows=\"3\" placeholder=\"Instagram Reels Growth Tips 2026&#10;How Fast Websites Increase Conversions&#10;SEO Checklist for Local Businesses\"></textarea>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;grid-column:1 / -1;\">\n                                    <label>Default In-Body Photos (Clean No-Poster)</label>\n                                    <select id=\"aiScheduleInlineImageCount\">\n                                        <option value=\"0\">0 Photos (Cover Only)</option>\n                                        <option value=\"1\">1 Photo inside blog</option>\n                                        <option value=\"2\" selected>2 Photos inside blog</option>\n                                        <option value=\"3\">3 Photos inside blog</option>\n                                        <option value=\"4\">4 Photos inside blog</option>\n                                        <option value=\"5\">5 Photos inside blog</option>\n                                    </select>\n                                </div>\n                            </div>\n                            <div style=\"display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;\">\n                                <div id=\"aiScheduleMetaInfo\" style=\"font-size:0.82rem;color:#475569;\">Next run: Not scheduled</div>\n                                <button type=\"button\" id=\"aiScheduleSaveBtn\" class=\"btn-publish\"><i class=\"ri-save-line\"></i> Save Schedule Timing</button>\n                            </div>\n                            <div style=\"margin-top:16px;\">\n                                <strong style=\"font-size:0.88rem;color:#1e293b;\">Recent AI Auto-Blog Runs</strong>\n                                <div id=\"aiBlogHistoryList\" class=\"ai-blog-history-list\"></div>\n                            </div>\n                        </div>\n                    </div>\n\n                    <div class=\"blog-shell\">\n                        <div class=\"editor-shell\">\n                            <form id=\"blogForm\">\n                                <input type=\"hidden\" id=\"editBlogId\">\n                                <input type=\"hidden\" id=\"bImage\">\n\n                                <div id=\"blogCoverDropzone\" class=\"cover-dropzone\" onclick=\"document.getElementById('blogCoverFile').click()\">\n                                    <img id=\"blogCoverPreviewImg\" referrerpolicy=\"no-referrer\" alt=\"Blog cover preview\" style=\"display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;\">\n                                    <div class=\"cover-copy\">\n                                        <div style=\"font-size:2rem;margin-bottom:10px;\">🖼️</div>\n                                        <strong id=\"blogCoverStatusTitle\" style=\"display:block;font-size:1.08rem;\">Upload Cover Image</strong>\n                                        <p id=\"blogCoverStatusHint\" style=\"margin:8px 0 0;color:inherit;\">Drag an image here or click to choose a cover. Image URLs still work too.</p>\n                                    </div>\n                                </div>\n                                <input type=\"file\" id=\"blogCoverFile\" accept=\"image/*\" style=\"display:none;\">\n\n                                <input type=\"text\" id=\"bTitle\" class=\"blog-title-input\" placeholder=\"Untitled story\" required onkeyup=\"generateSlug()\">\n\n                                <div class=\"toolbar-field\" style=\"margin-bottom:16px;\">\n                                    <label>Slug</label>\n                                    <input type=\"text\" id=\"bSlug\" readonly style=\"background:#f8fafc;color:#64748b;\">\n                                </div>\n\n                                <div class=\"form-group\" style=\"margin-bottom:0;\">\n                                    <label style=\"margin-bottom:10px;\">Story Content</label>\n                                    <textarea id=\"bContent\" rows=\"15\" placeholder=\"Start writing your next article...\"></textarea>\n                                </div>\n\n                                <div style=\"display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;\">\n                                    <button type=\"submit\" class=\"btn-publish\" id=\"submitBtn\">Save Blog</button>\n                                    <button type=\"button\" class=\"btn-cancel\" id=\"cancelBtn\" onclick=\"resetForm()\" style=\"display:none;\">Cancel</button>\n                                </div>\n                            </form>\n                        </div>\n\n                        <aside class=\"editor-settings\">\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">Publishing</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Status</label>\n                                    <select id=\"bStatus\" required>\n                                        <option value=\"Published\">Published</option>\n                                        <option value=\"Draft\">Draft</option>\n                                    </select>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Category</label>\n                                    <select id=\"bCategory\" required>\n                                        <option value=\"\">Select Category</option>\n                                        <option value=\"General\">General</option>\n                                        <option value=\"Digital Marketing\">Digital Marketing</option>\n                                        <option value=\"Web Development\">Web Development</option>\n                                        <option value=\"Instagram Growth\">Instagram Growth</option>\n                                        <option value=\"Business Tips\">Business Tips</option>\n                                        <option value=\"Tech News\">Tech News</option>\n                                    </select>\n                                </div>\n                            </div>\n\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">Discoverability</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Tags</label>\n                                    <input type=\"text\" id=\"bTags\" placeholder=\"SEO, growth, strategy\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Cover Image URL</label>\n                                    <input type=\"text\" id=\"bImageProxy\" placeholder=\"Paste image link here...\">\n                                </div>\n                            </div>\n\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">SEO Settings</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Meta Title</label>\n                                    <input type=\"text\" id=\"bMetaTitle\" maxlength=\"60\" placeholder=\"SEO optimized title for Google...\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Meta Description</label>\n                                    <textarea id=\"bMetaDesc\" rows=\"4\" maxlength=\"160\" placeholder=\"Write a short, catchy description for search results...\"></textarea>\n                                </div>\n                            </div>\n                        </aside>\n                    </div>\n\n                    <div class=\"modern-table-shell\">\n                        <div class=\"table-head\">\n                            <div>\n                                <h3 style=\"margin:0;font-size:1.02rem;color:var(--text);\">Existing Blogs</h3>\n                                <p class=\"section-subtitle\" style=\"margin-top:6px;\">Published and drafted posts in a cleaner editorial library.</p>\n                            </div>\n                            <div class=\"section-actions\">\n                                <button onclick=\"fetchBlogs()\" class=\"section-refresh-btn\"><i class=\"ri-refresh-line\"></i> Refresh</button>\n                            </div>\n                        </div>\n                        <div id=\"blogsTable\" class=\"record-card-grid\"></div>\n                    </div>\n                </div>\n            </div>"
+        "blogs": "<div id=\"blogs\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section\">\n                    <div class=\"section-header\">\n                        <div>\n                            <h2 id=\"formTitle\" class=\"section-title\">Write Blog</h2>\n                            <p class=\"section-subtitle\">A clean, distraction-free manual editorial workspace with cover upload and SEO settings.</p>\n                        </div>\n                        <div class=\"section-actions\">\n                            <button type=\"button\" id=\"openAllBlogsLibraryBtn\" class=\"ai-tracker-btn-ghost\" style=\"padding:10px 14px;font-size:0.86rem;\"><i class=\"ri-article-line\" style=\"color:#0ea5e9;\"></i> All Blogs Library ↗</button>\n                            <button type=\"button\" id=\"openAiBlogStudioBtn\" class=\"ai-tracker-btn-ghost\" style=\"padding:10px 16px;font-size:0.86rem;\"><i class=\"ri-robot-2-line\" style=\"color:#4f46e5;\"></i> Open AI Blog Studio &amp; Scheduler ↗</button>\n                        </div>\n                    </div>\n\n                    <div class=\"blog-shell\">\n                        <div class=\"editor-shell\">\n                            <form id=\"blogForm\">\n                                <input type=\"hidden\" id=\"editBlogId\">\n                                <input type=\"hidden\" id=\"bImage\">\n\n                                <div id=\"blogCoverDropzone\" class=\"cover-dropzone\" onclick=\"document.getElementById('blogCoverFile').click()\">\n                                    <img id=\"blogCoverPreviewImg\" referrerpolicy=\"no-referrer\" alt=\"Blog cover preview\" style=\"display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;\">\n                                    <div class=\"cover-copy\">\n                                        <div style=\"font-size:2rem;margin-bottom:10px;\">🖼️</div>\n                                        <strong id=\"blogCoverStatusTitle\" style=\"display:block;font-size:1.08rem;\">Upload Cover Image</strong>\n                                        <p id=\"blogCoverStatusHint\" style=\"margin:8px 0 0;color:inherit;\">Drag an image here or click to choose a cover. Image URLs still work too.</p>\n                                    </div>\n                                </div>\n                                <input type=\"file\" id=\"blogCoverFile\" accept=\"image/*\" style=\"display:none;\">\n\n                                <input type=\"text\" id=\"bTitle\" class=\"blog-title-input\" placeholder=\"Untitled story\" required onkeyup=\"generateSlug()\">\n\n                                <div class=\"toolbar-field\" style=\"margin-bottom:16px;\">\n                                    <label>Slug</label>\n                                    <input type=\"text\" id=\"bSlug\" readonly style=\"background:#f8fafc;color:#64748b;\">\n                                </div>\n\n                                <div class=\"form-group\" style=\"margin-bottom:0;\">\n                                    <label style=\"margin-bottom:10px;\">Story Content</label>\n                                    <textarea id=\"bContent\" rows=\"15\" placeholder=\"Start writing your next article...\"></textarea>\n                                </div>\n\n                                <div style=\"display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;\">\n                                    <button type=\"submit\" class=\"btn-publish\" id=\"submitBtn\">Save Blog</button>\n                                    <button type=\"button\" class=\"btn-cancel\" id=\"cancelBtn\" onclick=\"resetForm()\" style=\"display:none;\">Cancel</button>\n                                </div>\n                            </form>\n                        </div>\n\n                        <aside class=\"editor-settings\">\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">Publishing</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Status</label>\n                                    <select id=\"bStatus\" required>\n                                        <option value=\"Published\">Published</option>\n                                        <option value=\"Draft\">Draft</option>\n                                    </select>\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Category</label>\n                                    <select id=\"bCategory\" required>\n                                        <option value=\"\">Select Category</option>\n                                        <option value=\"General\">General</option>\n                                        <option value=\"Digital Marketing\">Digital Marketing</option>\n                                        <option value=\"Web Development\">Web Development</option>\n                                        <option value=\"Instagram Growth\">Instagram Growth</option>\n                                        <option value=\"Business Tips\">Business Tips</option>\n                                        <option value=\"Tech News\">Tech News</option>\n                                    </select>\n                                </div>\n                            </div>\n\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">Discoverability</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Tags</label>\n                                    <input type=\"text\" id=\"bTags\" placeholder=\"SEO, growth, strategy\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Cover Image URL</label>\n                                    <input type=\"text\" id=\"bImageProxy\" placeholder=\"Paste image link here...\">\n                                </div>\n                            </div>\n\n                            <div class=\"settings-block\">\n                                <strong style=\"display:block;font-size:1rem;color:var(--text);margin-bottom:12px;\">SEO Settings</strong>\n                                <div class=\"toolbar-field\" style=\"margin-bottom:12px;\">\n                                    <label>Meta Title</label>\n                                    <input type=\"text\" id=\"bMetaTitle\" maxlength=\"60\" placeholder=\"SEO optimized title for Google...\">\n                                </div>\n                                <div class=\"toolbar-field\" style=\"margin:0;\">\n                                    <label>Meta Description</label>\n                                    <textarea id=\"bMetaDesc\" rows=\"4\" maxlength=\"160\" placeholder=\"Write a short, catchy description for search results...\"></textarea>\n                                </div>\n                            </div>\n                        </aside>\n                    </div>\n                </div>\n            </div>",
+        "all-blogs-section": "<div id=\"all-blogs-section\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section\">\n                    <div class=\"section-header\">\n                        <div>\n                            <h2 class=\"section-title\">All Blogs Library</h2>\n                            <p class=\"section-subtitle\">Browse, search, filter, preview, edit, and track exact publish date &amp; time of every blog.</p>\n                        </div>\n                        <div class=\"section-actions\" style=\"display:flex;gap:8px;flex-wrap:wrap;\">\n                            <button type=\"button\" id=\"allBlogsNewBtn\" class=\"btn-publish\" style=\"padding:10px 16px;font-size:0.86rem;display:inline-flex;align-items:center;gap:6px;\"><i class=\"ri-add-line\"></i> Write New Blog</button>\n                            <button type=\"button\" id=\"allBlogsAiStudioBtn\" class=\"ai-tracker-btn-ghost\" style=\"padding:10px 14px;font-size:0.86rem;\"><i class=\"ri-robot-2-line\" style=\"color:#4f46e5;\"></i> AI Studio</button>\n                            <button type=\"button\" onclick=\"fetchBlogs()\" class=\"section-refresh-btn\"><i class=\"ri-refresh-line\"></i> Refresh</button>\n                        </div>\n                    </div>\n\n                    <div class=\"ai-tracker-kpis\" style=\"margin-bottom:18px;\">\n                        <div class=\"ai-tracker-kpi\">\n                            <div class=\"ai-tracker-kpi-label\">Total Blogs</div>\n                            <div id=\"allBlogsTotalVal\" class=\"ai-tracker-kpi-val\">0</div>\n                            <div class=\"ai-tracker-kpi-sub\">All saved posts</div>\n                        </div>\n                        <div class=\"ai-tracker-kpi\">\n                            <div class=\"ai-tracker-kpi-label\">Published Live</div>\n                            <div id=\"allBlogsPubVal\" class=\"ai-tracker-kpi-val\">0</div>\n                            <div class=\"ai-tracker-kpi-sub\">Visible on site</div>\n                        </div>\n                        <div class=\"ai-tracker-kpi\">\n                            <div class=\"ai-tracker-kpi-label\">Drafts</div>\n                            <div id=\"allBlogsDraftVal\" class=\"ai-tracker-kpi-val\">0</div>\n                            <div class=\"ai-tracker-kpi-sub\">Unpublished drafts</div>\n                        </div>\n                        <div class=\"ai-tracker-kpi\">\n                            <div class=\"ai-tracker-kpi-label\">Latest Post</div>\n                            <div id=\"allBlogsLatestVal\" class=\"ai-tracker-kpi-val\" style=\"font-size:0.9rem;\">—</div>\n                            <div id=\"allBlogsCatVal\" class=\"ai-tracker-kpi-sub\">0 Categories</div>\n                        </div>\n                    </div>\n\n                    <div class=\"modern-table-shell\">\n                        <div class=\"blog-library-toolbar\">\n                            <div class=\"blog-library-controls\">\n                                <input type=\"text\" id=\"allBlogsSearch\" placeholder=\"Search title, slug, category, or tags...\" style=\"flex:1;min-width:210px;\">\n                                <select id=\"allBlogsCategoryFilter\">\n                                    <option value=\"all\">All Categories</option>\n                                </select>\n                                <select id=\"allBlogsSort\">\n                                    <option value=\"newest\">Newest First</option>\n                                    <option value=\"oldest\">Oldest First</option>\n                                    <option value=\"title\">Title (A–Z)</option>\n                                    <option value=\"views\">Most Viewed</option>\n                                </select>\n                            </div>\n                            <div style=\"display:flex;align-items:center;gap:8px;flex-wrap:wrap;\">\n                                <div class=\"ai-tracker-filters\">\n                                    <button type=\"button\" class=\"ai-tracker-filter-btn active\" data-blog-status-filter=\"all\">All</button>\n                                    <button type=\"button\" class=\"ai-tracker-filter-btn\" data-blog-status-filter=\"Published\">Published</button>\n                                    <button type=\"button\" class=\"ai-tracker-filter-btn\" data-blog-status-filter=\"Draft\">Drafts</button>\n                                </div>\n                                <button type=\"button\" id=\"allBlogsViewToggleBtn\" class=\"ai-tracker-btn-ghost\" title=\"Toggle Grid / List View\"><i class=\"ri-list-check-2\"></i> List View</button>\n                            </div>\n                        </div>\n                        <div id=\"allBlogsBulkBar\" class=\"blog-bulk-bar\" style=\"display:none;\">\n                            <div style=\"display:flex;align-items:center;gap:10px;flex-wrap:wrap;\">\n                                <label style=\"display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;font-weight:700;color:#1e1b4b;cursor:pointer;margin:0;\">\n                                    <input type=\"checkbox\" id=\"allBlogsSelectAll\" style=\"width:16px;height:16px;min-height:16px;accent-color:#4f46e5;\"> Select All Visible\n                                </label>\n                                <span id=\"allBlogsSelectedCount\" class=\"modern-status-badge completed\">0 Selected</span>\n                            </div>\n                            <div style=\"display:flex;align-items:center;gap:8px;flex-wrap:wrap;\">\n                                <button type=\"button\" class=\"ai-tracker-btn-ghost\" data-bulk-blog-action=\"publish\" style=\"min-height:34px;padding:6px 10px;\">✅ Publish</button>\n                                <button type=\"button\" class=\"ai-tracker-btn-ghost\" data-bulk-blog-action=\"draft\" style=\"min-height:34px;padding:6px 10px;\">📝 Move to Draft</button>\n                                <select id=\"allBlogsBulkCatSelect\" style=\"background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:5px 10px;font-size:0.78rem;min-height:34px;\">\n                                    <option value=\"Digital Marketing\">Digital Marketing</option>\n                                    <option value=\"Web Development\">Web Development</option>\n                                    <option value=\"Instagram Growth\">Instagram Growth</option>\n                                    <option value=\"Business Tips\">Business Tips</option>\n                                    <option value=\"Tech News\">Tech News</option>\n                                    <option value=\"General\">General</option>\n                                </select>\n                                <button type=\"button\" class=\"ai-tracker-btn-ghost\" data-bulk-blog-action=\"category\" style=\"min-height:34px;padding:6px 10px;\">Move Cat</button>\n                                <button type=\"button\" class=\"ai-tracker-btn-ghost\" data-bulk-blog-action=\"delete\" style=\"min-height:34px;padding:6px 10px;color:#dc2626;border-color:#fecaca;\">🗑️ Delete</button>\n                            </div>\n                        </div>\n                        <div style=\"display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 24px 0;\">\n                            <div id=\"allBlogsResultMeta\" style=\"font-size:0.8rem;color:#64748b;font-weight:600;\"></div>\n                            <label style=\"display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:700;color:#475569;cursor:pointer;margin:0;\">\n                                <input type=\"checkbox\" id=\"allBlogsQuickSelectToggle\" style=\"width:15px;height:15px;min-height:15px;accent-color:#4f46e5;\"> Bulk Select Mode\n                            </label>\n                        </div>\n                        <div id=\"blogsTable\" class=\"record-card-grid\"></div>\n                    </div>\n                </div>\n            </div>",
+        "ai-blogs-section": "<div id=\"ai-blogs-section\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section\">\n                    <div class=\"section-header\">\n                        <div>\n                            <h2 class=\"section-title\">AI Blog Studio &amp; Scheduler</h2>\n                            <p class=\"section-subtitle\">Cross-AI editorial writer, multi-category auto-scheduler, smart topic queue, and live execution trace.</p>\n                        </div>\n                        <div class=\"section-actions\">\n                            <button type=\"button\" id=\"openManualWriteBlogBtn\" class=\"ai-tracker-btn-ghost\" style=\"padding:10px 16px;font-size:0.86rem;\"><i class=\"ri-quill-pen-line\"></i> Open Manual Write Blog ↗</button>\n                        </div>\n                    </div>\n\n                    <div id=\"aiSchedulerStrip\" class=\"ai-scheduler-strip\">\n                        <div class=\"ai-scheduler-strip-main\">\n                            <div class=\"ai-scheduler-strip-title\">\n                                <strong><i class=\"ri-sparkling-2-fill\" style=\"color:#a5b4fc;margin-right:6px;\"></i>Auto-Pilot Command Center</strong>\n                                <span id=\"aiStripStatusPill\" class=\"modern-status-badge draft\">Scheduler: Off</span>\n                                <span id=\"aiStripBusyPill\" class=\"modern-status-badge pending\" style=\"display:none;\">⏳ Generating Now...</span>\n                            </div>\n                            <div class=\"ai-scheduler-strip-meta\">\n                                <span class=\"ai-strip-chip\"><i class=\"ri-timer-line\"></i> Next: <strong id=\"aiStripCountdown\">Loading...</strong></span>\n                                <span class=\"ai-strip-chip\"><i class=\"ri-stack-line\"></i> Queue: <strong id=\"aiStripQueue\">0 topics</strong></span>\n                                <span class=\"ai-strip-chip\"><i class=\"ri-history-line\"></i> Last: <strong id=\"aiStripLastRun\">Never</strong></span>\n                            </div>\n                        </div>\n                        <div class=\"ai-scheduler-strip-actions\">\n                            <button type=\"button\" id=\"aiStripOpenTrackerBtn\" class=\"ai-strip-btn\"><i class=\"ri-bar-chart-box-line\"></i> AI History &amp; Logs</button>\n                            <button type=\"button\" id=\"aiStripToggleBtn\" class=\"ai-strip-btn\"><i class=\"ri-play-circle-line\"></i> Enable</button>\n                            <button type=\"button\" id=\"aiStripRunNowBtn\" class=\"ai-strip-btn primary\"><i class=\"ri-flashlight-line\"></i> Run Next Now</button>\n                        </div>\n                    </div>\n\n                    <div id=\"aiBlogPanel\" class=\"ai-blog-panel\" style=\"display:block;\">\n                        <div class=\"ai-blog-panel-head\">\n                            <div>\n                                <div style=\"display:flex;align-items:center;gap:10px;flex-wrap:wrap;\">\n                                    <strong style=\"font-size:1.08rem;color:#0f172a;display:inline-flex;align-items:center;gap:8px;\"><i class=\"ri-robot-2-line\" style=\"color:#4f46e5;\"></i> Multi-AI Editorial Pipeline</strong>\n                                    <span id=\"aiSchedulerStatusPill\" class=\"modern-status-badge draft\">Scheduler: Off</span>\n                                </div>\n                                <p style=\"margin:4px 0 0;font-size:0.84rem;color:#64748b;\">Research + Clean Photo Guard &rarr; Writer AI &rarr; Cross-AI Fact-Checker &amp; SEO Verifier.</p>\n                                <div id=\"aiResearchStatusBar\" class=\"ai-api-pill-row\"><span class=\"ai-api-pill\">🌐 Checking Live Research APIs...</span></div>\n                            </div>\n                            <div class=\"ai-blog-tabs\">\n                                <button type=\"button\" class=\"ai-blog-tab-btn active\" data-ai-tab=\"instant\">⚡ Instant AI Writer</button>\n                                <button type=\"button\" class=\"ai-blog-tab-btn\" data-ai-tab=\"schedule\">⏱️ Schedule &amp; Queue</button>\n                                <button type=\"button\" class=\"ai-blog-tab-btn\" data-ai-tab=\"tracker\">📊 AI History &amp; Tracker</button>\n                            </div>\n                        </div>\n\n                        <div id=\"aiTabInstant\">\n                            <div class=\"ai-studio-card\">\n                                <div class=\"ai-studio-card-title\">\n                                    <span>🎯 Topic &amp; Editorial Setup</span>\n                                    <span style=\"font-size:0.75rem;color:#64748b;font-weight:600;\">Leave topic blank for AI to invent a trending topic</span>\n                                </div>\n                                <div class=\"ai-blog-grid\">\n                                    <div class=\"toolbar-field\" style=\"margin:0;grid-column:1 / -1;\">\n                                        <label>Blog Topic</label>\n                                        <input type=\"text\" id=\"aiBlogTopic\" placeholder=\"e.g. Instagram Reels Algorithm Tips for 2026 or College A vs College B Honest Review...\">\n                                        <div id=\"aiTopicDupWarning\" class=\"ai-dup-warning\"></div>\n                                    </div>\n                                    <div class=\"toolbar-field\" style=\"margin:0;\">\n                                        <label>Category</label>\n                                        <select id=\"aiBlogCategory\">\n                                            <option value=\"Digital Marketing\">Digital Marketing</option>\n                                            <option value=\"Web Development\">Web Development</option>\n                                            <option value=\"Instagram Growth\">Instagram Growth</option>\n                                            <option value=\"Business Tips\">Business Tips</option>\n                                            <option value=\"Tech News\">Tech News</option>\n                                            <option value=\"General\">General</option>\n                                        </select>\n                                    </div>\n                                    <div class=\"toolbar-field\" style=\"margin:0;\">\n                                        <label>Publish Status</label>\n                                        <select id=\"aiBlogStatus\">\n                                            <option value=\"Published\">Published (Go Live)</option>\n                                            <option value=\"Draft\">Save as Draft</option>\n                                        </select>\n                                    </div>\n                                    <div class=\"toolbar-field\" style=\"margin:0;\">\n                                        <label>Blog Length (Size)</label>\n                                        <select id=\"aiBlogLength\">\n                                            <option value=\"short\">Short (~450–600 words)</option>\n                                            <option value=\"medium\" selected>Medium (~800–1100 words)</option>\n                                            <option value=\"long\">Long / In-Depth (~1400–1800 words)</option>\n                                            <option value=\"comprehensive\">Mega Guide (~2200–2800 words)</option>\n                                            <option value=\"custom\">Custom Word Count...</option>\n                                        </select>\n                                    </div>\n                                    <div class=\"toolbar-field\" style=\"margin:0;\">\n                                        <label>In-Body Photos (Clean No-Poster)</label>\n                                        <select id=\"aiBlogInlineImageCount\">\n                                            <option value=\"0\">0 Photos (Cover Only)</option>\n                                            <option value=\"1\">1 Photo inside blog</option>\n                                            <option value=\"2\" selected>2 Photos inside blog (Recommended)</option>\n                                            <option value=\"3\">3 Photos inside blog</option>\n                                            <option value=\"4\">4 Photos inside blog</option>\n                                            <option value=\"5\">5 Photos inside blog</option>\n                                        </select>\n                                    </div>\n                                    <div id=\"aiBlogCustomWordsWrap\" class=\"toolbar-field\" style=\"margin:0;display:none;grid-column:1 / -1;\">\n                                        <label>Custom Words (250–4000)</label>\n                                        <input type=\"number\" id=\"aiBlogCustomWords\" min=\"250\" max=\"4000\" step=\"50\" value=\"1200\">\n                                    </div>\n                                    <div class=\"toolbar-field\" style=\"margin:0;\">\n                                        <label>Extra Instructions / Keywords (Optional)</label>\n                                        <input type=\"text\" id=\"aiBlogNotes\" placeholder=\"e.g. Hinglish-friendly tone, include comparison table or checklist...\">\n                                    </div>\n                                    <div class=\"toolbar-field\" style=\"margin:0;\">\n                                        <label>Custom Cover Image URL (Optional — auto-picked if blank)</label>\n                                        <input type=\"text\" id=\"aiBlogCustomImage\" placeholder=\"Paste ImgBB or direct image URL...\">\n                                    </div>\n                                </div>\n                            </div>\n\n                            <div class=\"ai-studio-card\" style=\"margin-bottom:14px;\">\n                                <div class=\"ai-studio-card-title\">\n                                    <span>🎛️ Pipeline &amp; Publishing Controls</span>\n                                </div>\n                                <div class=\"ai-blog-grid\">\n                                    <label class=\"ai-switch-card\" for=\"aiBlogUseLiveResearch\">\n                                        <div>\n                                            <div style=\"font-size:0.86rem;font-weight:700;color:#0f172a;\">Live Web, Reddit &amp; Clean Photos</div>\n                                            <div style=\"font-size:0.75rem;color:#64748b;margin-top:2px;\">Fetches real reviews, facts &amp; Vision-verified unique images.</div>\n                                        </div>\n                                        <span class=\"ai-switch\">\n                                            <input type=\"checkbox\" id=\"aiBlogUseLiveResearch\" checked>\n                                            <span class=\"ai-switch-slider\"></span>\n                                        </span>\n                                    </label>\n                                    <label class=\"ai-switch-card\" for=\"aiBlogMirrorImages\" style=\"grid-column:1 / -1;\">\n                                        <div>\n                                            <div style=\"font-size:0.86rem;font-weight:700;color:#0f172a;\">Mirror Photos to Permanent CDN (Cloudinary / ImgBB)</div>\n                                            <div style=\"font-size:0.75rem;color:#64748b;margin-top:2px;\">Downloads external cover &amp; inline images to your host so links never expire or break.</div>\n                                        </div>\n                                        <span class=\"ai-switch\">\n                                            <input type=\"checkbox\" id=\"aiBlogMirrorImages\" checked>\n                                            <span class=\"ai-switch-slider\"></span>\n                                        </span>\n                                    </label>\n                                    <label class=\"ai-switch-card\" for=\"aiBlogAutoPublish\">\n                                        <div>\n                                            <div style=\"font-size:0.86rem;font-weight:700;color:#0f172a;\">Auto-Post After Verification</div>\n                                            <div style=\"font-size:0.75rem;color:#64748b;margin-top:2px;\">Turn off to load the AI draft into Write Blog editor first.</div>\n                                        </div>\n                                        <span class=\"ai-switch\">\n                                            <input type=\"checkbox\" id=\"aiBlogAutoPublish\" checked>\n                                            <span class=\"ai-switch-slider\"></span>\n                                        </span>\n                                    </label>\n                                </div>\n                            </div>\n\n                            <div class=\"ai-launch-bar\">\n                                <div style=\"font-size:0.82rem;color:#475569;\">\n                                    <strong style=\"color:#1e1b4b;\">Ready to run:</strong> Live progress bar &amp; instant Cancel available once started.\n                                </div>\n                                <button type=\"button\" id=\"aiBlogGenerateBtn\" class=\"btn-publish\" style=\"display:inline-flex;align-items:center;gap:8px;padding:12px 24px;\"><i class=\"ri-magic-line\"></i> Create Blog via AI</button>\n                            </div>\n\n                            <div id=\"aiBlogLiveProgressBox\" class=\"ai-live-progress-card\" style=\"display:none;\"></div>\n                            <div id=\"aiBlogLiveResult\" class=\"ai-blog-status-box\" style=\"display:none;\"></div>\n                        </div>\n\n                        <div id=\"aiTabSchedule\" style=\"display:none;\">\n                            <div class=\"ai-studio-card\">\n                                <div class=\"ai-studio-card-title\">\n                                    <span>⏱️ Automation Status, Cadence &amp; IST Window</span>\n                                </div>\n                                <div class=\"ai-blog-grid\">\n                                    <div style=\"grid-column:1 / -1;\">\n                                        <label class=\"ai-switch-card\" for=\"aiScheduleEnabled\">\n                                            <div>\n                                                <div style=\"font-size:0.9rem;font-weight:800;color:#0f172a;\">Enable Automatic Scheduled Blog Posting</div>\n                                                <div style=\"font-size:0.76rem;color:#64748b;margin-top:2px;\">Server automatically generates, cross-AI verifies, and posts fresh blogs across your selected categories.</div>\n                                            </div>\n                                            <span class=\"ai-switch\">\n                                                <input type=\"checkbox\" id=\"aiScheduleEnabled\">\n                                                <span class=\"ai-switch-slider\"></span>\n                                            </span>\n                                        </label>\n                                    </div>\n\n                                    <div class=\"toolbar-field\" style=\"margin:0;\">\n                                        <label>Upload Timing (Interval)</label>\n                                        <select id=\"aiScheduleInterval\">\n                                            <option value=\"30\">Every 30 Minutes</option>\n                                            <option value=\"60\">Every 1 Hour</option>\n                                            <option value=\"180\">Every 3 Hours</option>\n                                            <option value=\"360\">Every 6 Hours</option>\n                                            <option value=\"720\">Every 12 Hours</option>\n                                            <option value=\"1440\" selected>Every 24 Hours (Daily)</option>\n                                            <option value=\"2880\">Every 48 Hours (2 Days)</option>\n                                            <option value=\"10080\">Every 7 Days (Weekly)</option>\n                                            <option value=\"custom\">Custom Minutes...</option>\n                                        </select>\n                                    </div>\n\n                                    <div class=\"toolbar-field\" style=\"margin:0;\">\n                                        <label>Next Run Date &amp; Time (Optional Override)</label>\n                                        <input type=\"datetime-local\" id=\"aiScheduleNextRunInput\">\n                                    </div>\n\n                                    <div id=\"aiScheduleCustomWrap\" class=\"toolbar-field\" style=\"margin:0;display:none;grid-column:1 / -1;\">\n                                        <label>Custom Interval (Minutes, min 15)</label>\n                                        <input type=\"number\" id=\"aiScheduleCustomMinutes\" min=\"15\" max=\"10080\" value=\"60\">\n                                    </div>\n\n                                    <div class=\"toolbar-field\" style=\"margin:0;grid-column:1 / -1;\">\n                                        <div class=\"ai-window-box\">\n                                            <label style=\"display:inline-flex;align-items:center;gap:12px;margin:0;cursor:pointer;text-transform:none;letter-spacing:0;\">\n                                                <span class=\"ai-switch\">\n                                                    <input type=\"checkbox\" id=\"aiScheduleWindowEnabled\">\n                                                    <span class=\"ai-switch-slider\"></span>\n                                                </span>\n                                                <span style=\"font-size:0.85rem;color:#0f172a;font-weight:700;\">Active Posting Hours Only (IST)</span>\n                                            </label>\n                                            <div style=\"display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.82rem;color:#475569;\">\n                                                <span>Between</span>\n                                                <select id=\"aiScheduleStartHour\" style=\"width:auto;min-width:104px;\">\n                                                    <option value=\"6\">06:00 AM</option><option value=\"7\">07:00 AM</option><option value=\"8\">08:00 AM</option>\n                                                    <option value=\"9\" selected>09:00 AM</option><option value=\"10\">10:00 AM</option><option value=\"11\">11:00 AM</option>\n                                                    <option value=\"12\">12:00 PM</option>\n                                                </select>\n                                                <span>and</span>\n                                                <select id=\"aiScheduleEndHour\" style=\"width:auto;min-width:104px;\">\n                                                    <option value=\"18\">06:00 PM</option><option value=\"19\">07:00 PM</option><option value=\"20\">08:00 PM</option>\n                                                    <option value=\"21\">09:00 PM</option><option value=\"22\" selected>10:00 PM</option><option value=\"23\">11:00 PM</option>\n                                                </select>\n                                            </div>\n                                        </div>\n                                    </div>\n                                </div>\n                            </div>\n\n                            <div class=\"ai-studio-card\">\n                                <div class=\"ai-studio-card-title\">\n                                    <span>📚 Categories, Writing Style &amp; Media Rules</span>\n                                </div>\n                                <div class=\"ai-blog-grid\">\n                                    <div class=\"toolbar-field\" style=\"margin:0;grid-column:1 / -1;\">\n                                        <div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;\">\n                                            <label style=\"margin:0;\">Target Categories (Select 1 or Multiple — Auto-Rotates!)</label>\n                                            <button type=\"button\" id=\"aiScheduleSelectAllCatsBtn\" class=\"ai-tracker-btn-ghost\" style=\"padding:4px 10px;font-size:0.74rem;min-height:28px;\">Select All 6</button>\n                                        </div>\n                                        <div id=\"aiScheduleCategoryChips\" class=\"ai-cat-chip-grid\">\n                                            <label class=\"ai-cat-chip selected\"><input type=\"checkbox\" name=\"aiSchedCat\" value=\"Digital Marketing\" checked> Digital Marketing</label>\n                                            <label class=\"ai-cat-chip\"><input type=\"checkbox\" name=\"aiSchedCat\" value=\"Web Development\"> Web Development</label>\n                                            <label class=\"ai-cat-chip\"><input type=\"checkbox\" name=\"aiSchedCat\" value=\"Instagram Growth\"> Instagram Growth</label>\n                                            <label class=\"ai-cat-chip\"><input type=\"checkbox\" name=\"aiSchedCat\" value=\"Business Tips\"> Business Tips</label>\n                                            <label class=\"ai-cat-chip\"><input type=\"checkbox\" name=\"aiSchedCat\" value=\"Tech News\"> Tech News</label>\n                                            <label class=\"ai-cat-chip\"><input type=\"checkbox\" name=\"aiSchedCat\" value=\"General\"> General</label>\n                                        </div>\n                                    </div>\n\n                                    <div class=\"toolbar-field\" style=\"margin:0;\">\n                                        <label>Category Rotation Mode</label>\n                                        <select id=\"aiScheduleRotationMode\">\n                                            <option value=\"round_robin\" selected>Rotate Evenly (Round-Robin)</option>\n                                            <option value=\"auto_match\">Smart Auto-Match per Topic</option>\n                                            <option value=\"random\">Random Mix from Selected</option>\n                                        </select>\n                                    </div>\n\n                                    <div class=\"toolbar-field\" style=\"margin:0;\">\n                                        <label>Scheduled Post Status</label>\n                                        <select id=\"aiScheduleStatus\">\n                                            <option value=\"Published\">Published (Auto-Live)</option>\n                                            <option value=\"Draft\">Draft (Review First)</option>\n                                        </select>\n                                    </div>\n\n                                    <div class=\"toolbar-field\" style=\"margin:0;\">\n                                        <label>Default Blog Length</label>\n                                        <select id=\"aiScheduleLength\">\n                                            <option value=\"short\">Short (~450–600 words)</option>\n                                            <option value=\"medium\" selected>Medium (~800–1100 words)</option>\n                                            <option value=\"long\">Long / In-Depth (~1400–1800 words)</option>\n                                            <option value=\"comprehensive\">Mega Guide (~2200–2800 words)</option>\n                                            <option value=\"custom\">Custom Word Count...</option>\n                                        </select>\n                                    </div>\n\n                                    <div class=\"toolbar-field\" style=\"margin:0;\">\n                                        <label>Writing Tone &amp; Audience Style</label>\n                                        <select id=\"aiScheduleTone\">\n                                            <option value=\"editorial\" selected>Editorial &amp; Analytical (Pro SEO)</option>\n                                            <option value=\"conversational\">Friendly &amp; Conversational</option>\n                                            <option value=\"hinglish_friendly\">Indian Audience (Clear &amp; Relatable)</option>\n                                            <option value=\"news_brief\">Crisp News &amp; Takeaways</option>\n                                        </select>\n                                    </div>\n\n                                    <div id=\"aiScheduleCustomWordsWrap\" class=\"toolbar-field\" style=\"margin:0;display:none;grid-column:1 / -1;\">\n                                        <label>Custom Words (250–4000)</label>\n                                        <input type=\"number\" id=\"aiScheduleCustomWords\" min=\"250\" max=\"4000\" step=\"50\" value=\"1200\">\n                                    </div>\n\n                                    <div class=\"toolbar-field\" style=\"margin:0;\">\n                                        <label>Default In-Body Photos (Clean No-Poster)</label>\n                                        <select id=\"aiScheduleInlineImageCount\">\n                                            <option value=\"0\">0 Photos (Cover Only)</option>\n                                            <option value=\"1\">1 Photo inside blog</option>\n                                            <option value=\"2\" selected>2 Photos inside blog</option>\n                                            <option value=\"3\">3 Photos inside blog</option>\n                                            <option value=\"4\">4 Photos inside blog</option>\n                                            <option value=\"5\">5 Photos inside blog</option>\n                                        </select>\n                                    </div>\n\n                                    <div class=\"toolbar-field\" style=\"margin:0;display:flex;align-items:flex-end;\">\n                                        <label class=\"ai-switch-card\" for=\"aiScheduleLiveResearch\" style=\"width:100%;padding:9px 13px;\">\n                                            <span style=\"font-size:0.84rem;color:#0f172a;font-weight:700;text-transform:none;letter-spacing:0;\">Live Web, Reddit &amp; Clean Photos</span>\n                                            <span class=\"ai-switch\">\n                                                <input type=\"checkbox\" id=\"aiScheduleLiveResearch\" checked>\n                                                <span class=\"ai-switch-slider\"></span>\n                                            </span>\n                                        </label>\n                                    </div>\n\n                                    <div class=\"toolbar-field\" style=\"margin:0;\">\n                                        <label class=\"ai-switch-card\" for=\"aiScheduleMirrorImages\" style=\"width:100%;padding:10px 13px;\">\n                                            <span style=\"font-size:0.84rem;color:#0f172a;font-weight:700;text-transform:none;letter-spacing:0;\">Mirror Photos to Cloudinary/ImgBB</span>\n                                            <span class=\"ai-switch\">\n                                                <input type=\"checkbox\" id=\"aiScheduleMirrorImages\" checked>\n                                                <span class=\"ai-switch-slider\"></span>\n                                            </span>\n                                        </label>\n                                    </div>\n                                    <div class=\"toolbar-field\" style=\"margin:0;\">\n                                        <label class=\"ai-switch-card\" for=\"aiScheduleWaAlerts\" style=\"width:100%;padding:10px 13px;\">\n                                            <span style=\"font-size:0.84rem;color:#0f172a;font-weight:700;text-transform:none;letter-spacing:0;\">📲 WhatsApp Alerts on Auto-Post</span>\n                                            <span class=\"ai-switch\">\n                                                <input type=\"checkbox\" id=\"aiScheduleWaAlerts\">\n                                                <span class=\"ai-switch-slider\"></span>\n                                            </span>\n                                        </label>\n                                    </div>\n                                    <div class=\"toolbar-field\" style=\"margin:0;grid-column:1 / -1;\">\n                                        <label>WhatsApp Alert Number (Optional — uses .env ADMIN_WHATSAPP_NUMBER if blank)</label>\n                                        <input type=\"text\" id=\"aiScheduleWaNumber\" placeholder=\"e.g. 918302485826 (leave blank to use default .env admin number)\">\n                                    </div>\n                                    <div class=\"toolbar-field\" style=\"margin:0;grid-column:1 / -1;\">\n                                        <label>Default Niche / Topic Theme</label>\n                                        <input type=\"text\" id=\"aiScheduleNiche\" placeholder=\"Digital Marketing, SEO, Social Media Growth, Web Development, College Reviews...\">\n                                    </div>\n\n                                    <div class=\"toolbar-field\" style=\"margin:0;grid-column:1 / -1;\">\n                                        <label>Default Extra Instructions / Keywords for Scheduled Posts (Optional)</label>\n                                        <input type=\"text\" id=\"aiScheduleNotes\" placeholder=\"e.g. Include pros/cons table for vs topics, practical checklist, actionable Indian examples...\">\n                                    </div>\n                                </div>\n                            </div>\n\n                            <div class=\"ai-studio-card\">\n                                <div class=\"ai-studio-card-title\">\n                                    <span>🧠 Smart Topic Queue (Optional — Auto-picks fresh trends when empty)</span>\n                                    <span id=\"aiQueueCountBadge\" class=\"modern-status-badge draft\">0 Topics Queued</span>\n                                </div>\n                                <div class=\"ai-queue-builder\" style=\"border:none;padding:0;background:transparent;\">\n                                    <div class=\"ai-queue-quick-row\">\n                                        <input type=\"text\" id=\"aiQueueQuickTopic\" placeholder=\"Type a new blog topic to add to queue...\" style=\"background:#fff;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px 13px;font-size:0.9rem;\">\n                                        <select id=\"aiQueueQuickCategory\" style=\"background:#fff;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px 12px;font-size:0.88rem;\">\n                                            <option value=\"\">Auto-Rotate Category</option>\n                                            <option value=\"Digital Marketing\">Digital Marketing</option>\n                                            <option value=\"Web Development\">Web Development</option>\n                                            <option value=\"Instagram Growth\">Instagram Growth</option>\n                                            <option value=\"Business Tips\">Business Tips</option>\n                                            <option value=\"Tech News\">Tech News</option>\n                                            <option value=\"General\">General</option>\n                                        </select>\n                                        <button type=\"button\" id=\"aiQueueQuickAddBtn\" class=\"ai-tracker-btn-ghost\" style=\"min-height:44px;\"><i class=\"ri-add-line\"></i> Add Topic</button>\n                                    </div>\n                                    <textarea id=\"aiScheduleQueue\" rows=\"5\" placeholder=\"Instagram Reels Growth Tips 2026&#10;Tech News | Best AI Coding Tools Compared&#10;General | College A vs College B Honest Review\" style=\"width:100%;box-sizing:border-box;background:#fff;border:1.5px solid #cbd5e1;border-radius:12px;padding:11px 13px;font-size:0.9rem;line-height:1.5;\"></textarea>\n                                    <div class=\"ai-queue-actions-bar\">\n                                        <div style=\"display:flex;gap:8px;flex-wrap:wrap;\">\n                                            <button type=\"button\" id=\"aiSuggestTopicsBtn\" class=\"ai-tracker-btn-ghost\" style=\"border-color:#a5b4fc;color:#4338ca;background:#eef2ff;\"><i class=\"ri-sparkling-line\"></i> AI Suggest 6 Topics</button>\n                                            <button type=\"button\" id=\"aiShuffleQueueBtn\" class=\"ai-tracker-btn-ghost\"><i class=\"ri-shuffle-line\"></i> Shuffle</button>\n                                            <button type=\"button\" id=\"aiClearQueueBtn\" class=\"ai-tracker-btn-ghost\" style=\"color:#dc2626;border-color:#fecaca;\"><i class=\"ri-delete-bin-line\"></i> Clear</button>\n                                        </div>\n                                        <small style=\"color:#64748b;\">Tip: Prefix any line with <code>Category | Topic</code> to override category.</small>\n                                    </div>\n                                    <div id=\"aiSuggestTopicsBox\" class=\"ai-suggest-box\" style=\"display:none;\"></div>\n                                </div>\n                            </div>\n\n                            <div class=\"ai-launch-bar\" style=\"margin-bottom:16px;\">\n                                <div id=\"aiScheduleMetaInfo\" style=\"font-size:0.82rem;color:#475569;\">Next run: Not scheduled</div>\n                                <button type=\"button\" id=\"aiScheduleSaveBtn\" class=\"btn-publish\" style=\"display:inline-flex;align-items:center;gap:8px;\"><i class=\"ri-save-line\"></i> Save Schedule Settings</button>\n                            </div>\n\n                            <div class=\"ai-tracker-card\" style=\"margin-bottom:0;\">\n                                <div class=\"ai-tracker-card-head\" style=\"margin-bottom:6px;\">\n                                    <strong style=\"font-size:0.92rem;color:#0f172a;\">Recent AI Auto-Blog Runs</strong>\n                                </div>\n                                <div id=\"aiBlogHistoryList\" class=\"ai-blog-history-list\"></div>\n                            </div>\n                        </div>\n\n                        <div id=\"aiTabTracker\" style=\"display:none;\">\n                            <div class=\"ai-tracker-kpis\">\n                                <div class=\"ai-tracker-kpi\">\n                                    <div class=\"ai-tracker-kpi-label\">Scheduler Status</div>\n                                    <div id=\"aiTrackStateVal\" class=\"ai-tracker-kpi-val\">Paused</div>\n                                    <div id=\"aiTrackStateSub\" class=\"ai-tracker-kpi-sub\">Interval: —</div>\n                                </div>\n                                <div class=\"ai-tracker-kpi\">\n                                    <div class=\"ai-tracker-kpi-label\">Next Scheduled Run</div>\n                                    <div id=\"aiTrackCountdownVal\" class=\"ai-tracker-kpi-val\">Not Scheduled</div>\n                                    <div id=\"aiTrackCountdownSub\" class=\"ai-tracker-kpi-sub\">—</div>\n                                </div>\n                                <div class=\"ai-tracker-kpi\">\n                                    <div class=\"ai-tracker-kpi-label\">Topic Queue</div>\n                                    <div id=\"aiTrackQueueVal\" class=\"ai-tracker-kpi-val\">0 Queued</div>\n                                    <div id=\"aiTrackQueueSub\" class=\"ai-tracker-kpi-sub\">Auto-trending mode</div>\n                                </div>\n                                <div class=\"ai-tracker-kpi\">\n                                    <div class=\"ai-tracker-kpi-label\">Run Health (Last 50)</div>\n                                    <div id=\"aiTrackHealthVal\" class=\"ai-tracker-kpi-val\">0 Success</div>\n                                    <div id=\"aiTrackHealthSub\" class=\"ai-tracker-kpi-sub\">0 Scheduled • 0 Manual</div>\n                                </div>\n                            </div>\n\n                            <div class=\"ai-tracker-card\">\n                                <div class=\"ai-tracker-card-head\">\n                                    <div>\n                                        <strong style=\"font-size:0.95rem;color:#0f172a;\">Active Schedule Blueprint</strong>\n                                        <div id=\"aiTrackerBlueprintText\" style=\"font-size:0.8rem;color:#475569;margin-top:4px;line-height:1.5;\">Loading settings...</div>\n                                        <div id=\"aiTrackerErrorBanner\" style=\"display:none;margin-top:6px;padding:8px 10px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:0.78rem;font-weight:600;\"></div>\n                                    </div>\n                                    <div style=\"display:flex;gap:8px;flex-wrap:wrap;\">\n                                        <button type=\"button\" id=\"aiTrackerRefreshBtn\" class=\"ai-tracker-btn-ghost\"><i class=\"ri-refresh-line\"></i> Refresh</button>\n                                        <button type=\"button\" id=\"aiTrackerToggleBtn\" class=\"ai-tracker-btn-ghost\"><i class=\"ri-play-circle-line\"></i> Enable</button>\n                                        <button type=\"button\" id=\"aiTrackerRunNowBtn\" class=\"btn-publish\" style=\"padding:8px 14px;font-size:0.82rem;display:inline-flex;align-items:center;gap:6px;\"><i class=\"ri-flashlight-line\"></i> Run Next Slot Now</button>\n                                    </div>\n                                </div>\n                            </div>\n\n                            <div class=\"ai-tracker-card\">\n                                <div class=\"ai-tracker-card-head\" style=\"margin-bottom:6px;\">\n                                    <div>\n                                        <strong style=\"font-size:0.95rem;color:#0f172a;\">📈 Blog Views &amp; Top Performing Posts</strong>\n                                        <div id=\"aiAnalyticsSummaryLine\" style=\"font-size:0.78rem;color:#64748b;margin-top:2px;\">Loading blog analytics...</div>\n                                    </div>\n                                </div>\n                                <div id=\"aiTopBlogsList\" class=\"ai-top-blogs-list\"></div>\n                            </div>\n\n                            <div class=\"ai-tracker-card\">\n                                <div class=\"ai-tracker-card-head\">\n                                    <div>\n                                        <strong style=\"font-size:0.95rem;color:#0f172a;\">Upcoming Scheduled Posts</strong>\n                                        <div style=\"font-size:0.78rem;color:#64748b;margin-top:2px;\">Exact future slots based on your active interval, rotation &amp; topic queue.</div>\n                                    </div>\n                                </div>\n                                <div id=\"aiTrackerUpcomingList\" class=\"ai-tracker-upcoming-list\"></div>\n                            </div>\n\n                            <div class=\"ai-tracker-card\" style=\"margin-bottom:0;\">\n                                <div class=\"ai-tracker-card-head\">\n                                    <div>\n                                        <strong style=\"font-size:0.95rem;color:#0f172a;\">Complete AI Blog History &amp; Execution Logs</strong>\n                                        <div style=\"font-size:0.78rem;color:#64748b;margin-top:2px;\">Inspect every AI model step, response excerpt, cover photo, and errors.</div>\n                                    </div>\n                                    <div class=\"ai-tracker-filters\">\n                                        <button type=\"button\" class=\"ai-tracker-filter-btn active\" data-ai-log-filter=\"all\">All</button>\n                                        <button type=\"button\" class=\"ai-tracker-filter-btn\" data-ai-log-filter=\"scheduled\">Auto-Scheduled</button>\n                                        <button type=\"button\" class=\"ai-tracker-filter-btn\" data-ai-log-filter=\"manual\">Manual AI</button>\n                                        <button type=\"button\" class=\"ai-tracker-filter-btn\" data-ai-log-filter=\"failed\">Failed</button>\n                                        <input type=\"text\" id=\"aiTrackerHistorySearch\" placeholder=\"Search title/model...\" style=\"padding:6px 10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:0.78rem;min-width:165px;\">\n                                    </div>\n                                </div>\n                                <div id=\"aiTrackerHistoryList\" class=\"ai-blog-history-list\" style=\"max-height:420px;\"></div>\n                            </div>\n                        </div>\n                    </div>\n                </div>\n            </div>"
     };
 
     function mountSections(sectionIds) {
@@ -14,13 +16,21 @@
     }
 
     window.mountAdminContentKnowledgeSections = function () {
-        mountSections(["resources-section", "blogs"]);
+        mountSections(["resources-section", "blogs", "all-blogs-section", "ai-blogs-section"]);
         if (typeof window.bindContentKnowledgeEvents === 'function') {
             window.bindContentKnowledgeEvents();
         }
         const blogsSection = document.getElementById('blogs');
         if (blogsSection?.classList.contains('active') && typeof window.initBlogEditor === 'function') {
             window.initBlogEditor();
+        }
+        const allBlogsSection = document.getElementById('all-blogs-section');
+        if (allBlogsSection?.classList.contains('active') && typeof window.fetchBlogs === 'function') {
+            window.fetchBlogs();
+        }
+        const aiBlogsSection = document.getElementById('ai-blogs-section');
+        if (aiBlogsSection?.classList.contains('active') && typeof window.fetchAutoBlogConfig === 'function') {
+            window.fetchAutoBlogConfig();
         }
     };
 })();
@@ -175,45 +185,211 @@ function setBlogEditorContent(html) {
     });
 }
 
+let blogLibraryStatusFilter = 'all';
+let blogLibraryListView = false;
+let selectedBlogIds = new Set();
+let blogLibrarySelectMode = false;
+
+async function copyTextWithButtonFeedback(text, btn, fallbackLabel = 'Copy text:') {
+    const value = String(text || '').trim();
+    if (!value) return;
+    try {
+        await navigator.clipboard.writeText(value);
+        if (btn) {
+            const oldHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="ri-check-line" style="color:#16a34a;"></i>';
+            setTimeout(() => { btn.innerHTML = oldHtml; }, 1300);
+        }
+    } catch (_e) {
+        prompt(fallbackLabel, value);
+    }
+}
+
+function buildAdminBlogFallbackCaption(item) {
+    const title = String(item?.title || 'New Blog Post').trim();
+    const slug = String(item?.slug || '').trim();
+    const url = slug ? `${window.location.origin}/blog/${encodeURIComponent(slug)}` : '';
+    const rawCat = String(item?.category || 'VibeSphere').replace(/[^a-zA-Z0-9]+/g, '');
+    return `🚀 ${title}\n\nRead the full breakdown on VibeSphere Media${url ? `:\n👉 ${url}` : ''}\n\n#${rawCat || 'VibeSphere'} #VibeSphereMedia #DigitalGrowth`;
+}
+
+function updateAllBlogsBulkBarUI(visibleFiltered = []) {
+    const bulkBar = document.getElementById('allBlogsBulkBar');
+    const countEl = document.getElementById('allBlogsSelectedCount');
+    const selectAllEl = document.getElementById('allBlogsSelectAll');
+    const quickBtn = document.getElementById('allBlogsQuickSelectToggle');
+    const selectedCount = selectedBlogIds.size;
+
+    if (bulkBar) {
+        bulkBar.style.display = (blogLibrarySelectMode || selectedCount > 0) ? 'flex' : 'none';
+    }
+    if (countEl) {
+        countEl.textContent = `${selectedCount} selected`;
+    }
+    if (selectAllEl) {
+        const visibleIds = visibleFiltered.map((b) => String(b._id)).filter(Boolean);
+        const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedBlogIds.has(id));
+        selectAllEl.checked = allVisibleSelected;
+        selectAllEl.indeterminate = !allVisibleSelected && visibleIds.some((id) => selectedBlogIds.has(id));
+    }
+    if (quickBtn) {
+        quickBtn.classList.toggle('active', blogLibrarySelectMode || selectedCount > 0);
+        quickBtn.innerHTML = blogLibrarySelectMode
+            ? '<i class="ri-checkbox-multiple-line"></i> Done Selecting'
+            : '<i class="ri-checkbox-multiple-line"></i> Select';
+    }
+}
+
+function getBlogPostedTimestamp(blog) {
+    if (blog?.date) return blog.date;
+    if (blog?.createdAt) return blog.createdAt;
+    if (blog?._id && String(blog._id).length === 24) {
+        try { return new Date(parseInt(String(blog._id).substring(0, 8), 16) * 1000).toISOString(); } catch (_e) { }
+    }
+    return null;
+}
+
+function renderAllBlogsLibrary() {
+    const grid = document.getElementById('blogsTable');
+    if (!grid) return;
+
+    const list = Array.isArray(allBlogs) ? allBlogs : [];
+    const validIdSet = new Set(list.map((b) => String(b._id)));
+    selectedBlogIds = new Set([...selectedBlogIds].filter((id) => validIdSet.has(id)));
+    const totalEl = document.getElementById('allBlogsTotalVal');
+    const pubEl = document.getElementById('allBlogsPubVal');
+    const draftEl = document.getElementById('allBlogsDraftVal');
+    const latestEl = document.getElementById('allBlogsLatestVal');
+    const catCountEl = document.getElementById('allBlogsCatVal');
+    const catSelectEl = document.getElementById('allBlogsCategoryFilter');
+    const metaEl = document.getElementById('allBlogsResultMeta');
+
+    const pubCount = list.filter((b) => (b.status || 'Published') === 'Published').length;
+    const draftCount = list.length - pubCount;
+    const uniqueCats = [...new Set(list.map((b) => String(b.category || 'General').trim()).filter(Boolean))];
+    if (totalEl) totalEl.textContent = String(list.length);
+    if (pubEl) pubEl.textContent = String(pubCount);
+    if (draftEl) draftEl.textContent = String(draftCount);
+    if (catCountEl) catCountEl.textContent = `${uniqueCats.length} Categor${uniqueCats.length === 1 ? 'y' : 'ies'}`;
+
+    const sortedByDateDesc = [...list].sort((a, b) => new Date(getBlogPostedTimestamp(b) || 0) - new Date(getBlogPostedTimestamp(a) || 0));
+    if (latestEl) {
+        latestEl.textContent = sortedByDateDesc[0] ? formatAdminDateTime(getBlogPostedTimestamp(sortedByDateDesc[0])) : '—';
+    }
+
+    if (catSelectEl) {
+        const prevCat = catSelectEl.value || 'all';
+        catSelectEl.innerHTML = `<option value="all">All Categories (${list.length})</option>` +
+            uniqueCats.map((cat) => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
+        catSelectEl.value = uniqueCats.includes(prevCat) ? prevCat : 'all';
+    }
+
+    const searchQ = String(document.getElementById('allBlogsSearch')?.value || '').trim().toLowerCase();
+    const catFilter = catSelectEl?.value || 'all';
+    const sortMode = document.getElementById('allBlogsSort')?.value || 'newest';
+
+    const filtered = list.filter((blog) => {
+        const statusLabel = blog.status || 'Published';
+        const catLabel = String(blog.category || 'General').trim();
+        if (blogLibraryStatusFilter !== 'all' && statusLabel !== blogLibraryStatusFilter) return false;
+        if (catFilter !== 'all' && catLabel !== catFilter) return false;
+        if (searchQ) {
+            const hay = `${blog.title || ''} ${blog.slug || ''} ${catLabel} ${blog.tags || ''} ${blog.metaDesc || ''}`.toLowerCase();
+            if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+    });
+
+    filtered.sort((a, b) => {
+        if (sortMode === 'views') {
+            return Number(b.views || 0) - Number(a.views || 0);
+        }
+        if (sortMode === 'oldest') {
+            return new Date(getBlogPostedTimestamp(a) || 0) - new Date(getBlogPostedTimestamp(b) || 0);
+        }
+        if (sortMode === 'title') {
+            return String(a.title || '').localeCompare(String(b.title || ''));
+        }
+        return new Date(getBlogPostedTimestamp(b) || 0) - new Date(getBlogPostedTimestamp(a) || 0);
+    });
+
+    grid.classList.toggle('list-view', blogLibraryListView);
+    if (metaEl) {
+        metaEl.textContent = `Showing ${filtered.length} of ${list.length} blog${list.length === 1 ? '' : 's'}`;
+    }
+
+    updateAllBlogsBulkBarUI(filtered);
+
+    if (!filtered.length) {
+        grid.innerHTML = `<div class="chat-empty" style="grid-column:1/-1;">${list.length ? 'No blogs match your current search/filter.' : 'No blogs found yet. Drafts and published stories will appear here.'}</div>`;
+        return;
+    }
+
+    grid.innerHTML = filtered.map((blog) => {
+        const blogId = String(blog._id || '');
+        const isSelected = selectedBlogIds.has(blogId);
+        const displayTitle = blog.title || blog.titleHinglish || blog.titleHindi || 'Untitled';
+        const statusLabel = blog.status || 'Published';
+        const nextStatus = statusLabel === 'Published' ? 'Draft' : 'Published';
+        const catLabel = blog.category || 'General';
+        const postedDateTime = formatAdminDateTime(getBlogPostedTimestamp(blog));
+        const viewsCount = Number(blog.views || 0);
+        const isAi = Boolean(blog.aiGenerated);
+        const captionText = String(blog.socialCaption || '').trim() || buildAdminBlogFallbackCaption(blog);
+        const plainBody = String(blog.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        const wordCount = plainBody ? plainBody.split(' ').length : 0;
+        const snippet = String(blog.metaDesc || blog.excerpt || plainBody || 'Saved in the editorial library.').slice(0, 120);
+
+        return `
+            <article class="blog-archive-card${isSelected ? ' is-selected' : ''}" data-blog-card-id="${escapeHtml(blogId)}">
+                <div class="blog-archive-cover-wrap">
+                    <input type="checkbox" class="blog-card-select-check" data-select-blog-id="${escapeHtml(blogId)}" ${isSelected ? 'checked' : ''} title="Select for bulk actions">
+                    ${blog.image
+                        ? `<img src="${escapeHtml(blog.image)}" referrerpolicy="no-referrer" alt="${escapeHtml(displayTitle)}" onerror="this.style.display='none'">`
+                        : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-weight:700;font-size:0.86rem;">No Cover Image</div>`}
+                    <span class="blog-archive-cat-pill">${escapeHtml(catLabel)}</span>
+                </div>
+                <div class="blog-archive-body">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="blog-status-toggle-btn ${statusLabel === 'Published' ? 'is-published' : 'is-draft'}" data-toggle-blog-status-id="${escapeHtml(blogId)}" data-next-status="${nextStatus}" title="Click to switch to ${nextStatus}">
+                            ${statusLabel === 'Published' ? '● Published' : '○ Draft'}
+                        </button>
+                        <span style="font-size:0.74rem;font-weight:700;padding:2px 8px;border-radius:999px;background:${isAi ? '#eef2ff' : '#f1f5f9'};color:${isAi ? '#4338ca' : '#475569'};">
+                            ${isAi ? '🤖 AI' : '✍️ Manual'}
+                        </span>
+                    </div>
+                    <h3 style="margin:10px 0 6px;font-size:1rem;line-height:1.35;color:#0f172a;">${escapeHtml(displayTitle)}</h3>
+                    <p style="margin:0;color:#64748b;font-size:0.84rem;line-height:1.55;">${escapeHtml(snippet)}${snippet.length >= 120 ? '…' : ''}</p>
+                    <div style="margin-top:8px;font-size:0.74rem;color:#64748b;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                        <span title="Total Views">👁️ <strong>${viewsCount.toLocaleString('en-IN')}</strong></span>
+                        ${wordCount ? `<span>📝 ${wordCount}w</span>` : ''}
+                        <span title="Posted date & time"><i class="ri-time-line" style="color:#6366f1;"></i> ${escapeHtml(postedDateTime)}</span>
+                    </div>
+                    <div class="blog-archive-footer">
+                        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                            ${blog.slug ? `<a class="modern-action-btn" href="/blog/${encodeURIComponent(blog.slug)}" target="_blank" rel="noopener" title="Open Live Blog"><i class="ri-external-link-line"></i></a>` : ''}
+                            ${blog.slug ? `<button type="button" class="modern-action-btn" data-copy-blog-slug="${escapeHtml(blog.slug)}" title="Copy Live URL"><i class="ri-link"></i></button>` : ''}
+                            <button type="button" class="modern-action-btn" data-copy-blog-caption="${escapeHtml(captionText)}" title="Copy Ready WhatsApp/LinkedIn Caption"><i class="ri-share-forward-line"></i></button>
+                            <button type="button" class="modern-action-btn" data-ai-refresh-blog-id="${escapeHtml(blogId)}" title="AI Rewrite & Refresh for 2026 (keeps URL & views)">✨</button>
+                        </div>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <button type="button" class="modern-action-btn" onclick="prepareEdit('${blog._id}')" title="Edit in Write Blog"><i class="ri-pencil-line"></i></button>
+                            <button type="button" class="modern-action-btn" onclick="deleteBlog('${blog._id}')" title="Delete Blog"><i class="ri-delete-bin-6-line"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        `;
+    }).join('');
+}
+
 async function fetchBlogs() {
     try {
         const res = await fetch('/api/blogs?raw=1', { credentials: 'include' });
         if (!res.ok) throw new Error('Failed to fetch blogs');
-        allBlogs = await res.json();
-        const grid = document.getElementById('blogsTable');
-        if (!grid) return;
-        grid.innerHTML = '';
-        allBlogs = Array.isArray(allBlogs) ? allBlogs : [];
-        if (!allBlogs.length) {
-            grid.innerHTML = '<div class="chat-empty" style="grid-column:1/-1;">No blogs found yet. Drafts and published stories will appear here.</div>';
-            return;
-        }
-        grid.innerHTML = allBlogs.map((blog) => {
-            const displayTitle = blog.title || blog.titleHinglish || blog.titleHindi || 'Untitled';
-            const statusLabel = blog.status || 'Published';
-            return `
-                <article class="blog-archive-card">
-                    ${blog.image
-                        ? `<img src="${escapeHtml(blog.image)}" referrerpolicy="no-referrer" alt="${escapeHtml(displayTitle)}" onerror="this.style.display='none'">`
-                        : `<div style="height:160px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#eff6ff,#f8fafc);color:#64748b;font-weight:700;">No Cover Image</div>`}
-                    <div class="blog-archive-body">
-                        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
-                            ${renderModernStatusBadge(statusLabel, statusLabel)}
-                            <span style="font-size:0.78rem;color:#64748b;">${formatAdminDate(blog.date)}</span>
-                        </div>
-                        <h3 style="margin:14px 0 8px;font-size:1rem;color:#0f172a;">${escapeHtml(displayTitle)}</h3>
-                        <p style="margin:0;color:#64748b;font-size:0.86rem;line-height:1.6;min-height:44px;">${escapeHtml((blog.metaDesc || blog.excerpt || 'Published in the editorial library.').slice(0, 110))}</p>
-                        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;">
-                            <span style="font-size:0.8rem;color:#94a3b8;">${escapeHtml(blog.category || 'General')}</span>
-                            <div style="display:flex;gap:8px;">
-                                <button class="modern-action-btn" onclick="prepareEdit('${blog._id}')" title="Edit Blog"><i class="ri-pencil-line"></i></button>
-                                <button class="modern-action-btn" onclick="deleteBlog('${blog._id}')" title="Delete Blog"><i class="ri-delete-bin-6-line"></i></button>
-                            </div>
-                        </div>
-                    </div>
-                </article>
-            `;
-        }).join('');
+        const data = await res.json();
+        allBlogs = Array.isArray(data) ? data : [];
+        renderAllBlogsLibrary();
     } catch (e) {
         console.error('Fetch blogs error:', e);
     }
@@ -229,6 +405,17 @@ let blogLinkResolveTimer = null;
 function normalizeBlogImageInput(rawUrl) {
     let url = String(rawUrl || '').trim();
     if (!url) return '';
+    // Extract direct image URL if user pasted ImgBB HTML (<img src="...">), BBCode ([img]...[/img]), or Markdown (![](...))
+    const htmlImgMatch = url.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);
+    if (htmlImgMatch?.[1]) url = htmlImgMatch[1].replace(/&amp;/g, '&').trim();
+    else {
+        const bbMatch = url.match(/\[img\](https?:\/\/[^\s\[]+?)\[\/img\]/i);
+        if (bbMatch?.[1]) url = bbMatch[1].trim();
+        else {
+            const mdMatch = url.match(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/i);
+            if (mdMatch?.[1]) url = mdMatch[1].trim();
+        }
+    }
     if (url.startsWith('data:image/') || url.startsWith('blob:') || url.startsWith('/')) return url;
 
     if (!/^https?:\/\//i.test(url)) {
@@ -260,7 +447,7 @@ function normalizeBlogImageInput(rawUrl) {
 function isViewerImageHost(url) {
     try {
         const host = new URL(url).hostname.toLowerCase();
-        return ['ibb.co', 'www.ibb.co', 'imgur.com', 'www.imgur.com', 'postimg.cc', 'www.postimg.cc', 'prnt.sc', 'www.prnt.sc'].includes(host);
+        return ['ibb.co', 'www.ibb.co', 'ibb.co.com', 'www.ibb.co.com', 'imgur.com', 'www.imgur.com', 'postimg.cc', 'www.postimg.cc', 'prnt.sc', 'www.prnt.sc'].includes(host);
     } catch (_err) {
         return false;
     }
@@ -319,8 +506,13 @@ function updateBlogCoverPreview(imageUrl, syncProxy = true) {
     hiddenInput.value = cleanUrl;
     if (syncProxy && proxyInput && proxyInput.value !== cleanUrl) proxyInput.value = cleanUrl;
     if (cleanUrl) {
-        setBlogCoverUploadStatus('Loading Cover Preview...', 'Checking your image link...');
-        applyDropzonePreviewImage(cleanUrl);
+        if (isViewerImageHost(cleanUrl)) {
+            applyDropzonePreviewImage('');
+            setBlogCoverUploadStatus('Resolving ImgBB / Viewer Link...', 'Converting viewer link into direct image URL...');
+        } else {
+            setBlogCoverUploadStatus('Loading Cover Preview...', 'Checking your image link...');
+            applyDropzonePreviewImage(cleanUrl);
+        }
     } else {
         applyDropzonePreviewImage('');
         setBlogCoverUploadStatus('Upload Cover Image', 'Drag an image here or click to choose a cover. Image URLs (ImgBB, Drive, etc.) work too.');
@@ -342,6 +534,11 @@ async function resolveViewerImageLinkIfNeeded(rawUrl) {
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.success && data.imageUrl) {
             const currentProxy = normalizeBlogImageInput(document.getElementById('bImageProxy')?.value || '');
+            if (data.unresolvedViewer || isViewerImageHost(data.imageUrl)) {
+                applyDropzonePreviewImage('');
+                setBlogCoverUploadStatus('Direct Image Link Needed', 'ImgBB page link could not be auto-extracted — please copy "Direct link" (i.ibb.co/...) from ImgBB or upload the image file here.');
+                return data.imageUrl;
+            }
             if (!currentProxy || currentProxy === normalized || currentProxy === data.imageUrl) {
                 updateBlogCoverPreview(data.imageUrl, true);
             }
@@ -427,7 +624,9 @@ window.prepareEdit = function (id) {
     document.getElementById('formTitle').innerText = "Edit Blog Post ✏️";
     document.getElementById('submitBtn').innerText = "Update Blog 🔄";
     document.getElementById('cancelBtn').style.display = "inline-flex";
-    document.getElementById('formTitle').scrollIntoView({ behavior: 'smooth' });
+    const writeBlogNavBtn = document.querySelector('.sidebar-link[data-label="Write Blog"]');
+    if (typeof navTo === 'function') navTo('blogs', writeBlogNavBtn);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 window.resetForm = function () {
     document.getElementById('blogForm')?.reset();
@@ -483,12 +682,17 @@ function bindBlogEvents() {
                 generateSlug();
             }
 
+            let rawCoverImg = normalizeBlogImageInput(document.getElementById('bImage').value.trim() || document.getElementById('bImageProxy')?.value.trim() || '');
+            if (rawCoverImg && isViewerImageHost(rawCoverImg)) {
+                rawCoverImg = await resolveViewerImageLinkIfNeeded(rawCoverImg);
+            }
+
             const blogData = {
                 title,
                 slug: document.getElementById('bSlug').value.trim(),
                 category,
                 status: document.getElementById('bStatus').value || 'Published',
-                image: document.getElementById('bImage').value.trim(),
+                image: rawCoverImg,
                 tags: document.getElementById('bTags').value.trim(),
                 content: getBlogEditorContent(),
                 metaTitle: document.getElementById('bMetaTitle').value.trim(),
@@ -574,44 +778,515 @@ function bindBlogEvents() {
         });
     }
 
+    const openAllBlogsBtn = document.getElementById('openAllBlogsLibraryBtn');
+    if (openAllBlogsBtn && openAllBlogsBtn.dataset.bound !== 'true') {
+        openAllBlogsBtn.dataset.bound = 'true';
+        openAllBlogsBtn.addEventListener('click', () => {
+            const navBtn = document.querySelector('.sidebar-link[data-label="All Blogs"]');
+            if (typeof navTo === 'function') navTo('all-blogs-section', navBtn);
+        });
+    }
+
+    const allBlogsNewBtn = document.getElementById('allBlogsNewBtn');
+    if (allBlogsNewBtn && allBlogsNewBtn.dataset.bound !== 'true') {
+        allBlogsNewBtn.dataset.bound = 'true';
+        allBlogsNewBtn.addEventListener('click', () => {
+            if (typeof resetForm === 'function') resetForm();
+            const navBtn = document.querySelector('.sidebar-link[data-label="Write Blog"]');
+            if (typeof navTo === 'function') navTo('blogs', navBtn);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    }
+
+    const allBlogsAiBtn = document.getElementById('allBlogsAiStudioBtn');
+    if (allBlogsAiBtn && allBlogsAiBtn.dataset.bound !== 'true') {
+        allBlogsAiBtn.dataset.bound = 'true';
+        allBlogsAiBtn.addEventListener('click', () => {
+            const navBtn = document.querySelector('.sidebar-link[data-label="AI Blog Studio"]');
+            if (typeof navTo === 'function') navTo('ai-blogs-section', navBtn);
+        });
+    }
+
+    const allBlogsSearch = document.getElementById('allBlogsSearch');
+    if (allBlogsSearch && allBlogsSearch.dataset.bound !== 'true') {
+        allBlogsSearch.dataset.bound = 'true';
+        allBlogsSearch.addEventListener('input', renderAllBlogsLibrary);
+    }
+
+    const allBlogsCatFilter = document.getElementById('allBlogsCategoryFilter');
+    if (allBlogsCatFilter && allBlogsCatFilter.dataset.bound !== 'true') {
+        allBlogsCatFilter.dataset.bound = 'true';
+        allBlogsCatFilter.addEventListener('change', renderAllBlogsLibrary);
+    }
+
+    const allBlogsSort = document.getElementById('allBlogsSort');
+    if (allBlogsSort && allBlogsSort.dataset.bound !== 'true') {
+        allBlogsSort.dataset.bound = 'true';
+        allBlogsSort.addEventListener('change', renderAllBlogsLibrary);
+    }
+
+    document.querySelectorAll('[data-blog-status-filter]').forEach((btn) => {
+        if (btn.dataset.bound === 'true') return;
+        btn.dataset.bound = 'true';
+        btn.addEventListener('click', () => {
+            blogLibraryStatusFilter = btn.dataset.blogStatusFilter || 'all';
+            document.querySelectorAll('[data-blog-status-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+            renderAllBlogsLibrary();
+        });
+    });
+
+    const viewToggleBtn = document.getElementById('allBlogsViewToggleBtn');
+    if (viewToggleBtn && viewToggleBtn.dataset.bound !== 'true') {
+        viewToggleBtn.dataset.bound = 'true';
+        viewToggleBtn.addEventListener('click', () => {
+            blogLibraryListView = !blogLibraryListView;
+            viewToggleBtn.innerHTML = blogLibraryListView
+                ? '<i class="ri-layout-grid-line"></i> Grid View'
+                : '<i class="ri-list-check-2"></i> List View';
+            renderAllBlogsLibrary();
+        });
+    }
+
+    const quickSelectBtn = document.getElementById('allBlogsQuickSelectToggle');
+    if (quickSelectBtn && quickSelectBtn.dataset.bound !== 'true') {
+        quickSelectBtn.dataset.bound = 'true';
+        quickSelectBtn.addEventListener('click', () => {
+            blogLibrarySelectMode = !blogLibrarySelectMode;
+            if (!blogLibrarySelectMode) {
+                selectedBlogIds.clear();
+            }
+            renderAllBlogsLibrary();
+        });
+    }
+
+    const selectAllCb = document.getElementById('allBlogsSelectAll');
+    if (selectAllCb && selectAllCb.dataset.bound !== 'true') {
+        selectAllCb.dataset.bound = 'true';
+        selectAllCb.addEventListener('change', () => {
+            const visibleCheckboxes = Array.from(document.querySelectorAll('#blogsTable [data-select-blog-id]'));
+            visibleCheckboxes.forEach((cb) => {
+                const id = cb.dataset.selectBlogId;
+                if (!id) return;
+                if (selectAllCb.checked) selectedBlogIds.add(id);
+                else selectedBlogIds.delete(id);
+                cb.checked = selectAllCb.checked;
+                cb.closest('.blog-archive-card')?.classList.toggle('is-selected', selectAllCb.checked);
+            });
+            updateAllBlogsBulkBarUI();
+        });
+    }
+
+    document.querySelectorAll('[data-bulk-blog-action]').forEach((btn) => {
+        if (btn.dataset.bound === 'true') return;
+        btn.dataset.bound = 'true';
+        btn.addEventListener('click', async () => {
+            const action = btn.dataset.bulkBlogAction;
+            const ids = [...selectedBlogIds];
+            if (!ids.length) {
+                alert('Pehle kam se kam 1 blog select karein.');
+                return;
+            }
+            let category = '';
+            if (action === 'category') {
+                category = document.getElementById('allBlogsBulkCatSelect')?.value || 'General';
+            }
+            if (action === 'delete' && !confirm(`Delete ${ids.length} selected blog(s)? Yeh action undo nahi hoga.`)) {
+                return;
+            }
+
+            const oldHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = 'Working...';
+            try {
+                const res = await fetch('/api/admin/blogs/bulk', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids, action, ...(category ? { category } : {}) })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.success) {
+                    selectedBlogIds.clear();
+                    blogLibrarySelectMode = false;
+                    await fetchBlogs();
+                } else {
+                    alert('Error: ' + (data.error || 'Bulk action failed'));
+                }
+            } catch (_e) {
+                alert('Network error running bulk action');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = oldHtml;
+            }
+        });
+    });
+
+    const blogsTableEl = document.getElementById('blogsTable');
+    if (blogsTableEl && blogsTableEl.dataset.copyBound !== 'true') {
+        blogsTableEl.dataset.copyBound = 'true';
+        blogsTableEl.addEventListener('change', (event) => {
+            const cb = event.target.closest('[data-select-blog-id]');
+            if (!cb) return;
+            const id = cb.dataset.selectBlogId;
+            if (!id) return;
+            if (cb.checked) selectedBlogIds.add(id);
+            else selectedBlogIds.delete(id);
+            cb.closest('.blog-archive-card')?.classList.toggle('is-selected', cb.checked);
+            updateAllBlogsBulkBarUI();
+        });
+
+        blogsTableEl.addEventListener('click', async (event) => {
+            const copyBtn = event.target.closest('[data-copy-blog-slug]');
+            if (copyBtn) {
+                const slug = copyBtn.dataset.copyBlogSlug;
+                if (!slug) return;
+                await copyTextWithButtonFeedback(`${window.location.origin}/blog/${encodeURIComponent(slug)}`, copyBtn, 'Copy blog URL:');
+                return;
+            }
+
+            const captionBtn = event.target.closest('[data-copy-blog-caption]');
+            if (captionBtn) {
+                await copyTextWithButtonFeedback(captionBtn.dataset.copyBlogCaption || '', captionBtn, 'Copy Social Caption:');
+                return;
+            }
+
+            const toggleStatusBtn = event.target.closest('[data-toggle-blog-status-id]');
+            if (toggleStatusBtn) {
+                const id = toggleStatusBtn.dataset.toggleBlogStatusId;
+                const nextStatus = toggleStatusBtn.dataset.nextStatus === 'Draft' ? 'Draft' : 'Published';
+                toggleStatusBtn.disabled = true;
+                try {
+                    const res = await fetch(`/api/admin/blogs/${encodeURIComponent(id)}/status`, {
+                        method: 'PATCH',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status: nextStatus })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data.success) {
+                        const target = allBlogs.find((b) => String(b._id) === String(id));
+                        if (target) target.status = nextStatus;
+                        renderAllBlogsLibrary();
+                    } else {
+                        alert('Error: ' + (data.error || 'Status update failed'));
+                    }
+                } catch (_e) {
+                    alert('Failed to update blog status');
+                } finally {
+                    toggleStatusBtn.disabled = false;
+                }
+                return;
+            }
+
+            const refreshBtn = event.target.closest('[data-ai-refresh-blog-id]');
+            if (refreshBtn) {
+                const id = refreshBtn.dataset.aiRefreshBlogId;
+                const target = allBlogs.find((b) => String(b._id) === String(id));
+                const title = target?.title || 'this blog';
+                if (!confirm(`✨ AI Refresh "${title}" for 2026?\n\nIsse fresh facts, upgraded SEO content aur FAQs update honge — URL slug aur total views safe rahenge.`)) {
+                    return;
+                }
+                const oldHtml = refreshBtn.innerHTML;
+                refreshBtn.disabled = true;
+                refreshBtn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i>';
+                try {
+                    const res = await fetch(`/api/admin/blogs/${encodeURIComponent(id)}/ai-refresh`, {
+                        method: 'POST',
+                        credentials: 'include'
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data.success) {
+                        await fetchBlogs();
+                        alert('✅ ' + (data.message || 'Blog AI-refreshed successfully!'));
+                    } else {
+                        alert('Error: ' + (data.error || 'AI refresh failed'));
+                    }
+                } catch (_e) {
+                    alert('AI Refresh network error');
+                } finally {
+                    refreshBtn.disabled = false;
+                    refreshBtn.innerHTML = oldHtml;
+                }
+            }
+        });
+    }
+
     bindAiBlogEvents();
 }
 
-function renderAiBlogConfigUI(config, capabilities) {
-    if (!config) return;
+let latestAutoBlogState = null;
+let aiTrackerCountdownTimer = null;
+let aiTrackerHistoryFilter = 'all';
+let aiTrackerAutoRefreshFiredForIso = '';
+
+function formatAiIntervalLabel(mins) {
+    const m = Number(mins || 1440);
+    if (m === 30) return 'Every 30 Minutes';
+    if (m === 60) return 'Every 1 Hour';
+    if (m === 180) return 'Every 3 Hours';
+    if (m === 360) return 'Every 6 Hours';
+    if (m === 720) return 'Every 12 Hours';
+    if (m === 1440) return 'Every 24 Hours (Daily)';
+    if (m === 2880) return 'Every 48 Hours (2 Days)';
+    if (m === 10080) return 'Every 7 Days (Weekly)';
+    if (m % 60 === 0 && m >= 60) return `Every ${m / 60} Hours`;
+    return `Every ${m} Minutes`;
+}
+
+function formatAiCountdown(targetIso) {
+    if (!targetIso) return 'Not scheduled';
+    const diffMs = new Date(targetIso).getTime() - Date.now();
+    if (!Number.isFinite(diffMs)) return 'Not scheduled';
+    if (diffMs <= 0) return 'Due now (running soon)';
+    const totalSec = Math.floor(diffMs / 1000);
+    const days = Math.floor(totalSec / 86400);
+    const hrs = Math.floor((totalSec % 86400) / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    if (days > 0) return `${days}d ${hrs}h ${mins}m`;
+    if (hrs > 0) return `${hrs}h ${mins}m ${secs}s`;
+    return `${mins}m ${secs}s`;
+}
+
+function updateAiSchedulerCountdowns() {
+    const config = latestAutoBlogState?.config;
+    const isEnabled = Boolean(config?.enabled);
+    const nextRunAt = config?.nextRunAt || null;
+    const stripCd = document.getElementById('aiStripCountdown');
+    const trackCdVal = document.getElementById('aiTrackCountdownVal');
+    const trackCdSub = document.getElementById('aiTrackCountdownSub');
+
+    if (!isEnabled || !nextRunAt) {
+        if (stripCd) stripCd.textContent = 'Paused';
+        if (trackCdVal) trackCdVal.textContent = 'Paused';
+        if (trackCdSub) trackCdSub.textContent = 'Enable scheduler to start timer';
+        return;
+    }
+
+    const cdText = formatAiCountdown(nextRunAt);
+    const exactTime = formatAdminDateTime(nextRunAt);
+    if (stripCd) stripCd.textContent = `${cdText} (${exactTime})`;
+    if (trackCdVal) trackCdVal.textContent = cdText;
+    if (trackCdSub) trackCdSub.textContent = exactTime;
+
+    const diffMs = new Date(nextRunAt).getTime() - Date.now();
+    if (diffMs <= -5000 && aiTrackerAutoRefreshFiredForIso !== String(nextRunAt)) {
+        aiTrackerAutoRefreshFiredForIso = String(nextRunAt);
+        fetchAutoBlogConfig();
+    }
+}
+
+function startAiSchedulerCountdownTicker() {
+    if (aiTrackerCountdownTimer) clearInterval(aiTrackerCountdownTimer);
+    updateAiSchedulerCountdowns();
+    aiTrackerCountdownTimer = setInterval(updateAiSchedulerCountdowns, 1000);
+}
+
+function formatAiDurationMs(ms) {
+    const val = Number(ms || 0);
+    if (!Number.isFinite(val) || val <= 0) return '';
+    return val >= 1000 ? `${(val / 1000).toFixed(1)}s` : `${Math.round(val)}ms`;
+}
+
+function renderAiExecutionStepsHtml(steps = [], totalDurationMs = 0) {
+    const list = Array.isArray(steps) ? steps : [];
+    if (!list.length) {
+        return '<div style="font-size:0.78rem;color:#64748b;padding:4px 0;">Detailed step-by-step AI trace is recorded for all newly generated runs.</div>';
+    }
+    const header = totalDurationMs
+        ? `<div style="font-size:0.76rem;font-weight:700;color:#475569;">⏱️ Total Pipeline Time: ${escapeHtml(formatAiDurationMs(totalDurationMs))} &nbsp;•&nbsp; ${list.length} step${list.length === 1 ? '' : 's'}</div>`
+        : '';
+    return header + list.map((step, sIdx) => {
+        const st = String(step?.status || 'success').toLowerCase();
+        const dur = formatAiDurationMs(step?.durationMs);
+        const resp = String(step?.responsePreview || '').trim();
+        return `
+            <div class="ai-trace-step ${st === 'failed' ? 'failed' : ''}">
+                <div class="ai-trace-step-head">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <span class="ai-trace-pill ${escapeHtml(st)}">${escapeHtml(st)}</span>
+                        <strong style="color:#0f172a;">${sIdx + 1}. ${escapeHtml(step?.stage || 'AI Step')}</strong>
+                        <span style="color:#4f46e5;font-weight:700;">${escapeHtml(step?.actor || 'AI')}</span>
+                    </div>
+                    ${dur ? `<span style="font-size:0.73rem;color:#64748b;font-weight:700;">${escapeHtml(dur)}</span>` : ''}
+                </div>
+                ${step?.summary ? `<div style="font-size:0.78rem;color:#334155;margin-top:5px;">${escapeHtml(step.summary)}</div>` : ''}
+                ${resp ? `<pre class="ai-trace-response">${escapeHtml(resp)}</pre>` : ''}
+            </div>
+        `;
+    }).join('');
+}
+
+function renderAiTrackerHistoryList() {
+    const container = document.getElementById('aiTrackerHistoryList');
+    if (!container) return;
+    const history = Array.isArray(latestAutoBlogState?.config?.history) ? latestAutoBlogState.config.history : [];
+    const searchQuery = String(document.getElementById('aiTrackerHistorySearch')?.value || '').trim().toLowerCase();
+
+    const filtered = history.filter((item) => {
+        const isFailed = item?.outcome === 'failed' || item?.status === 'Failed';
+        if (aiTrackerHistoryFilter === 'scheduled' && item?.source !== 'scheduled') return false;
+        if (aiTrackerHistoryFilter === 'manual' && item?.source === 'scheduled') return false;
+        if (aiTrackerHistoryFilter === 'failed' && !isFailed) return false;
+        if (searchQuery) {
+            const hay = `${item?.title || ''} ${item?.topic || ''} ${item?.category || ''} ${item?.writerModel || ''} ${item?.verifierModel || ''} ${item?.errorMessage || ''}`.toLowerCase();
+            if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+    });
+
+    if (!filtered.length) {
+        container.innerHTML = '<div style="font-size:0.84rem;color:#64748b;padding:12px 0;">No matching AI blog runs found.</div>';
+        return;
+    }
+
+    container.innerHTML = filtered.map((item, idx) => {
+        const isFailed = item?.outcome === 'failed' || item?.status === 'Failed';
+        const thumbHtml = item?.image
+            ? `<img src="${escapeHtml(item.image)}" class="ai-history-thumb" alt="Cover" referrerpolicy="no-referrer" onerror="this.style.display='none'">`
+            : `<div class="ai-history-thumb" style="display:flex;align-items:center;justify-content:center;font-size:1.1rem;">${isFailed ? '⚠️' : '📝'}</div>`;
+        const badgeVariant = isFailed ? 'rejected' : (item?.status || 'Published');
+        const badgeLabel = isFailed
+            ? `${item?.source === 'scheduled' ? 'Auto' : 'Manual'} • Failed`
+            : `${item?.source === 'scheduled' ? 'Auto' : 'Manual'} • ${item?.status || 'Published'}`;
+        const steps = Array.isArray(item?.executionSteps) ? item.executionSteps : [];
+        const durText = formatAiDurationMs(item?.durationMs);
+        const traceId = `aiTraceDrawer_${idx}`;
+
+        return `
+            <div class="ai-blog-history-item" style="${isFailed ? 'border-color:#fecaca;background:#fffafa;' : ''}">
+                <div style="display:flex;gap:12px;align-items:flex-start;flex:1;min-width:220px;">
+                    ${thumbHtml}
+                    <div style="flex:1;min-width:160px;">
+                        <div style="font-weight:700;color:#0f172a;font-size:0.9rem;">${escapeHtml(item.title || item.topic || 'AI Blog')}</div>
+                        ${item.topic && item.title && item.topic !== item.title ? `<div style="font-size:0.75rem;color:#64748b;margin-top:2px;">Topic: ${escapeHtml(item.topic)}</div>` : ''}
+                        ${isFailed
+                            ? `<div style="font-size:0.78rem;color:#b91c1c;margin-top:4px;font-weight:600;">Error: ${escapeHtml(item.errorMessage || 'Generation failed')}</div>`
+                            : `<div style="font-size:0.78rem;color:#475569;margin-top:4px;">
+                                <strong>Writer:</strong> ${escapeHtml(item.writerModel || 'AI')} &nbsp;→&nbsp; <strong>Verifier:</strong> ${escapeHtml(item.verifierModel || 'AI')}
+                                ${item.category ? ` &nbsp;|&nbsp; <strong>Cat:</strong> ${escapeHtml(item.category)}` : ''}
+                                ${item.wordCount ? ` &nbsp;|&nbsp; <strong>Words:</strong> ${escapeHtml(String(item.wordCount))}` : ''}
+                                ${Number.isFinite(Number(item.inlineImageCount)) ? ` &nbsp;|&nbsp; <strong>Photos:</strong> ${escapeHtml(String(item.inlineImageCount + (item.image ? 1 : 0)))}` : ''}
+                                ${durText ? ` &nbsp;|&nbsp; <strong>Time:</strong> ${escapeHtml(durText)}` : ''}
+                            </div>`
+                        }
+                        ${item.researchProvider && !isFailed ? `<div style="font-size:0.74rem;color:#64748b;margin-top:2px;">Research: ${escapeHtml(item.researchProvider)}</div>` : ''}
+                        ${item.verificationNotes && !isFailed ? `<div style="font-size:0.74rem;color:#475569;margin-top:2px;"><em>Verifier Note:</em> ${escapeHtml(item.verificationNotes)}</div>` : ''}
+                    </div>
+                </div>
+                <div style="text-align:right;font-size:0.76rem;color:#64748b;">
+                    <div>${renderModernStatusBadge(badgeVariant, badgeLabel)}</div>
+                    <div style="margin-top:6px;">${formatAdminDateTime(item.createdAt)}</div>
+                    <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:6px;flex-wrap:wrap;">
+                        ${!isFailed ? `<button type="button" class="ai-tracker-btn-ghost" data-copy-ai-caption="${escapeHtml(item.socialCaption || buildAdminBlogFallbackCaption(item))}" style="padding:4px 9px;font-size:0.72rem;min-height:28px;" title="Copy Ready Social Caption">📱 Caption</button>` : ''}
+                        <button type="button" class="ai-tracker-btn-ghost" data-toggle-ai-trace="${traceId}" data-closed-label="🔍 AI Trace &amp; Responses ${steps.length ? `(${steps.length})` : ''}" style="padding:4px 9px;font-size:0.72rem;min-height:28px;">
+                            🔍 AI Trace &amp; Responses ${steps.length ? `(${steps.length})` : ''}
+                        </button>
+                        ${item.slug ? `<a href="/blog/${encodeURIComponent(item.slug)}" target="_blank" rel="noopener" style="color:#4f46e5;font-weight:700;text-decoration:none;">Open Blog ↗</a>` : ''}
+                    </div>
+                </div>
+                <div id="${traceId}" class="ai-trace-drawer" style="display:none;">
+                    ${renderAiExecutionStepsHtml(steps, item?.durationMs)}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderAiBlogConfigUI(payloadOrConfig, capabilitiesArg) {
+    if (!payloadOrConfig) return;
+    const isFullPayload = Boolean(payloadOrConfig.config);
+    const config = isFullPayload ? payloadOrConfig.config : payloadOrConfig;
+    const capabilities = capabilitiesArg || payloadOrConfig.capabilities || latestAutoBlogState?.capabilities;
+    const upcomingSchedule = isFullPayload
+        ? (Array.isArray(payloadOrConfig.upcomingSchedule) ? payloadOrConfig.upcomingSchedule : [])
+        : [];
+    const stats = isFullPayload ? (payloadOrConfig.stats || null) : null;
+    const blogAnalytics = isFullPayload
+        ? (payloadOrConfig.blogAnalytics || latestAutoBlogState?.blogAnalytics || null)
+        : (latestAutoBlogState?.blogAnalytics || null);
+    const isWorkerRunning = Boolean(isFullPayload ? payloadOrConfig.isWorkerRunning : false);
+
+    latestAutoBlogState = {
+        config,
+        capabilities,
+        upcomingSchedule,
+        stats,
+        blogAnalytics,
+        isWorkerRunning
+    };
+
     const researchBar = document.getElementById('aiResearchStatusBar');
     if (researchBar) {
         const caps = capabilities || {};
-        const badges = [
-            `Serper: ${caps.serper ? '✅ Connected' : '⚪ Key Pending (.env)'}`,
-            `Tavily: ${caps.tavily ? '✅ Connected' : '⚪ Key Pending (.env)'}`,
-            `Google News + Wikimedia + Jina: ${caps.googleNewsAndJina !== false ? '✅ Free Active' : '⚪ Off'}`
+        const pills = [
+            { label: 'Serper Search', ok: Boolean(caps.serper) },
+            { label: 'Tavily Reddit', ok: Boolean(caps.tavily) },
+            { label: 'News + Wiki + Vision Guard', ok: caps.googleNewsAndJina !== false },
+            { label: 'Image Mirror', ok: Boolean(caps.canMirrorImages) },
+            { label: 'WA Alert Ready', ok: Boolean(caps.hasAdminWhatsapp || config.whatsappAlertNumber) }
         ];
-        researchBar.innerHTML = `🌐 <strong>Live Research APIs:</strong> ${badges.map((b) => escapeHtml(b)).join(' &nbsp;|&nbsp; ')}`;
+        researchBar.innerHTML = pills.map((p) =>
+            `<span class="ai-api-pill ${p.ok ? 'active' : ''}">${p.ok ? '●' : '○'} ${escapeHtml(p.label)}</span>`
+        ).join('');
     }
+
+    const isEnabled = Boolean(config.enabled);
+    const mins = Number(config.intervalMinutes || 1440);
+    const queue = Array.isArray(config.topicQueue) ? config.topicQueue : [];
+    const history = Array.isArray(config.history) ? config.history : [];
+
+    // Update top always-visible Scheduler Strip
+    const stripPill = document.getElementById('aiStripStatusPill');
+    const stripBusy = document.getElementById('aiStripBusyPill');
+    const stripQueue = document.getElementById('aiStripQueue');
+    const stripLastRun = document.getElementById('aiStripLastRun');
+    const stripToggleBtn = document.getElementById('aiStripToggleBtn');
+    if (stripPill) {
+        stripPill.textContent = isEnabled ? `Scheduler: ON (${formatAiIntervalLabel(mins)})` : 'Scheduler: Off';
+        stripPill.className = `modern-status-badge ${isEnabled ? 'completed' : 'draft'}`;
+    }
+    if (stripBusy) stripBusy.style.display = isWorkerRunning ? 'inline-flex' : 'none';
+    if (stripQueue) stripQueue.textContent = queue.length ? `${queue.length} topic${queue.length === 1 ? '' : 's'} queued` : 'Auto-trending topics';
+    if (stripLastRun) {
+        stripLastRun.textContent = config.lastRunAt
+            ? `${formatAdminDateTime(config.lastRunAt)}${config.lastStatus ? ` • ${config.lastStatus}` : ''}`
+            : 'Never';
+    }
+    if (stripToggleBtn) {
+        stripToggleBtn.innerHTML = isEnabled
+            ? '<i class="ri-pause-circle-line"></i> Pause'
+            : '<i class="ri-play-circle-line"></i> Enable';
+    }
+
     const pill = document.getElementById('aiSchedulerStatusPill');
     const enabledEl = document.getElementById('aiScheduleEnabled');
     const intervalEl = document.getElementById('aiScheduleInterval');
     const customWrap = document.getElementById('aiScheduleCustomWrap');
     const customInput = document.getElementById('aiScheduleCustomMinutes');
-    const catEl = document.getElementById('aiScheduleCategory');
+    const nextRunInput = document.getElementById('aiScheduleNextRunInput');
+    const rotModeEl = document.getElementById('aiScheduleRotationMode');
     const statusEl = document.getElementById('aiScheduleStatus');
     const lengthEl = document.getElementById('aiScheduleLength');
     const customWordsWrap = document.getElementById('aiScheduleCustomWordsWrap');
     const customWordsInput = document.getElementById('aiScheduleCustomWords');
+    const toneEl = document.getElementById('aiScheduleTone');
+    const liveResEl = document.getElementById('aiScheduleLiveResearch');
+    const winEnabledEl = document.getElementById('aiScheduleWindowEnabled');
+    const winStartEl = document.getElementById('aiScheduleStartHour');
+    const winEndEl = document.getElementById('aiScheduleEndHour');
     const nicheEl = document.getElementById('aiScheduleNiche');
+    const notesEl = document.getElementById('aiScheduleNotes');
     const queueEl = document.getElementById('aiScheduleQueue');
     const metaEl = document.getElementById('aiScheduleMetaInfo');
     const historyList = document.getElementById('aiBlogHistoryList');
 
-    const isEnabled = Boolean(config.enabled);
     if (pill) {
         pill.textContent = isEnabled ? 'Scheduler: ON' : 'Scheduler: Off';
         pill.className = `modern-status-badge ${isEnabled ? 'completed' : 'draft'}`;
     }
     if (enabledEl) enabledEl.checked = isEnabled;
 
-    const mins = Number(config.intervalMinutes || 1440);
     const presetValues = ['30', '60', '180', '360', '720', '1440', '2880', '10080'];
     if (intervalEl) {
         if (presetValues.includes(String(mins))) {
@@ -623,7 +1298,27 @@ function renderAiBlogConfigUI(config, capabilities) {
             if (customInput) customInput.value = String(mins);
         }
     }
-    if (catEl && config.defaultCategory) catEl.value = config.defaultCategory;
+    if (nextRunInput) {
+        if (config.nextRunAt) {
+            const d = new Date(config.nextRunAt);
+            if (!isNaN(d.getTime())) {
+                const pad = (n) => String(n).padStart(2, '0');
+                nextRunInput.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            }
+        } else {
+            nextRunInput.value = '';
+        }
+        nextRunInput.dataset.loadedValue = nextRunInput.value;
+    }
+
+    const selectedCats = Array.isArray(config.scheduleCategories) && config.scheduleCategories.length
+        ? config.scheduleCategories
+        : [config.defaultCategory || 'Digital Marketing'];
+    document.querySelectorAll('input[name="aiSchedCat"]').forEach((cb) => {
+        cb.checked = selectedCats.includes(cb.value);
+        cb.closest('.ai-cat-chip')?.classList.toggle('selected', cb.checked);
+    });
+    if (rotModeEl) rotModeEl.value = config.categoryRotationMode || 'round_robin';
     if (statusEl && config.defaultStatus) statusEl.value = config.defaultStatus;
     if (lengthEl) {
         const lenVal = config.defaultLength || 'medium';
@@ -633,13 +1328,29 @@ function renderAiBlogConfigUI(config, capabilities) {
     if (customWordsInput && config.defaultCustomWords) {
         customWordsInput.value = String(config.defaultCustomWords);
     }
+    const schedMirrorEl = document.getElementById('aiScheduleMirrorImages');
+    const schedWaEnabledEl = document.getElementById('aiScheduleWaAlerts');
+    const schedWaNumEl = document.getElementById('aiScheduleWaNumber');
+
+    if (toneEl && config.defaultTone) toneEl.value = config.defaultTone;
+    if (liveResEl) liveResEl.checked = config.defaultUseLiveResearch !== false;
+    if (schedMirrorEl) schedMirrorEl.checked = config.defaultMirrorImages !== false;
+    if (schedWaEnabledEl) schedWaEnabledEl.checked = Boolean(config.whatsappAlertsEnabled);
+    if (schedWaNumEl) schedWaNumEl.value = config.whatsappAlertNumber || '';
+    if (winEnabledEl) winEnabledEl.checked = Boolean(config.activeWindowEnabled);
+    if (winStartEl && config.activeStartHour !== undefined) winStartEl.value = String(config.activeStartHour);
+    if (winEndEl && config.activeEndHour !== undefined) winEndEl.value = String(config.activeEndHour);
     const schedImgCountEl = document.getElementById('aiScheduleInlineImageCount');
     if (schedImgCountEl) {
         const cnt = Number(config.defaultInlineImageCount !== undefined ? config.defaultInlineImageCount : (config.defaultInlineImages === false ? 0 : 2));
         schedImgCountEl.value = String(Math.max(0, Math.min(5, Math.round(Number.isFinite(cnt) ? cnt : 2))));
     }
     if (nicheEl) nicheEl.value = config.nichePrompt || '';
-    if (queueEl) queueEl.value = Array.isArray(config.topicQueue) ? config.topicQueue.join('\n') : '';
+    if (notesEl) notesEl.value = config.defaultNotes || '';
+    if (queueEl) {
+        queueEl.value = queue.join('\n');
+        updateAiQueueCountBadge();
+    }
 
     if (metaEl) {
         const nextText = isEnabled && config.nextRunAt ? formatAdminDateTime(config.nextRunAt) : 'Paused';
@@ -648,30 +1359,161 @@ function renderAiBlogConfigUI(config, capabilities) {
     }
 
     if (historyList) {
-        const history = Array.isArray(config.history) ? config.history : [];
         if (!history.length) {
             historyList.innerHTML = '<div style="font-size:0.84rem;color:#64748b;padding:10px 0;">No AI blog generations yet.</div>';
         } else {
-            historyList.innerHTML = history.map((item) => `
-                <div class="ai-blog-history-item">
-                    <div style="flex:1;min-width:200px;">
-                        <div style="font-weight:700;color:#0f172a;font-size:0.9rem;">${escapeHtml(item.title || item.topic || 'AI Blog')}</div>
-                        <div style="font-size:0.78rem;color:#475569;margin-top:4px;">
-                            <strong>Writer:</strong> ${escapeHtml(item.writerModel || 'AI')} &nbsp;→&nbsp; <strong>Verifier:</strong> ${escapeHtml(item.verifierModel || 'AI')}
-                            ${item.researchProvider ? ` &nbsp;|&nbsp; <strong>Research:</strong> ${escapeHtml(item.researchProvider)}` : ''}
-                            ${item.wordCount ? ` &nbsp;|&nbsp; <strong>Words:</strong> ${escapeHtml(String(item.wordCount))}` : ''}
+            historyList.innerHTML = history.slice(0, 10).map((item, idx) => {
+                const isFailed = item?.outcome === 'failed' || item?.status === 'Failed';
+                const steps = Array.isArray(item?.executionSteps) ? item.executionSteps : [];
+                const schedTraceId = `aiSchedTraceDrawer_${idx}`;
+                return `
+                    <div class="ai-blog-history-item">
+                        <div style="flex:1;min-width:200px;">
+                            <div style="font-weight:700;color:#0f172a;font-size:0.9rem;">${escapeHtml(item.title || item.topic || 'AI Blog')}</div>
+                            ${isFailed
+                                ? `<div style="font-size:0.78rem;color:#b91c1c;margin-top:4px;">Error: ${escapeHtml(item.errorMessage || 'Failed')}</div>`
+                                : `<div style="font-size:0.78rem;color:#475569;margin-top:4px;">
+                                    <strong>Writer:</strong> ${escapeHtml(item.writerModel || 'AI')} &nbsp;→&nbsp; <strong>Verifier:</strong> ${escapeHtml(item.verifierModel || 'AI')}
+                                    ${item.researchProvider ? ` &nbsp;|&nbsp; <strong>Research:</strong> ${escapeHtml(item.researchProvider)}` : ''}
+                                    ${item.wordCount ? ` &nbsp;|&nbsp; <strong>Words:</strong> ${escapeHtml(String(item.wordCount))}` : ''}
+                                </div>`
+                            }
+                            ${item.verificationNotes && !isFailed ? `<div style="font-size:0.76rem;color:#64748b;margin-top:3px;">${escapeHtml(item.verificationNotes)}</div>` : ''}
                         </div>
-                        ${item.verificationNotes ? `<div style="font-size:0.76rem;color:#64748b;margin-top:3px;">${escapeHtml(item.verificationNotes)}</div>` : ''}
+                        <div style="text-align:right;font-size:0.76rem;color:#64748b;">
+                            <div>${renderModernStatusBadge(isFailed ? 'rejected' : (item.status || 'Published'), `${item.source === 'scheduled' ? 'Auto' : 'Manual'} • ${isFailed ? 'Failed' : (item.status || 'Published')}`)}</div>
+                            <div style="margin-top:6px;">${formatAdminDateTime(item.createdAt)}</div>
+                            <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:6px;flex-wrap:wrap;">
+                                ${!isFailed ? `<button type="button" class="ai-tracker-btn-ghost" data-copy-ai-caption="${escapeHtml(item.socialCaption || buildAdminBlogFallbackCaption(item))}" style="padding:3px 8px;font-size:0.71rem;min-height:26px;" title="Copy Ready Social Caption">📱 Caption</button>` : ''}
+                                <button type="button" class="ai-tracker-btn-ghost" data-toggle-ai-trace="${schedTraceId}" data-closed-label="🔍 AI Trace ${steps.length ? `(${steps.length})` : ''}" style="padding:3px 8px;font-size:0.71rem;min-height:26px;">
+                                    🔍 AI Trace ${steps.length ? `(${steps.length})` : ''}
+                                </button>
+                                ${item.slug ? `<a href="/blog/${encodeURIComponent(item.slug)}" target="_blank" rel="noopener" style="color:#4f46e5;font-weight:700;text-decoration:none;">Open Blog ↗</a>` : ''}
+                            </div>
+                        </div>
+                        <div id="${schedTraceId}" class="ai-trace-drawer" style="display:none;">
+                            ${renderAiExecutionStepsHtml(steps, item?.durationMs)}
+                        </div>
                     </div>
-                    <div style="text-align:right;font-size:0.76rem;color:#64748b;">
-                        <div>${renderModernStatusBadge(item.status || 'Published', `${item.source === 'scheduled' ? 'Auto' : 'Manual'} • ${item.status || 'Published'}`)}</div>
-                        <div style="margin-top:6px;">${formatAdminDateTime(item.createdAt)}</div>
-                        ${item.slug ? `<a href="/blog/${encodeURIComponent(item.slug)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:4px;color:#4f46e5;font-weight:700;text-decoration:none;">Open Blog ↗</a>` : ''}
+                `;
+            }).join('');
+        }
+    }
+
+    // Populate Dedicated Schedule & Tracker Tab
+    const computedStats = stats || {
+        totalRuns: history.length,
+        successRuns: history.filter((h) => h?.outcome !== 'failed' && h?.status !== 'Failed').length,
+        failedRuns: history.filter((h) => h?.outcome === 'failed' || h?.status === 'Failed').length,
+        scheduledRuns: history.filter((h) => h?.source === 'scheduled').length,
+        manualRuns: history.filter((h) => h?.source !== 'scheduled').length,
+        queuedTopicsCount: queue.length
+    };
+
+    const stateVal = document.getElementById('aiTrackStateVal');
+    const stateSub = document.getElementById('aiTrackStateSub');
+    const queueVal = document.getElementById('aiTrackQueueVal');
+    const queueSub = document.getElementById('aiTrackQueueSub');
+    const healthVal = document.getElementById('aiTrackHealthVal');
+    const healthSub = document.getElementById('aiTrackHealthSub');
+    const blueprintEl = document.getElementById('aiTrackerBlueprintText');
+    const errBanner = document.getElementById('aiTrackerErrorBanner');
+    const trackToggleBtn = document.getElementById('aiTrackerToggleBtn');
+    const upcomingEl = document.getElementById('aiTrackerUpcomingList');
+
+    if (stateVal) stateVal.textContent = isWorkerRunning ? '⏳ Running Now' : (isEnabled ? '🟢 Active' : '⏸️ Paused');
+    if (stateSub) stateSub.textContent = formatAiIntervalLabel(mins);
+    if (queueVal) queueVal.textContent = `${queue.length} Topic${queue.length === 1 ? '' : 's'}`;
+    if (queueSub) queueSub.textContent = queue.length ? `Next: ${queue[0].slice(0, 38)}${queue[0].length > 38 ? '…' : ''}` : 'Auto-trending topic mode';
+    if (healthVal) healthVal.textContent = `${computedStats.successRuns} Passed / ${computedStats.failedRuns} Failed`;
+    if (healthSub) healthSub.textContent = `${computedStats.scheduledRuns} Auto-Scheduled • ${computedStats.manualRuns} Manual`;
+
+    if (blueprintEl) {
+        const imgCount = Number(config.defaultInlineImageCount !== undefined ? config.defaultInlineImageCount : (config.defaultInlineImages === false ? 0 : 2));
+        const rotMap = { round_robin: 'Rotate Evenly', auto_match: 'Smart Match', random: 'Random Mix' };
+        const rotLabel = rotMap[config.categoryRotationMode || 'round_robin'] || 'Rotate Evenly';
+        const windowLabel = config.activeWindowEnabled
+            ? ` • IST Window: ${String(config.activeStartHour ?? 9).padStart(2, '0')}:00–${String(config.activeEndHour ?? 22).padStart(2, '0')}:00`
+            : '';
+        blueprintEl.innerHTML = `<strong>Categories (${selectedCats.length}):</strong> ${escapeHtml(selectedCats.join(', '))} (${escapeHtml(rotLabel)}) &nbsp;|&nbsp; <strong>Status:</strong> ${escapeHtml(config.defaultStatus || 'Published')} &nbsp;|&nbsp; <strong>Length:</strong> ${escapeHtml(config.defaultLength || 'medium')} &nbsp;|&nbsp; <strong>Photos:</strong> ${imgCount}${escapeHtml(windowLabel)}<br><strong>Niche:</strong> ${escapeHtml(String(config.nichePrompt || '').slice(0, 100))}`;
+    }
+    if (errBanner) {
+        if (config.lastError) {
+            errBanner.style.display = 'block';
+            errBanner.textContent = `Last Error: ${config.lastError}`;
+        } else {
+            errBanner.style.display = 'none';
+            errBanner.textContent = '';
+        }
+    }
+    if (trackToggleBtn) {
+        trackToggleBtn.innerHTML = isEnabled
+            ? '<i class="ri-pause-circle-line"></i> Pause Scheduler'
+            : '<i class="ri-play-circle-line"></i> Enable Scheduler';
+    }
+
+    if (upcomingEl) {
+        if (!isEnabled) {
+            upcomingEl.innerHTML = '<div style="font-size:0.84rem;color:#64748b;padding:8px 0;">Scheduler abhi <strong>Paused</strong> hai. Upcoming timeline dekhne ke liye "Enable Scheduler" par click karein.</div>';
+        } else if (!upcomingSchedule.length) {
+            upcomingEl.innerHTML = '<div style="font-size:0.84rem;color:#64748b;padding:8px 0;">Calculating upcoming schedule slots...</div>';
+        } else {
+            upcomingEl.innerHTML = upcomingSchedule.map((slot, idx) => `
+                <div class="ai-tracker-upcoming-row">
+                    <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:200px;">
+                        <span class="ai-tracker-slot-badge">#${slot.slotIndex}</span>
+                        <div>
+                            <div style="font-weight:700;font-size:0.86rem;color:#0f172a;">
+                                ${slot.topic ? escapeHtml(slot.topic) : '<span style="color:#4f46e5;">✨ AI Auto-Picked Trending Topic</span>'}
+                            </div>
+                            <div style="font-size:0.75rem;color:#64748b;margin-top:2px;">
+                                ${escapeHtml(slot.category)} • ${escapeHtml(slot.length)} • Auto-${escapeHtml(slot.status)}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <div style="text-align:right;">
+                            <div style="font-size:0.8rem;font-weight:700;color:#1e293b;">${escapeHtml(formatAdminDateTime(slot.scheduledAt))}</div>
+                            <div style="font-size:0.73rem;color:#4f46e5;font-weight:600;">in ${escapeHtml(formatAiCountdown(slot.scheduledAt))}</div>
+                        </div>
+                        ${slot.topic ? `<button type="button" class="ai-tracker-btn-ghost" data-remove-queue-idx="${idx}" title="Remove from queue" style="padding:5px 9px;color:#dc2626;border-color:#fecaca;">✕</button>` : ''}
                     </div>
                 </div>
             `).join('');
         }
     }
+
+    renderAiTrackerHistoryList();
+
+    const analyticsSummaryEl = document.getElementById('aiAnalyticsSummaryLine');
+    const topBlogsEl = document.getElementById('aiTopBlogsList');
+    if (analyticsSummaryEl && blogAnalytics) {
+        analyticsSummaryEl.innerHTML = `Total Reads: <strong>${Number(blogAnalytics.totalViews || 0).toLocaleString('en-IN')}</strong> &nbsp;|&nbsp; 🤖 AI: <strong>${blogAnalytics.aiBlogsCount || 0}</strong> blogs (${Number(blogAnalytics.aiTotalViews || 0).toLocaleString('en-IN')} views) &nbsp;|&nbsp; ✍️ Manual: <strong>${blogAnalytics.manualBlogsCount || 0}</strong> blogs (${Number(blogAnalytics.manualTotalViews || 0).toLocaleString('en-IN')} views)`;
+    }
+    if (topBlogsEl) {
+        const topList = Array.isArray(blogAnalytics?.topBlogs) ? blogAnalytics.topBlogs : [];
+        if (!topList.length) {
+            topBlogsEl.innerHTML = '<div style="font-size:0.84rem;color:#64748b;padding:8px 0;">Abhi views track hona start hue hain. Jaise readers blogs padhenge, Top 5 Performing posts yahan dikhenge.</div>';
+        } else {
+            topBlogsEl.innerHTML = topList.map((b, i) => `
+                <div class="ai-top-blog-row">
+                    <div style="display:flex;align-items:center;gap:10px;min-width:180px;flex:1;">
+                        <span class="ai-tracker-slot-badge">#${i + 1}</span>
+                        <div style="min-width:0;">
+                            <div style="font-weight:700;font-size:0.86rem;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:380px;">${escapeHtml(b.title || 'Untitled')}</div>
+                            <div style="font-size:0.74rem;color:#64748b;margin-top:2px;">${b.aiGenerated ? '🤖 AI' : '✍️ Manual'} • ${escapeHtml(b.category || 'General')} • ${escapeHtml(b.status || 'Published')}</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <span style="font-size:0.82rem;font-weight:800;color:#4f46e5;">👁️ ${Number(b.views || 0).toLocaleString('en-IN')}</span>
+                        ${b.slug ? `<a href="/blog/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener" style="font-size:0.76rem;color:#4f46e5;font-weight:700;text-decoration:none;">Open ↗</a>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+
+    startAiSchedulerCountdownTicker();
 }
 
 async function fetchAutoBlogConfig() {
@@ -679,23 +1521,313 @@ async function fetchAutoBlogConfig() {
         const res = await fetch('/api/admin/blogs/auto-config', { credentials: 'include' });
         const data = await res.json();
         if (res.ok && data.success) {
-            renderAiBlogConfigUI(data.config, data.capabilities);
+            renderAiBlogConfigUI(data, data.capabilities);
         }
     } catch (e) {
         console.error('Failed to fetch auto-blog config:', e);
     }
 }
 
+async function toggleAiSchedulerEnabled() {
+    const currentlyEnabled = Boolean(latestAutoBlogState?.config?.enabled);
+    const nextEnabled = !currentlyEnabled;
+    try {
+        const res = await fetch('/api/admin/blogs/auto-config', {
+            method: 'PUT',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled: nextEnabled })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+            renderAiBlogConfigUI(data);
+        } else {
+            alert('Error: ' + (data.error || 'Could not update scheduler state'));
+        }
+    } catch (_e) {
+        alert('Server error while toggling scheduler');
+    }
+}
+
+async function runNextScheduledBlogNow(triggerBtn) {
+    if (!confirm('Next scheduled AI blog slot ko abhi run karna hai? (Queue ka agla topic ya auto-topic post hoga)')) return;
+    const oldHtml = triggerBtn ? triggerBtn.innerHTML : '';
+    if (triggerBtn) {
+        triggerBtn.disabled = true;
+        triggerBtn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> Running Slot...';
+    }
+    try {
+        const res = await fetch('/api/admin/blogs/auto-run-now', {
+            method: 'POST',
+            credentials: 'include'
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+            throw new Error(data.error || 'Scheduled run failed');
+        }
+        renderAiBlogConfigUI(data);
+        await fetchBlogs();
+        alert('✅ ' + (data.message || 'Scheduled AI blog posted!'));
+    } catch (err) {
+        await fetchAutoBlogConfig();
+        alert('❌ ' + (err.message || 'Scheduled run failed'));
+    } finally {
+        if (triggerBtn) {
+            triggerBtn.disabled = false;
+            triggerBtn.innerHTML = oldHtml;
+        }
+    }
+}
+
+function switchAiBlogTab(tabName) {
+    document.querySelectorAll('.ai-blog-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.aiTab === tabName));
+    const instantPane = document.getElementById('aiTabInstant');
+    const schedulePane = document.getElementById('aiTabSchedule');
+    const trackerPane = document.getElementById('aiTabTracker');
+    if (instantPane) instantPane.style.display = tabName === 'instant' ? 'block' : 'none';
+    if (schedulePane) schedulePane.style.display = tabName === 'schedule' ? 'block' : 'none';
+    if (trackerPane) trackerPane.style.display = tabName === 'tracker' ? 'block' : 'none';
+    if (tabName === 'schedule' || tabName === 'tracker') fetchAutoBlogConfig();
+}
+
+function getSelectedScheduleCategories() {
+    const picked = Array.from(document.querySelectorAll('input[name="aiSchedCat"]:checked')).map((cb) => cb.value);
+    return picked.length ? picked : ['Digital Marketing'];
+}
+
+function updateAiQueueCountBadge() {
+    const queueEl = document.getElementById('aiScheduleQueue');
+    const badge = document.getElementById('aiQueueCountBadge');
+    if (!queueEl || !badge) return;
+    const lines = queueEl.value.split(/\r?\n+/).map((l) => l.trim()).filter(Boolean);
+    badge.textContent = `${lines.length} Topic${lines.length === 1 ? '' : 's'} Queued`;
+    badge.className = `modern-status-badge ${lines.length ? 'completed' : 'draft'}`;
+}
+
+function appendTopicsToQueue(entries = []) {
+    const queueEl = document.getElementById('aiScheduleQueue');
+    if (!queueEl) return;
+    const existing = queueEl.value.split(/\r?\n+/).map((l) => l.trim()).filter(Boolean);
+    const existingLower = new Set(existing.map((e) => e.toLowerCase()));
+    entries.forEach((raw) => {
+        const clean = String(raw || '').trim();
+        if (clean && !existingLower.has(clean.toLowerCase())) {
+            existing.push(clean);
+            existingLower.add(clean.toLowerCase());
+        }
+    });
+    queueEl.value = existing.join('\n');
+    updateAiQueueCountBadge();
+}
 function bindAiBlogEvents() {
-    const togglePanelBtn = document.getElementById('toggleAiBlogPanelBtn');
-    const panel = document.getElementById('aiBlogPanel');
-    if (togglePanelBtn && togglePanelBtn.dataset.bound !== 'true') {
-        togglePanelBtn.dataset.bound = 'true';
-        togglePanelBtn.addEventListener('click', () => {
-            if (!panel) return;
-            const willOpen = panel.style.display === 'none';
-            panel.style.display = willOpen ? 'block' : 'none';
-            if (willOpen) fetchAutoBlogConfig();
+    const aiSectionEl = document.getElementById('ai-blogs-section');
+    if (aiSectionEl && aiSectionEl.dataset.captionBound !== 'true') {
+        aiSectionEl.dataset.captionBound = 'true';
+        aiSectionEl.addEventListener('click', async (event) => {
+            const capBtn = event.target.closest('[data-copy-ai-caption]');
+            if (!capBtn) return;
+            await copyTextWithButtonFeedback(capBtn.dataset.copyAiCaption || '', capBtn, 'Copy Social Caption:');
+        });
+    }
+
+    const topicInputEl = document.getElementById('aiBlogTopic');
+    const dupWarnEl = document.getElementById('aiTopicDupWarning');
+    if (topicInputEl && topicInputEl.dataset.dupBound !== 'true') {
+        topicInputEl.dataset.dupBound = 'true';
+        let dupTimer = null;
+        topicInputEl.addEventListener('input', () => {
+            clearTimeout(dupTimer);
+            const val = String(topicInputEl.value || '').trim();
+            if (val.length < 6) {
+                if (dupWarnEl) { dupWarnEl.style.display = 'none'; dupWarnEl.innerHTML = ''; }
+                return;
+            }
+            dupTimer = setTimeout(async () => {
+                try {
+                    const res = await fetch('/api/admin/blogs/check-topic-similarity', {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ topic: val })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!dupWarnEl) return;
+                    if (res.ok && data.success && data.isDuplicate) {
+                        dupWarnEl.style.display = 'block';
+                        dupWarnEl.innerHTML = `⚠️ <strong>Similar Topic Already Exists (${Math.round(Number(data.score || 0) * 100)}% overlap):</strong> "${escapeHtml(data.matchedTitle || '')}" — duplicate content / SEO cannibalization se bachne ke liye angle change karein.`;
+                    } else {
+                        dupWarnEl.style.display = 'none';
+                        dupWarnEl.innerHTML = '';
+                    }
+                } catch (_e) { }
+            }, 420);
+        });
+    }
+
+    const catChipsWrap = document.getElementById('aiScheduleCategoryChips');
+    if (catChipsWrap && catChipsWrap.dataset.bound !== 'true') {
+        catChipsWrap.dataset.bound = 'true';
+        catChipsWrap.addEventListener('change', (event) => {
+            const cb = event.target.closest('input[name="aiSchedCat"]');
+            if (!cb) return;
+            const checkedCount = document.querySelectorAll('input[name="aiSchedCat"]:checked').length;
+            if (checkedCount === 0) {
+                cb.checked = true;
+            }
+            cb.closest('.ai-cat-chip')?.classList.toggle('selected', cb.checked);
+        });
+    }
+
+    const selectAllCatsBtn = document.getElementById('aiScheduleSelectAllCatsBtn');
+    if (selectAllCatsBtn && selectAllCatsBtn.dataset.bound !== 'true') {
+        selectAllCatsBtn.dataset.bound = 'true';
+        selectAllCatsBtn.addEventListener('click', () => {
+            const allBoxes = Array.from(document.querySelectorAll('input[name="aiSchedCat"]'));
+            const allChecked = allBoxes.every((cb) => cb.checked);
+            allBoxes.forEach((cb, idx) => {
+                cb.checked = allChecked ? idx === 0 : true;
+                cb.closest('.ai-cat-chip')?.classList.toggle('selected', cb.checked);
+            });
+            selectAllCatsBtn.textContent = allChecked ? 'Select All 6' : 'Reset to 1';
+        });
+    }
+
+    const queueTextarea = document.getElementById('aiScheduleQueue');
+    if (queueTextarea && queueTextarea.dataset.bound !== 'true') {
+        queueTextarea.dataset.bound = 'true';
+        queueTextarea.addEventListener('input', updateAiQueueCountBadge);
+    }
+
+    const quickAddBtn = document.getElementById('aiQueueQuickAddBtn');
+    const quickTopicInput = document.getElementById('aiQueueQuickTopic');
+    const quickCatSelect = document.getElementById('aiQueueQuickCategory');
+    const handleQuickAdd = () => {
+        const topicText = String(quickTopicInput?.value || '').trim();
+        if (!topicText) return;
+        const cat = String(quickCatSelect?.value || '').trim();
+        appendTopicsToQueue([cat ? `${cat} | ${topicText}` : topicText]);
+        if (quickTopicInput) quickTopicInput.value = '';
+        quickTopicInput?.focus();
+    };
+    if (quickAddBtn && quickAddBtn.dataset.bound !== 'true') {
+        quickAddBtn.dataset.bound = 'true';
+        quickAddBtn.addEventListener('click', handleQuickAdd);
+    }
+    if (quickTopicInput && quickTopicInput.dataset.bound !== 'true') {
+        quickTopicInput.dataset.bound = 'true';
+        quickTopicInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleQuickAdd();
+            }
+        });
+    }
+
+    const shuffleBtn = document.getElementById('aiShuffleQueueBtn');
+    if (shuffleBtn && shuffleBtn.dataset.bound !== 'true') {
+        shuffleBtn.dataset.bound = 'true';
+        shuffleBtn.addEventListener('click', () => {
+            const el = document.getElementById('aiScheduleQueue');
+            if (!el) return;
+            const lines = el.value.split(/\r?\n+/).map((l) => l.trim()).filter(Boolean);
+            for (let i = lines.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [lines[i], lines[j]] = [lines[j], lines[i]];
+            }
+            el.value = lines.join('\n');
+            updateAiQueueCountBadge();
+        });
+    }
+
+    const clearQueueBtn = document.getElementById('aiClearQueueBtn');
+    if (clearQueueBtn && clearQueueBtn.dataset.bound !== 'true') {
+        clearQueueBtn.dataset.bound = 'true';
+        clearQueueBtn.addEventListener('click', () => {
+            const el = document.getElementById('aiScheduleQueue');
+            if (!el || !el.value.trim()) return;
+            if (!confirm('Topic Queue ko clear karna hai?')) return;
+            el.value = '';
+            updateAiQueueCountBadge();
+        });
+    }
+
+    const suggestBtn = document.getElementById('aiSuggestTopicsBtn');
+    const suggestBox = document.getElementById('aiSuggestTopicsBox');
+    if (suggestBtn && suggestBtn.dataset.bound !== 'true') {
+        suggestBtn.dataset.bound = 'true';
+        suggestBtn.addEventListener('click', async () => {
+            const categories = getSelectedScheduleCategories();
+            const nichePrompt = document.getElementById('aiScheduleNiche')?.value || '';
+            suggestBtn.disabled = true;
+            const oldHtml = suggestBtn.innerHTML;
+            suggestBtn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> Thinking...';
+            try {
+                const res = await fetch('/api/admin/blogs/suggest-topics', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ categories, nichePrompt, count: 6 })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success || !Array.isArray(data.suggestions)) {
+                    throw new Error(data.error || 'Could not suggest topics');
+                }
+                if (suggestBox) {
+                    suggestBox.style.display = 'flex';
+                    suggestBox.innerHTML = `
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                            <strong style="font-size:0.82rem;color:#3730a3;">✨ AI Suggested Topics (${data.suggestions.length})</strong>
+                            <div style="display:flex;gap:6px;">
+                                <button type="button" id="aiAddAllSuggestedBtn" class="ai-tracker-btn-ghost" style="padding:4px 10px;font-size:0.74rem;min-height:28px;color:#4338ca;border-color:#a5b4fc;">+ Add All to Queue</button>
+                                <button type="button" id="aiCloseSuggestedBtn" class="ai-tracker-btn-ghost" style="padding:4px 8px;font-size:0.74rem;min-height:28px;">✕</button>
+                            </div>
+                        </div>
+                        ${data.suggestions.map((s) => `
+                            <div class="ai-suggest-item">
+                                <span><strong style="color:#4f46e5;">[${escapeHtml(s.category)}]</strong> ${escapeHtml(s.topic)}</span>
+                                <button type="button" class="ai-tracker-btn-ghost" data-add-suggested="${escapeHtml(s.formatted)}" style="padding:4px 10px;font-size:0.74rem;min-height:28px;">+ Add</button>
+                            </div>
+                        `).join('')}
+                    `;
+                    suggestBox.querySelectorAll('[data-add-suggested]').forEach((b) => {
+                        b.addEventListener('click', () => {
+                            appendTopicsToQueue([b.dataset.addSuggested]);
+                            b.textContent = '✓ Added';
+                            b.disabled = true;
+                        });
+                    });
+                    suggestBox.querySelector('#aiAddAllSuggestedBtn')?.addEventListener('click', () => {
+                        appendTopicsToQueue(data.suggestions.map((s) => s.formatted));
+                        suggestBox.style.display = 'none';
+                    });
+                    suggestBox.querySelector('#aiCloseSuggestedBtn')?.addEventListener('click', () => {
+                        suggestBox.style.display = 'none';
+                    });
+                }
+            } catch (err) {
+                alert('Error: ' + (err.message || 'Topic suggestion failed'));
+            } finally {
+                suggestBtn.disabled = false;
+                suggestBtn.innerHTML = oldHtml;
+            }
+        });
+    }
+
+    const openAiStudioBtn = document.getElementById('openAiBlogStudioBtn');
+    if (openAiStudioBtn && openAiStudioBtn.dataset.bound !== 'true') {
+        openAiStudioBtn.dataset.bound = 'true';
+        openAiStudioBtn.addEventListener('click', () => {
+            const navBtn = document.querySelector('.sidebar-link[data-label="AI Blog Studio"]');
+            if (typeof navTo === 'function') navTo('ai-blogs-section', navBtn);
+        });
+    }
+
+    const openManualWriteBtn = document.getElementById('openManualWriteBlogBtn');
+    if (openManualWriteBtn && openManualWriteBtn.dataset.bound !== 'true') {
+        openManualWriteBtn.dataset.bound = 'true';
+        openManualWriteBtn.addEventListener('click', () => {
+            const navBtn = document.querySelector('.sidebar-link[data-label="Write Blog"]');
+            if (typeof navTo === 'function') navTo('blogs', navBtn);
         });
     }
 
@@ -703,15 +1835,110 @@ function bindAiBlogEvents() {
         if (btn.dataset.bound === 'true') return;
         btn.dataset.bound = 'true';
         btn.addEventListener('click', () => {
-            const tab = btn.dataset.aiTab;
-            document.querySelectorAll('.ai-blog-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-            const instantPane = document.getElementById('aiTabInstant');
-            const schedulePane = document.getElementById('aiTabSchedule');
-            if (instantPane) instantPane.style.display = tab === 'instant' ? 'block' : 'none';
-            if (schedulePane) schedulePane.style.display = tab === 'schedule' ? 'block' : 'none';
-            if (tab === 'schedule') fetchAutoBlogConfig();
+            switchAiBlogTab(btn.dataset.aiTab || 'instant');
         });
     });
+
+    const stripOpenTrackerBtn = document.getElementById('aiStripOpenTrackerBtn');
+    if (stripOpenTrackerBtn && stripOpenTrackerBtn.dataset.bound !== 'true') {
+        stripOpenTrackerBtn.dataset.bound = 'true';
+        stripOpenTrackerBtn.addEventListener('click', () => {
+            switchAiBlogTab('tracker');
+            document.getElementById('aiTabTracker')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+    }
+
+    const stripToggleBtn = document.getElementById('aiStripToggleBtn');
+    if (stripToggleBtn && stripToggleBtn.dataset.bound !== 'true') {
+        stripToggleBtn.dataset.bound = 'true';
+        stripToggleBtn.addEventListener('click', toggleAiSchedulerEnabled);
+    }
+
+    const trackerToggleBtn = document.getElementById('aiTrackerToggleBtn');
+    if (trackerToggleBtn && trackerToggleBtn.dataset.bound !== 'true') {
+        trackerToggleBtn.dataset.bound = 'true';
+        trackerToggleBtn.addEventListener('click', toggleAiSchedulerEnabled);
+    }
+
+    const stripRunNowBtn = document.getElementById('aiStripRunNowBtn');
+    if (stripRunNowBtn && stripRunNowBtn.dataset.bound !== 'true') {
+        stripRunNowBtn.dataset.bound = 'true';
+        stripRunNowBtn.addEventListener('click', () => runNextScheduledBlogNow(stripRunNowBtn));
+    }
+
+    const trackerRunNowBtn = document.getElementById('aiTrackerRunNowBtn');
+    if (trackerRunNowBtn && trackerRunNowBtn.dataset.bound !== 'true') {
+        trackerRunNowBtn.dataset.bound = 'true';
+        trackerRunNowBtn.addEventListener('click', () => runNextScheduledBlogNow(trackerRunNowBtn));
+    }
+
+    const trackerRefreshBtn = document.getElementById('aiTrackerRefreshBtn');
+    if (trackerRefreshBtn && trackerRefreshBtn.dataset.bound !== 'true') {
+        trackerRefreshBtn.dataset.bound = 'true';
+        trackerRefreshBtn.addEventListener('click', fetchAutoBlogConfig);
+    }
+
+    document.querySelectorAll('.ai-tracker-filter-btn').forEach((btn) => {
+        if (btn.dataset.bound === 'true') return;
+        btn.dataset.bound = 'true';
+        btn.addEventListener('click', () => {
+            aiTrackerHistoryFilter = btn.dataset.aiLogFilter || 'all';
+            document.querySelectorAll('.ai-tracker-filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+            renderAiTrackerHistoryList();
+        });
+    });
+
+    const bindTraceToggleContainer = (elId) => {
+        const node = document.getElementById(elId);
+        if (node && node.dataset.traceBound !== 'true') {
+            node.dataset.traceBound = 'true';
+            node.addEventListener('click', (event) => {
+                const btn = event.target.closest('[data-toggle-ai-trace]');
+                if (!btn) return;
+                const drawer = document.getElementById(btn.dataset.toggleAiTrace);
+                if (!drawer) return;
+                const willOpen = drawer.style.display === 'none';
+                drawer.style.display = willOpen ? 'flex' : 'none';
+                btn.innerHTML = willOpen
+                    ? '🔼 Hide AI Trace'
+                    : (btn.dataset.closedLabel || '🔍 AI Trace & Responses');
+            });
+        }
+    };
+    bindTraceToggleContainer('aiTrackerHistoryList');
+    bindTraceToggleContainer('aiBlogHistoryList');
+    bindTraceToggleContainer('aiBlogLiveResult');
+
+    const trackerSearch = document.getElementById('aiTrackerHistorySearch');
+    if (trackerSearch && trackerSearch.dataset.bound !== 'true') {
+        trackerSearch.dataset.bound = 'true';
+        trackerSearch.addEventListener('input', renderAiTrackerHistoryList);
+    }
+
+    const upcomingList = document.getElementById('aiTrackerUpcomingList');
+    if (upcomingList && upcomingList.dataset.bound !== 'true') {
+        upcomingList.dataset.bound = 'true';
+        upcomingList.addEventListener('click', async (event) => {
+            const btn = event.target.closest('[data-remove-queue-idx]');
+            if (!btn) return;
+            const idx = Number(btn.dataset.removeQueueIdx);
+            const currentQueue = Array.isArray(latestAutoBlogState?.config?.topicQueue)
+                ? [...latestAutoBlogState.config.topicQueue]
+                : [];
+            if (!Number.isInteger(idx) || idx < 0 || idx >= currentQueue.length) return;
+            currentQueue.splice(idx, 1);
+            try {
+                const res = await fetch('/api/admin/blogs/auto-config', {
+                    method: 'PUT',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ topicQueue: currentQueue })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.success) renderAiBlogConfigUI(data);
+            } catch (_e) { }
+        });
+    }
 
     const intervalSelect = document.getElementById('aiScheduleInterval');
     if (intervalSelect && intervalSelect.dataset.bound !== 'true') {
@@ -745,11 +1972,26 @@ function bindAiBlogEvents() {
             const intervalVal = document.getElementById('aiScheduleInterval')?.value;
             const customMins = Number(document.getElementById('aiScheduleCustomMinutes')?.value || 60);
             const intervalMinutes = intervalVal === 'custom' ? customMins : Number(intervalVal || 1440);
-            const defaultCategory = document.getElementById('aiScheduleCategory')?.value || 'Digital Marketing';
+            const scheduleCategories = getSelectedScheduleCategories();
+            const defaultCategory = scheduleCategories[0] || 'Digital Marketing';
+            const categoryRotationMode = document.getElementById('aiScheduleRotationMode')?.value || 'round_robin';
             const defaultStatus = document.getElementById('aiScheduleStatus')?.value || 'Published';
             const defaultLength = document.getElementById('aiScheduleLength')?.value || 'medium';
             const defaultCustomWords = Number(document.getElementById('aiScheduleCustomWords')?.value || 1000);
             const defaultInlineImageCount = Number(document.getElementById('aiScheduleInlineImageCount')?.value ?? 2);
+            const defaultUseLiveResearch = document.getElementById('aiScheduleLiveResearch') ? Boolean(document.getElementById('aiScheduleLiveResearch').checked) : true;
+            const defaultMirrorImages = document.getElementById('aiScheduleMirrorImages') ? Boolean(document.getElementById('aiScheduleMirrorImages').checked) : true;
+            const whatsappAlertsEnabled = Boolean(document.getElementById('aiScheduleWaAlerts')?.checked);
+            const whatsappAlertNumber = document.getElementById('aiScheduleWaNumber')?.value.trim() || '';
+            const defaultTone = document.getElementById('aiScheduleTone')?.value || 'editorial';
+            const defaultNotes = document.getElementById('aiScheduleNotes')?.value.trim() || '';
+            const activeWindowEnabled = Boolean(document.getElementById('aiScheduleWindowEnabled')?.checked);
+            const activeStartHour = Number(document.getElementById('aiScheduleStartHour')?.value ?? 9);
+            const activeEndHour = Number(document.getElementById('aiScheduleEndHour')?.value ?? 22);
+            const nextRunEl = document.getElementById('aiScheduleNextRunInput');
+            const nextRunRaw = nextRunEl?.value || '';
+            const nextRunChanged = Boolean(nextRunRaw && nextRunRaw !== (nextRunEl?.dataset.loadedValue || ''));
+            const nextRunAt = nextRunChanged ? new Date(nextRunRaw).toISOString() : undefined;
             const nichePrompt = document.getElementById('aiScheduleNiche')?.value || '';
             const topicQueue = document.getElementById('aiScheduleQueue')?.value || '';
 
@@ -764,17 +2006,29 @@ function bindAiBlogEvents() {
                         enabled,
                         intervalMinutes,
                         defaultCategory,
+                        scheduleCategories,
+                        categoryRotationMode,
                         defaultStatus,
                         defaultLength,
                         defaultCustomWords,
                         defaultInlineImageCount,
+                        defaultUseLiveResearch,
+                        defaultMirrorImages,
+                        whatsappAlertsEnabled,
+                        whatsappAlertNumber,
+                        defaultTone,
+                        defaultNotes,
+                        activeWindowEnabled,
+                        activeStartHour,
+                        activeEndHour,
+                        ...(nextRunAt ? { nextRunAt } : {}),
                         nichePrompt,
                         topicQueue
                     })
                 });
                 const data = await res.json().catch(() => ({}));
                 if (res.ok && data.success) {
-                    renderAiBlogConfigUI(data.config);
+                    renderAiBlogConfigUI(data);
                     alert('✅ ' + (data.message || 'Auto-blog schedule saved!'));
                 } else {
                     alert('Error: ' + (data.error || data.message || 'Failed to save schedule'));
@@ -791,44 +2045,222 @@ function bindAiBlogEvents() {
     const generateBtn = document.getElementById('aiBlogGenerateBtn');
     if (generateBtn && generateBtn.dataset.bound !== 'true') {
         generateBtn.dataset.bound = 'true';
+        let activeAiBlogAbortCtrl = null;
+        let aiBlogElapsedTimer = null;
+
         generateBtn.addEventListener('click', async () => {
+            if (activeAiBlogAbortCtrl) return;
             const topic = document.getElementById('aiBlogTopic')?.value.trim() || '';
             const category = document.getElementById('aiBlogCategory')?.value || 'Digital Marketing';
             const status = document.getElementById('aiBlogStatus')?.value || 'Published';
             const blogLength = document.getElementById('aiBlogLength')?.value || 'medium';
             const customWords = Number(document.getElementById('aiBlogCustomWords')?.value || 1200);
             const notes = document.getElementById('aiBlogNotes')?.value.trim() || '';
-            const image = document.getElementById('aiBlogCustomImage')?.value.trim() || '';
+            const image = normalizeBlogImageInput(document.getElementById('aiBlogCustomImage')?.value.trim() || '');
             const autoPublish = Boolean(document.getElementById('aiBlogAutoPublish')?.checked);
             const useLiveResearch = document.getElementById('aiBlogUseLiveResearch') ? Boolean(document.getElementById('aiBlogUseLiveResearch').checked) : true;
+            const mirrorImages = document.getElementById('aiBlogMirrorImages') ? Boolean(document.getElementById('aiBlogMirrorImages').checked) : true;
             const inlineImageCount = Number(document.getElementById('aiBlogInlineImageCount')?.value ?? 2);
             const includeInlineImages = inlineImageCount > 0;
             const resultBox = document.getElementById('aiBlogLiveResult');
+            const progressBox = document.getElementById('aiBlogLiveProgressBox');
+
+            const stepsState = {
+                research: {
+                    label: useLiveResearch ? '1. Live Web, Reddit & Clean Photos' : '1. Topic & Duplicate Image Check',
+                    status: 'active',
+                    detail: useLiveResearch ? 'Searching live sources & verifying clean images...' : 'Checking existing blog images...'
+                },
+                writer: {
+                    label: '2. Writer AI Drafting',
+                    status: 'pending',
+                    detail: 'Upcoming: Draft full SEO article'
+                },
+                verifier: {
+                    label: '3. Cross-AI Fact & SEO Check',
+                    status: 'pending',
+                    detail: 'Upcoming: Alternate AI reviews & polishes'
+                },
+                publish: {
+                    label: autoPublish ? '4. Cover Guard & Auto-Publish' : '4. Cover Guard & Load Editor',
+                    status: 'pending',
+                    detail: autoPublish ? 'Upcoming: Save & publish blog' : 'Upcoming: Load into Write Blog editor'
+                }
+            };
+
+            let currentPercent = 4;
+            let currentHeadline = 'Starting Multi-AI Blog Pipeline...';
+            let currentMode = 'running';
+            const startedAtMs = Date.now();
+            activeAiBlogAbortCtrl = new AbortController();
+
+            const renderProgressCard = () => {
+                if (!progressBox) return;
+                progressBox.style.display = 'block';
+                const elapsedSec = Math.max(0, Math.floor((Date.now() - startedAtMs) / 1000));
+                const minsStr = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+                const secsStr = String(elapsedSec % 60).padStart(2, '0');
+                const stepIcon = (st) => {
+                    if (st === 'done') return '✅';
+                    if (st === 'active') return '⏳';
+                    if (st === 'skipped') return '⏭️';
+                    if (st === 'cancelled') return '🛑';
+                    if (st === 'error') return '❌';
+                    return '○';
+                };
+                const fillCls = currentMode === 'running' ? '' : currentMode;
+                const dotCls = currentMode === 'running' ? '' : currentMode;
+                progressBox.innerHTML = `
+                    <div class="ai-live-progress-head">
+                        <div style="display:flex;align-items:center;gap:10px;min-width:220px;">
+                            <span class="ai-pulse-dot ${escapeHtml(dotCls)}"></span>
+                            <div>
+                                <strong style="font-size:0.94rem;color:#0f172a;">${escapeHtml(currentHeadline)}</strong>
+                                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.76rem;color:#64748b;margin-top:3px;">
+                                    <span style="background:#eef2ff;color:#4338ca;padding:2px 8px;border-radius:999px;font-weight:800;">${Math.round(currentPercent)}%</span>
+                                    <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;">⏱ ${minsStr}:${secsStr}</span>
+                                </div>
+                            </div>
+                        </div>
+                        ${currentMode === 'running'
+                            ? `<button type="button" id="aiBlogCancelBtn" class="ai-tracker-btn-ghost" style="border-color:#fca5a5;color:#dc2626;background:#fff5f5;"><i class="ri-stop-circle-line"></i> Cancel Generation</button>`
+                            : ''
+                        }
+                    </div>
+                    <div class="ai-progress-track">
+                        <div class="ai-progress-fill ${escapeHtml(fillCls)}" style="width:${Math.max(0, Math.min(100, Math.round(currentPercent)))}%;"></div>
+                    </div>
+                    <div class="ai-progress-steps">
+                        ${Object.values(stepsState).map((st) => `
+                            <div class="ai-progress-step-item ${escapeHtml(st.status)}">
+                                <span style="font-size:0.95rem;line-height:1.2;">${stepIcon(st.status)}</span>
+                                <div style="min-width:0;">
+                                    <div style="font-weight:700;">${escapeHtml(st.label)}</div>
+                                    <div style="font-size:0.73rem;opacity:0.9;margin-top:2px;">${escapeHtml(st.detail || '')}</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                const cancelBtn = document.getElementById('aiBlogCancelBtn');
+                if (cancelBtn) {
+                    cancelBtn.addEventListener('click', () => {
+                        if (activeAiBlogAbortCtrl) {
+                            currentHeadline = 'Cancelling generation...';
+                            currentMode = 'cancelled';
+                            cancelBtn.disabled = true;
+                            cancelBtn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> Cancelling...';
+                            activeAiBlogAbortCtrl.abort();
+                        }
+                    });
+                }
+            };
+
+            const applyServerProgress = (ev) => {
+                if (typeof ev.percent === 'number') currentPercent = ev.percent;
+                if (ev.title) currentHeadline = ev.title;
+                const keys = ['research', 'writer', 'verifier', 'publish'];
+                const idx = keys.indexOf(ev.stageKey);
+                if (idx !== -1) {
+                    for (let i = 0; i < idx; i++) {
+                        if (stepsState[keys[i]].status === 'active' || stepsState[keys[i]].status === 'pending') {
+                            stepsState[keys[i]].status = 'done';
+                        }
+                    }
+                    stepsState[keys[idx]].status = ev.stageStatus || 'active';
+                    if (ev.detail) stepsState[keys[idx]].detail = ev.detail;
+                }
+                renderProgressCard();
+            };
 
             generateBtn.disabled = true;
-            generateBtn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> Researching, Writing &amp; Verifying...';
+            generateBtn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> Generating Blog...';
             if (resultBox) {
-                resultBox.style.display = 'block';
-                resultBox.innerHTML = useLiveResearch
-                    ? '🌐 <strong>Step 0/2:</strong> Live Web, Reddit reviews &amp; Vision clean-photo check &rarr; 🤖 <strong>Step 1/2:</strong> Writer AI drafting &rarr; <strong>Step 2/2:</strong> Cross-AI verifying... Please wait 15–35s.'
-                    : '🤖 <strong>Step 1/2:</strong> Writer AI is drafting the article &rarr; <strong>Step 2/2:</strong> Alternate AI is verifying, polishing &amp; optimizing SEO... Please wait 10–25s.';
+                resultBox.style.display = 'none';
+                resultBox.innerHTML = '';
             }
+            renderProgressCard();
+            aiBlogElapsedTimer = setInterval(() => {
+                if (currentMode === 'running') renderProgressCard();
+            }, 1000);
 
             try {
-                const res = await fetch('/api/admin/blogs/auto-generate', {
+                const res = await fetch('/api/admin/blogs/auto-generate-stream', {
                     method: 'POST',
                     credentials: 'include',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ topic, category, status, notes, image, autoPublish, useLiveResearch, includeInlineImages, inlineImageCount, blogLength, customWords })
+                    signal: activeAiBlogAbortCtrl.signal,
+                    body: JSON.stringify({ topic, category, status, notes, image, autoPublish, useLiveResearch, mirrorImages, includeInlineImages, inlineImageCount, blogLength, customWords })
                 });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok || !data.success) {
-                    throw new Error(data.error || data.message || `AI generation failed (${res.status})`);
+
+                if (!res.ok) {
+                    const errJson = await res.json().catch(() => ({}));
+                    throw new Error(errJson.error || errJson.message || `AI generation failed (${res.status})`);
                 }
+
+                let finalData = null;
+                const ctype = String(res.headers.get('content-type') || '').toLowerCase();
+                if (res.body && typeof res.body.getReader === 'function' && !ctype.includes('application/json')) {
+                    const reader = res.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = '';
+                    while (true) {
+                        const { value, done } = await reader.read();
+                        if (done) break;
+                        buffer += decoder.decode(value, { stream: true });
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop() || '';
+                        for (const rawLine of lines) {
+                            const line = rawLine.trim();
+                            if (!line) continue;
+                            let ev = null;
+                            try { ev = JSON.parse(line); } catch (_e) { continue; }
+                            if (ev.type === 'progress') {
+                                applyServerProgress(ev);
+                            } else if (ev.type === 'cancelled') {
+                                const cancelErr = new Error(ev.message || 'Cancelled by user');
+                                cancelErr.name = 'AbortError';
+                                throw cancelErr;
+                            } else if (ev.type === 'error') {
+                                throw new Error(ev.error || 'AI blog generation failed');
+                            } else if (ev.type === 'done') {
+                                finalData = ev;
+                            }
+                        }
+                    }
+                    if (buffer.trim()) {
+                        try {
+                            const tailEv = JSON.parse(buffer.trim());
+                            if (tailEv.type === 'done') finalData = tailEv;
+                            else if (tailEv.type === 'error') throw new Error(tailEv.error || 'AI blog generation failed');
+                        } catch (tailErr) {
+                            if (tailErr.message && !tailErr.message.includes('JSON')) throw tailErr;
+                        }
+                    }
+                } else {
+                    finalData = await res.json().catch(() => ({}));
+                }
+
+                const data = finalData || {};
+                if (!data.success) {
+                    throw new Error(data.error || data.message || 'AI generation failed');
+                }
+
+                currentPercent = 100;
+                currentMode = 'done';
+                currentHeadline = data.published ? 'Completed & Published!' : 'Draft Verified & Ready!';
+                Object.keys(stepsState).forEach((k) => {
+                    if (stepsState[k].status === 'active' || stepsState[k].status === 'pending') {
+                        stepsState[k].status = 'done';
+                    }
+                });
+                stepsState.publish.detail = data.published ? `Saved "${data.blog?.title || 'Blog'}"` : 'Loaded into Write Blog Editor';
+                renderProgressCard();
 
                 const meta = data.aiMeta || {};
                 if (data.published && data.blog) {
                     if (resultBox) {
+                        resultBox.style.display = 'block';
                         resultBox.innerHTML = `
                             ✅ <strong>Blog ${escapeHtml(data.blog.status)} Successfully!</strong><br>
                             <strong>Title:</strong> ${escapeHtml(data.blog.title)}<br>
@@ -836,15 +2268,19 @@ function bindAiBlogEvents() {
                             <strong>Live Research:</strong> ${escapeHtml(meta.researchProvider || 'Off')}<br>
                             <strong>Writer AI:</strong> ${escapeHtml(meta.writerModel || 'AI')} &nbsp;|&nbsp;
                             <strong>Verifier AI:</strong> ${escapeHtml(meta.verifierModel || 'AI')}<br>
-                            <strong>Verification Note:</strong> ${escapeHtml(meta.verificationNotes || 'Verified')}<br>
-                            <a href="/blog/${encodeURIComponent(data.blog.slug)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;color:#4f46e5;font-weight:700;text-decoration:none;">View Live Blog ↗</a>
+                            <strong>Verification Note:</strong> ${escapeHtml(meta.verificationNotes || 'Verified')}${meta.durationMs ? ` &nbsp;|&nbsp; <strong>Time:</strong> ${escapeHtml(formatAiDurationMs(meta.durationMs))}` : ''}<br>
+                            <div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+                                <a href="/blog/${encodeURIComponent(data.blog.slug)}" target="_blank" rel="noopener" style="color:#4f46e5;font-weight:700;text-decoration:none;">View Live Blog ↗</a>
+                                <button type="button" class="ai-tracker-btn-ghost" data-copy-ai-caption="${escapeHtml(data.blog.socialCaption || meta.socialCaption || buildAdminBlogFallbackCaption(data.blog))}" style="padding:4px 10px;font-size:0.75rem;min-height:28px;">📱 Copy Social Caption</button>
+                                ${Array.isArray(meta.executionSteps) && meta.executionSteps.length ? `<button type="button" class="ai-tracker-btn-ghost" data-toggle-ai-trace="aiLiveInstantTraceDrawer" data-closed-label="🔍 AI Trace &amp; Responses (${meta.executionSteps.length})" style="padding:4px 10px;font-size:0.75rem;min-height:28px;">🔍 AI Trace &amp; Responses (${meta.executionSteps.length})</button>` : ''}
+                            </div>
+                            ${Array.isArray(meta.executionSteps) && meta.executionSteps.length ? `<div id="aiLiveInstantTraceDrawer" class="ai-trace-drawer" style="display:none;">${renderAiExecutionStepsHtml(meta.executionSteps, meta.durationMs)}</div>` : ''}
                         `;
                     }
                     document.getElementById('aiBlogTopic').value = '';
                     document.getElementById('aiBlogNotes').value = '';
                     await fetchBlogs();
                     await fetchAutoBlogConfig();
-                    alert('✅ AI Blog Created, Cross-Verified & Posted!');
                 } else if (data.draft) {
                     document.getElementById('editBlogId').value = '';
                     document.getElementById('bTitle').value = data.draft.title || '';
@@ -857,17 +2293,51 @@ function bindAiBlogEvents() {
                     document.getElementById('bMetaDesc').value = data.draft.metaDesc || '';
                     setBlogEditorContent(data.draft.content || '');
                     if (resultBox) {
-                        resultBox.innerHTML = `📝 <strong>Draft loaded into Editor!</strong><br><strong>Length:</strong> ${escapeHtml(meta.lengthLabel || 'Medium')} (${escapeHtml(String(meta.wordCount || '-'))} words)<br><strong>Live Research:</strong> ${escapeHtml(meta.researchProvider || 'Off')}<br><strong>Writer:</strong> ${escapeHtml(meta.writerModel)} | <strong>Verifier:</strong> ${escapeHtml(meta.verifierModel)}<br>${escapeHtml(meta.verificationNotes || '')}`;
+                        resultBox.style.display = 'block';
+                        resultBox.innerHTML = `📝 <strong>Draft loaded into Write Blog Editor!</strong><br><strong>Length:</strong> ${escapeHtml(meta.lengthLabel || 'Medium')} (${escapeHtml(String(meta.wordCount || '-'))} words)<br><strong>Live Research:</strong> ${escapeHtml(meta.researchProvider || 'Off')}<br><strong>Writer:</strong> ${escapeHtml(meta.writerModel)} | <strong>Verifier:</strong> ${escapeHtml(meta.verifierModel)}<br>${escapeHtml(meta.verificationNotes || '')}`;
                     }
-                    alert('📝 AI Draft Verified & Loaded into Editor!');
+                    const writeBlogNavBtn = document.querySelector('.sidebar-link[data-label="Write Blog"]');
+                    if (typeof navTo === 'function') navTo('blogs', writeBlogNavBtn);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
             } catch (err) {
-                console.error('AI Blog generate error:', err);
-                if (resultBox) {
-                    resultBox.innerHTML = `❌ <strong>Error:</strong> ${escapeHtml(err.message || 'Failed to generate AI blog')}`;
+                if (err?.name === 'AbortError' || activeAiBlogAbortCtrl?.signal?.aborted) {
+                    currentMode = 'cancelled';
+                    currentHeadline = 'Generation Cancelled by You';
+                    Object.keys(stepsState).forEach((k) => {
+                        if (stepsState[k].status === 'active') {
+                            stepsState[k].status = 'cancelled';
+                            stepsState[k].detail = 'Stopped before completion — no blog saved.';
+                        }
+                    });
+                    renderProgressCard();
+                    if (resultBox) {
+                        resultBox.style.display = 'block';
+                        resultBox.innerHTML = '🛑 <strong>Cancelled:</strong> AI blog generation rok diya gaya hai. Koi blog save ya publish nahi hua.';
+                    }
+                } else {
+                    console.error('AI Blog generate error:', err);
+                    currentMode = 'error';
+                    currentHeadline = 'Generation Failed';
+                    Object.keys(stepsState).forEach((k) => {
+                        if (stepsState[k].status === 'active') {
+                            stepsState[k].status = 'error';
+                            stepsState[k].detail = err.message || 'Step failed';
+                        }
+                    });
+                    renderProgressCard();
+                    if (resultBox) {
+                        resultBox.style.display = 'block';
+                        resultBox.innerHTML = `❌ <strong>Error:</strong> ${escapeHtml(err.message || 'Failed to generate AI blog')}`;
+                    }
+                    await fetchAutoBlogConfig();
                 }
-                alert('Error: ' + (err.message || 'AI blog generation failed'));
             } finally {
+                if (aiBlogElapsedTimer) {
+                    clearInterval(aiBlogElapsedTimer);
+                    aiBlogElapsedTimer = null;
+                }
+                activeAiBlogAbortCtrl = null;
                 generateBtn.disabled = false;
                 generateBtn.innerHTML = '<i class="ri-magic-line"></i> Create Blog via AI';
             }

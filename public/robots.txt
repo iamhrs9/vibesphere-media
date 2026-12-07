@@ -1,4 +1,14 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /staff-dashboard
+Disallow: /staff-login
+Disallow: /dashboard
+Disallow: /cart
+Disallow: /checkout
+Disallow: /login
+Disallow: /magic-login
+Disallow: /api/
 
 Sitemap: https://vibespheremedia.in/sitemap.xml

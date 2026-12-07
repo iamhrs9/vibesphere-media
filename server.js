@@ -58,89 +58,102 @@ cloudinary.config({
     api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
-// ImgBB Upload Helper (For Images)
+// ImgBB Upload Helper (For Images — with timeout and clean error reporting)
 async function uploadToImgBB(base64Image) {
     const apiKey = process.env.IMGBB_API_KEY;
     if (!apiKey) throw new Error('IMGBB_API_KEY missing in .env');
 
     // Remove data:image/xxx;base64, prefix if present
-    const cleanBase64 = base64Image.replace(/^data:image\/\w+;base64,/, '');
+    const cleanBase64 = String(base64Image || '').replace(/^data:image\/[a-z0-9.+-]+;base64,/i, '');
 
     const formData = new URLSearchParams();
     formData.append('key', apiKey);
     formData.append('image', cleanBase64);
 
-    const response = await fetch('https://api.imgbb.com/1/upload', {
-        method: 'POST',
-        body: formData
-    });
-    const data = await response.json();
-
-    if (data.success) return data.data.display_url;
-    throw new Error('ImgBB upload failed: ' + JSON.stringify(data));
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
+    try {
+        const response = await fetch('https://api.imgbb.com/1/upload', {
+            method: 'POST',
+            body: formData,
+            signal: ctrl.signal
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && data?.success && data?.data?.display_url) {
+            return data.data.display_url;
+        }
+        const errMsg = data?.error?.message || data?.status_txt || `HTTP ${response.status}`;
+        throw new Error(`ImgBB upload failed (${errMsg})`);
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
-// Blog Cover Image Upload Helper (ImgBB primary, Cloudinary fallback)
-async function uploadBlogCoverImage(fileBuffer, originalName, mimeType) {
+function hasCloudinaryConfig() {
+    return Boolean(
+        process.env.CLOUDINARY_CLOUD_NAME &&
+        process.env.CLOUDINARY_API_KEY &&
+        process.env.CLOUDINARY_API_SECRET
+    );
+}
+
+// Unified Image Upload Helper (Cloudinary primary — reliable for all formats; ImgBB fallback)
+async function uploadImageToCloudOrImgBB(fileBuffer, originalName, mimeType, { folder = 'vibesphere-blogs' } = {}) {
+    const errors = [];
+
+    if (hasCloudinaryConfig()) {
+        try {
+            const url = await uploadToCloudinary(fileBuffer, originalName, mimeType, {
+                folder,
+                preserveTransparentLogo: false
+            });
+            if (url) return url;
+        } catch (cloudErr) {
+            errors.push(`Cloudinary: ${cloudErr.message}`);
+            console.warn(`⚠️ Cloudinary upload failed (${folder}), trying ImgBB fallback:`, cloudErr.message);
+        }
+    }
+
     if (process.env.IMGBB_API_KEY) {
         try {
             const imgbbUrl = await uploadToImgBB(fileBuffer.toString('base64'));
             if (imgbbUrl) return imgbbUrl;
         } catch (imgbbErr) {
-            console.warn('⚠️ ImgBB blog upload failed, trying Cloudinary fallback:', imgbbErr.message);
+            errors.push(imgbbErr.message);
+            console.warn('⚠️ ImgBB fallback upload failed:', imgbbErr.message);
         }
     }
 
-    const hasCloudinary = Boolean(
-        process.env.CLOUDINARY_CLOUD_NAME &&
-        process.env.CLOUDINARY_API_KEY &&
-        process.env.CLOUDINARY_API_SECRET
-    );
-
-    if (hasCloudinary) {
-        const safeBaseName = String(originalName || 'blog-cover')
-            .replace(/\.[^/.]+$/, '')
-            .replace(/[^a-zA-Z0-9_-]/g, '_')
-            .slice(0, 60) || 'blog-cover';
-
-        const cloudinaryUrl = await new Promise((resolve, reject) => {
-            const stream = cloudinary.uploader.upload_stream(
-                {
-                    folder: 'vibesphere-blogs',
-                    resource_type: 'image',
-                    public_id: `${Date.now()}_${safeBaseName}`
-                },
-                (error, result) => {
-                    if (error) reject(error);
-                    else resolve(result.secure_url);
-                }
-            );
-            stream.end(fileBuffer);
-        });
-        if (cloudinaryUrl) return cloudinaryUrl;
-    }
-
-    throw new Error('No image upload provider is configured or available');
+    throw new Error(errors.length ? errors.join(' | ') : 'No image upload provider is configured or available');
 }
 
-// Cloudinary Upload Helper (For PDFs and Platform Logos)
-async function uploadToCloudinary(fileBuffer, originalName, mimeType) {
-    return new Promise((resolve, reject) => {
-        const isImage = (mimeType && mimeType.startsWith('image/')) || /\.(png|jpg|jpeg|gif|svg|webp)$/i.test(originalName);
+// Blog Cover Image Upload Helper (delegates cleanly to unified Cloudinary -> ImgBB uploader)
+async function uploadBlogCoverImage(fileBuffer, originalName, mimeType) {
+    return uploadImageToCloudOrImgBB(fileBuffer, originalName, mimeType, { folder: 'vibesphere-blogs' });
+}
 
-        let options = {
-            folder: 'vibesphere-chat',
-            public_id: `${Date.now()}_${originalName.replace(/\.[^/.]+$/, "")}`
+// Cloudinary Upload Helper (Supports transparent PNG/SVG logos, all standard photos, PDFs, and audio)
+async function uploadToCloudinary(fileBuffer, originalName, mimeType, { folder = 'vibesphere-chat', preserveTransparentLogo = false } = {}) {
+    return new Promise((resolve, reject) => {
+        const isImage = (mimeType && mimeType.startsWith('image/')) || /\.(png|jpe?g|gif|svg|webp|heic|avif|bmp)$/i.test(originalName || '');
+        const safeBaseName = String(originalName || 'upload')
+            .replace(/\.[^/.]+$/, '')
+            .replace(/[^a-zA-Z0-9_-]/g, '_')
+            .slice(0, 60) || 'upload';
+
+        const options = {
+            folder,
+            public_id: `${Date.now()}_${safeBaseName}`
         };
 
         if (isImage) {
             options.resource_type = 'image';
-            options.format = 'png';
-            options.allowed_formats = ['png', 'svg', 'webp'];
-            options.allowedFormats = ['png', 'svg', 'webp'];
-            options.transformation = [
-                { background: 'transparent' }
-            ];
+            if (preserveTransparentLogo) {
+                options.format = 'png';
+                options.allowed_formats = ['png', 'svg', 'webp'];
+                options.allowedFormats = ['png', 'svg', 'webp'];
+                options.transformation = [{ background: 'transparent' }];
+            }
         } else {
             options.resource_type = 'raw';
         }
@@ -353,7 +366,7 @@ async function checkAuth(req, res, next) {
 
         // If the token belongs to an Admin, pass through immediately (they don't exist in the User DB)
         if (['Admin', 'SuperAdmin', 'SubAdmin'].includes(decoded.role)) {
-            req.user = { 
+            req.user = {
                 role: decoded.role,
                 adminId: decoded.adminId,
                 name: decoded.name,
@@ -441,7 +454,7 @@ async function optionalAuth(req, _res, next) {
 
         // Keep admin payload lightweight for optional context use.
         if (['Admin', 'SuperAdmin', 'SubAdmin'].includes(decoded.role)) {
-            req.user = { 
+            req.user = {
                 role: decoded.role,
                 adminId: decoded.adminId,
                 name: decoded.name,
@@ -2717,15 +2730,15 @@ function buildSmmInvoice(doc, order) {
             const cleanCurrency = itemCurrency === 'INR' ? 'INR' : itemCurrency;
             const itemPriceText = `${cleanCurrency} ${Number(item.priceAtAdd || 0).toLocaleString()}`;
             const rawTarget = item.targetLink || item.instaLink || order.targetLink || order.instaLink || 'N/A';
-            
+
             const cleanTextFilter = (str) => String(str || '').replace(/[^\x20-\x7E•]/g, '').trim();
             const sanitizedTarget = cleanTextFilter(rawTarget);
-            
+
             // 🛡️ SMM Masking (Protect Gateways from words like 'Followers', 'Likes')
             let dynamicId = item.serviceId || item.packageId || Math.floor(1000 + Math.random() * 9000);
             if (String(dynamicId).includes('_')) dynamicId = String(dynamicId).split('_')[0];
             const sanitizedServiceType = `VibeSphere Digital Service #${dynamicId}`;
-            
+
             const sanitizedPlatform = cleanTextFilter(pName);
 
             doc.fillColor('#333333').font('Helvetica').fontSize(9);
@@ -2764,15 +2777,15 @@ function buildSmmInvoice(doc, order) {
 
         const quantity = order.quantity || 1000;
         const rawTarget = order.targetLink || order.instaLink || 'N/A';
-        
+
         const cleanTextFilter = (str) => String(str || '').replace(/[^\x20-\x7E•]/g, '').trim();
         const sanitizedTarget = cleanTextFilter(rawTarget);
-        
+
         // 🛡️ SMM Masking (Protect Gateways from words like 'Followers', 'Likes')
         let dynamicId = order.serviceId || order.packageId || Math.floor(1000 + Math.random() * 9000);
         if (String(dynamicId).includes('_')) dynamicId = String(dynamicId).split('_')[0];
         const sanitizedServiceType = `VibeSphere Digital Service #${dynamicId}`;
-        
+
         const sanitizedPlatform = cleanTextFilter(platformName);
 
         doc.fillColor('#333333').font('Helvetica').fontSize(9);
@@ -3015,18 +3028,39 @@ function resolvePublicSiteOrigin(req) {
 
 app.get('/robots.txt', (req, res) => {
     const origin = resolvePublicSiteOrigin(req);
-    res.type('text/plain').send(`User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);
+    const rules = [
+        'User-agent: *',
+        'Allow: /',
+        'Disallow: /admin',
+        'Disallow: /admin.html',
+        'Disallow: /staff-dashboard',
+        'Disallow: /staff-login',
+        'Disallow: /dashboard',
+        'Disallow: /cart',
+        'Disallow: /checkout',
+        'Disallow: /login',
+        'Disallow: /magic-login',
+        'Disallow: /api/',
+        '',
+        `Sitemap: ${origin}/sitemap.xml`
+    ].join('\n');
+    res.type('text/plain').send(`${rules}\n`);
 });
 
 app.get('/sitemap.xml', async (req, res) => {
     try {
         const origin = resolvePublicSiteOrigin(req);
         const xmlEscape = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+        const todayIso = new Date().toISOString().slice(0, 10);
         const staticPages = [
-            { loc: `${origin}/`, changefreq: 'daily', priority: '1.0', lastmod: new Date().toISOString().slice(0, 10) },
-            { loc: `${origin}/blog`, changefreq: 'daily', priority: '0.9', lastmod: new Date().toISOString().slice(0, 10) },
-            { loc: `${origin}/packages`, changefreq: 'weekly', priority: '0.8', lastmod: '2026-02-06' },
-            { loc: `${origin}/contact`, changefreq: 'monthly', priority: '0.7', lastmod: '2026-02-06' }
+            { loc: `${origin}/`, changefreq: 'daily', priority: '1.0', lastmod: todayIso },
+            { loc: `${origin}/blog`, changefreq: 'daily', priority: '0.9', lastmod: todayIso },
+            { loc: `${origin}/services`, changefreq: 'weekly', priority: '0.9', lastmod: todayIso },
+            { loc: `${origin}/packages`, changefreq: 'weekly', priority: '0.8', lastmod: todayIso },
+            { loc: `${origin}/vibesmm`, changefreq: 'weekly', priority: '0.8', lastmod: todayIso },
+            { loc: `${origin}/about`, changefreq: 'monthly', priority: '0.7', lastmod: todayIso },
+            { loc: `${origin}/careers`, changefreq: 'monthly', priority: '0.6', lastmod: todayIso },
+            { loc: `${origin}/contact`, changefreq: 'monthly', priority: '0.7', lastmod: todayIso }
         ];
 
         const publishedBlogs = await Blog.find({ status: 'Published' })
@@ -3059,6 +3093,98 @@ app.get('/sitemap.xml', async (req, res) => {
     }
 });
 
+const INDEXNOW_KEY = String(process.env.INDEXNOW_KEY || 'vibesphereindexnow2026key9f4a8c1b').trim();
+
+async function pingIndexNowForUrls(urls = [], originHint = '') {
+    try {
+        const base = String(originHint || process.env.PUBLIC_SITE_URL || 'https://vibespheremedia.in').replace(/\/+$/, '');
+        const parsedBase = new URL(base);
+        const host = parsedBase.hostname;
+        if (!host || host === 'localhost' || host === '127.0.0.1' || host.endsWith('.local')) {
+            return { skipped: true, reason: 'local-host' };
+        }
+        const urlList = [...new Set((Array.isArray(urls) ? urls : [urls]).map((u) => String(u || '').trim()).filter((u) => /^https?:\/\//i.test(u)))];
+        if (!urlList.length) return { skipped: true, reason: 'no-urls' };
+
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 5000);
+        try {
+            const resp = await fetch('https://api.indexnow.org/indexnow', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                signal: ctrl.signal,
+                body: JSON.stringify({
+                    host,
+                    key: INDEXNOW_KEY,
+                    keyLocation: `${parsedBase.origin}/${INDEXNOW_KEY}.txt`,
+                    urlList
+                })
+            });
+            return { ok: resp.ok, status: resp.status };
+        } finally {
+            clearTimeout(timer);
+        }
+    } catch (err) {
+        console.warn('IndexNow ping warning:', err?.message || err);
+        return { ok: false };
+    }
+}
+
+app.get(`/${INDEXNOW_KEY}.txt`, (_req, res) => {
+    res.type('text/plain').send(INDEXNOW_KEY);
+});
+
+app.get('/rss.xml', async (req, res) => {
+    try {
+        const origin = resolvePublicSiteOrigin(req);
+        const xmlEscape = (s) => String(s || '').replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '\'': '&apos;', '"': '&quot;' }[c]));
+        const posts = await Blog.find({ status: 'Published' })
+            .sort({ date: -1 })
+            .limit(30)
+            .select('title slug metaDesc content category date')
+            .lean();
+
+        const itemsXml = posts.filter((p) => p && p.slug).map((post) => {
+            const link = `${origin}/blog/${encodeURIComponent(post.slug)}`;
+            const plainDesc = String(post.metaDesc || String(post.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 220));
+            const pubDate = (() => {
+                const d = new Date(post.date || Date.now());
+                return Number.isNaN(d.getTime()) ? new Date().toUTCString() : d.toUTCString();
+            })();
+            return [
+                '    <item>',
+                `      <title>${xmlEscape(post.title || 'Untitled')}</title>`,
+                `      <link>${xmlEscape(link)}</link>`,
+                `      <guid isPermaLink="true">${xmlEscape(link)}</guid>`,
+                `      <category>${xmlEscape(post.category || 'General')}</category>`,
+                `      <pubDate>${xmlEscape(pubDate)}</pubDate>`,
+                `      <description>${xmlEscape(plainDesc)}</description>`,
+                '    </item>'
+            ].join('\n');
+        }).join('\n');
+
+        const rssXml = [
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+            '  <channel>',
+            '    <title>VibeSphere Media Blog</title>',
+            `    <link>${xmlEscape(origin)}/blog</link>`,
+            '    <description>Digital Marketing, SEO, Instagram Growth &amp; Web Development Insights by VibeSphere Media</description>',
+            '    <language>en-in</language>',
+            `    <atom:link href="${xmlEscape(origin)}/rss.xml" rel="self" type="application/rss+xml" />`,
+            itemsXml,
+            '  </channel>',
+            '</rss>'
+        ].join('\n');
+
+        res.set('Cache-Control', 'public, max-age=300');
+        res.type('application/rss+xml').send(rssXml);
+    } catch (err) {
+        console.error('RSS feed error:', err.message);
+        res.status(500).type('text/plain').send('Failed to generate RSS feed');
+    }
+});
+
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html', 'htm'] }));
 
 // Dynamic page routes (serve HTML shell, JS fetches data from API)
@@ -3077,7 +3203,7 @@ if (mongoURI) {
             console.log("✅ MongoDB Connected Successfully!");
             startDripFeedWorker();
             startAutoBlogWorker();
-            
+
             // ==========================================
             // 🚀 SUPER ADMIN AUTO-SEEDER
             // ==========================================
@@ -3167,12 +3293,12 @@ const adminUserSchema = new mongoose.Schema({
     password: { type: String, required: true },
     role: { type: String, enum: ['SuperAdmin', 'SubAdmin'], default: 'SubAdmin' },
     permissions: {
-        staff:    { type: Boolean, default: false },
-        finance:  { type: Boolean, default: false },
-        orders:   { type: Boolean, default: false },
-        smm:      { type: Boolean, default: false },
-        content:  { type: Boolean, default: false },
-        clients:  { type: Boolean, default: false },
+        staff: { type: Boolean, default: false },
+        finance: { type: Boolean, default: false },
+        orders: { type: Boolean, default: false },
+        smm: { type: Boolean, default: false },
+        content: { type: Boolean, default: false },
+        clients: { type: Boolean, default: false },
         commerce: { type: Boolean, default: false },
         helpdesk: { type: Boolean, default: false },
     },
@@ -3439,7 +3565,7 @@ app.post('/api/auth/signup', loginLimiter, async (req, res) => {
         // Email background mein shoot kar do
         try {
             transporter.sendMail(mailOptions).catch(err => console.error('Welcome Email Error:', err));
-        } catch(e) {}
+        } catch (e) { }
 
         res.json({ success: true, message: "Account Created! Please Login." });
     } catch (e) { res.status(500).json({ success: false, error: "Signup Failed" }); }
@@ -3582,9 +3708,9 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
                         let cleaned = user.phone.toString().replace(/\D/g, '');
                         if (cleaned.startsWith('0')) cleaned = cleaned.substring(1);
                         if (cleaned.length === 10) cleaned = '91' + cleaned;
-                        
+
                         const alertMsg = `🔐 Security Alert - VibeSphere Media\nHi ${user.name || 'User'}, a new login was detected on your account just now. If this was you, you can safely ignore this message. If this wasn't you, please secure your account immediately.`;
-                        
+
                         whatsappApi.sendTextMessage(cleaned, alertMsg);
                     }
                 } catch (waErr) {
@@ -3670,7 +3796,7 @@ app.post('/api/auth/send-magic-link', async (req, res) => {
 
         try {
             transporter.sendMail(mailOptions);
-        } catch(e) { console.error('Magic Link Email Error:', e); }
+        } catch (e) { console.error('Magic Link Email Error:', e); }
         res.json({ success: true, message: "✨ Magic Link sent! Check your inbox." });
     } catch (e) { res.status(500).json({ success: false, error: "Failed to send link" }); }
 });
@@ -3796,7 +3922,7 @@ app.post('/api/auth/forgot-password', otpLimiter, async (req, res) => {
 
         try {
             transporter.sendMail(mailOptions).catch(err => console.error('Background Email Error:', err));
-        } catch(e) {}
+        } catch (e) { }
         res.json({ success: true, message: "OTP sent to your email!" });
 
     } catch (e) { res.status(500).json({ success: false, message: "Error processing forgot password request." }); }
@@ -4085,7 +4211,7 @@ async function createFreeCheckoutOrder({
                 const u = await User.findOne({ $or: orSearch }).select('_id').lean();
                 if (u) finalUserId = u._id;
             }
-        } catch (_e) {}
+        } catch (_e) { }
     }
 
     const newOrder = await saveOrderDocument({
@@ -4316,7 +4442,13 @@ const blogSchema = new mongoose.Schema({
 
     // 🌐 Cached Multi-Language Translations (zero-cost cache)
     sourceLanguage: { type: String, default: 'en' },
-    translations: { type: mongoose.Schema.Types.Mixed, default: {} }
+    translations: { type: mongoose.Schema.Types.Mixed, default: {} },
+
+    // 📊 Analytics, AI Metadata & Social
+    views: { type: Number, default: 0 },
+    aiGenerated: { type: Boolean, default: false },
+    socialCaption: { type: String, default: '' },
+    lastRefreshedAt: { type: Date, default: null }
 });
 const Blog = mongoose.model('Blog', blogSchema);
 // --- Handover Certificate Schema ---
@@ -4553,10 +4685,10 @@ function scheduleMorningAttendanceReminder() {
                     let cleaned = staff.whatsappNumber.toString().replace(/\D/g, '');
                     if (cleaned.startsWith('0')) cleaned = cleaned.substring(1);
                     if (cleaned.length === 10) cleaned = '91' + cleaned;
-                    whatsappApi.sendTextMessage(cleaned, alertMsg).catch(()=>{});
+                    whatsappApi.sendTextMessage(cleaned, alertMsg).catch(() => { });
                 }
             }
-        } catch(e) { console.error('Morning Reminder Error', e); }
+        } catch (e) { console.error('Morning Reminder Error', e); }
     };
 
     cron.schedule('0 10 * * *', runJob, { timezone: "Asia/Kolkata" });
@@ -4576,11 +4708,11 @@ function scheduleEveningAbsenceAlert() {
                         let cleaned = staff.whatsappNumber.toString().replace(/\D/g, '');
                         if (cleaned.startsWith('0')) cleaned = cleaned.substring(1);
                         if (cleaned.length === 10) cleaned = '91' + cleaned;
-                        whatsappApi.sendTextMessage(cleaned, alertMsg).catch(()=>{});
+                        whatsappApi.sendTextMessage(cleaned, alertMsg).catch(() => { });
                     }
                 }
             }
-        } catch(e) { console.error('Evening Absence Alert Error', e); }
+        } catch (e) { console.error('Evening Absence Alert Error', e); }
     };
 
     cron.schedule('0 22 * * *', runJob, { timezone: "Asia/Kolkata" });
@@ -5030,11 +5162,23 @@ const autoBlogConfigSchema = new mongoose.Schema({
     enabled: { type: Boolean, default: false },
     intervalMinutes: { type: Number, default: 1440 },
     defaultCategory: { type: String, default: 'Digital Marketing' },
+    scheduleCategories: { type: [String], default: ['Digital Marketing'] },
+    categoryRotationMode: { type: String, enum: ['round_robin', 'random', 'auto_match'], default: 'round_robin' },
+    categoryCursor: { type: Number, default: 0 },
     defaultStatus: { type: String, enum: ['Published', 'Draft'], default: 'Published' },
     defaultLength: { type: String, default: 'medium' },
     defaultCustomWords: { type: Number, default: 1000 },
     defaultInlineImages: { type: Boolean, default: true },
     defaultInlineImageCount: { type: Number, default: 2 },
+    defaultUseLiveResearch: { type: Boolean, default: true },
+    defaultMirrorImages: { type: Boolean, default: true },
+    defaultTone: { type: String, default: 'editorial' },
+    defaultNotes: { type: String, default: '' },
+    activeWindowEnabled: { type: Boolean, default: false },
+    activeStartHour: { type: Number, default: 9 },
+    activeEndHour: { type: Number, default: 22 },
+    whatsappAlertsEnabled: { type: Boolean, default: false },
+    whatsappAlertNumber: { type: String, default: '' },
     nichePrompt: { type: String, default: 'Digital Marketing, SEO, Social Media Growth, Web Development, and Online Business Tips' },
     topicQueue: { type: [String], default: [] },
     nextRunAt: { type: Date, default: null },
@@ -5047,7 +5191,12 @@ const autoBlogConfigSchema = new mongoose.Schema({
             title: String,
             slug: String,
             blogId: String,
+            category: String,
+            image: String,
+            inlineImageCount: Number,
             status: String,
+            outcome: { type: String, default: 'success' },
+            errorMessage: String,
             source: String,
             writerModel: String,
             verifierModel: String,
@@ -5055,6 +5204,19 @@ const autoBlogConfigSchema = new mongoose.Schema({
             researchProvider: String,
             lengthLabel: String,
             wordCount: Number,
+            socialCaption: String,
+            durationMs: Number,
+            executionSteps: {
+                type: [{
+                    stage: String,
+                    actor: String,
+                    status: String,
+                    durationMs: Number,
+                    summary: String,
+                    responsePreview: String
+                }],
+                default: []
+            },
             createdAt: { type: Date, default: Date.now }
         }],
         default: []
@@ -5070,11 +5232,23 @@ async function getOrCreateAutoBlogConfig() {
                 enabled: false,
                 intervalMinutes: 1440,
                 defaultCategory: 'Digital Marketing',
+                scheduleCategories: ['Digital Marketing'],
+                categoryRotationMode: 'round_robin',
+                categoryCursor: 0,
                 defaultStatus: 'Published',
                 defaultLength: 'medium',
                 defaultCustomWords: 1000,
                 defaultInlineImages: true,
                 defaultInlineImageCount: 2,
+                defaultUseLiveResearch: true,
+                defaultMirrorImages: true,
+                defaultTone: 'editorial',
+                defaultNotes: '',
+                activeWindowEnabled: false,
+                activeStartHour: 9,
+                activeEndHour: 22,
+                whatsappAlertsEnabled: false,
+                whatsappAlertNumber: '',
                 nichePrompt: 'Digital Marketing, SEO, Social Media Growth, Web Development, and Online Business Tips',
                 topicQueue: [],
                 history: []
@@ -6453,14 +6627,16 @@ app.post('/api/chat/upload', upload.single('file'), async (req, res) => {
         if (mimeType.startsWith('image/')) {
             fileType = 'image';
             if (req.query.cloudinary === 'true') {
-                // 📸 Image → Cloudinary (Preserve Transparency)
-                fileUrl = await uploadToCloudinary(file.buffer, fileName, mimeType);
-                console.log('✅ Image uploaded to Cloudinary:', fileUrl);
+                // 📸 Logo Image → Cloudinary (Preserve Transparency)
+                fileUrl = await uploadToCloudinary(file.buffer, fileName, mimeType, {
+                    folder: 'vibesphere-chat',
+                    preserveTransparentLogo: true
+                });
+                console.log('✅ Logo image uploaded to Cloudinary:', fileUrl);
             } else {
-                // 📸 Image → ImgBB
-                const base64Image = file.buffer.toString('base64');
-                fileUrl = await uploadToImgBB(base64Image);
-                console.log('✅ Image uploaded to ImgBB:', fileUrl);
+                // 📸 Regular Image → Cloudinary first, ImgBB fallback
+                fileUrl = await uploadImageToCloudOrImgBB(file.buffer, fileName, mimeType, { folder: 'vibesphere-chat' });
+                console.log('✅ Chat image uploaded:', fileUrl);
             }
         } else if (mimeType === 'application/pdf') {
             // 📄 PDF → Cloudinary
@@ -6644,7 +6820,7 @@ app.post('/api/staff/forgot-password', otpLimiter, async (req, res) => {
 
         try {
             transporter.sendMail(mailOptions);
-        } catch(e) { console.error('Staff OTP Email Error:', e); }
+        } catch (e) { console.error('Staff OTP Email Error:', e); }
         res.json({ success: true, message: "OTP sent to your email! Please check inbox/spam." });
     } catch (e) { res.status(500).json({ success: false, error: "Server Error" }); }
 });
@@ -8432,11 +8608,11 @@ app.post('/api/admin/manual-payments/:orderId/approve', checkAuth, checkAdmin, a
                 await user.save();
                 // Transaction model is already defined globally in server.js
                 const transaction = new Transaction({
-                    userId: user._id, 
-                    type: 'Credit', 
-                    amount: (order.finalAmount || order.orderAmount), 
-                    description: 'Wallet Top-up via Manual Payment', 
-                    transactionId: order.paymentId, 
+                    userId: user._id,
+                    type: 'Credit',
+                    amount: (order.finalAmount || order.orderAmount),
+                    description: 'Wallet Top-up via Manual Payment',
+                    transactionId: order.paymentId,
                     status: 'Success'
                 });
                 await transaction.save();
@@ -8486,7 +8662,7 @@ app.post('/api/admin/manual-payments/:orderId/reject', checkAuth, checkAdmin, as
             let cleanNumber = order.phone.toString().replace(/\D/g, '');
             if (cleanNumber.length === 10) cleanNumber = '91' + cleanNumber;
             const clientJid = `${cleanNumber}@s.whatsapp.net`;
-            
+
             const msg = `❌ *Payment Verification Failed*\n\nHi ${order.customerName || 'User'},\nYour manual payment of ₹${order.finalAmount || order.orderAmount} for Order *${order.orderId}* has been rejected.\n\n*Reason:* ${reason || 'Screenshot verification failed'}\n\nPlease try paying again or contact support for assistance.`;
             whatsappApi.sendTextMessage(clientJid, msg).catch(e => console.error("Reject WA Error:", e));
         }
@@ -8538,7 +8714,7 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
                     const existingUser = await User.findOne({ $or: orUserSearch }).select('_id').lean();
                     if (existingUser) resolvedUserId = existingUser._id;
                 }
-            } catch (_err) {}
+            } catch (_err) { }
         }
 
         if (isSmm || orderType === 'smm') {
@@ -8672,7 +8848,7 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
         // 🚀 SMART ROUTING DECISION ENGINE
         let providerId = req.body.provider;
         let selectedGateway = null;
-        
+
         if (!providerId) {
             const activeGateways = await PaymentGateway.find({ isActive: true }).lean();
             selectedGateway = activeGateways.find(g => finalPrice >= g.minOrder && finalPrice <= g.maxOrder);
@@ -8750,7 +8926,7 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
 
                 const phonepeAmount = Math.round(Number(finalPrice) * 100);
                 const merchantTransactionId = "TXN_" + Date.now();
-                
+
                 // PhonePe V2 strictly requires HTTPS URLs for returnUrl and callbackUrl
                 const callbackUrl = 'https://www.vibespheremedia.in/api/verify-payment?provider=phonepe';
 
@@ -8808,13 +8984,13 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
                         client_version: envClientVersion,
                         grant_type: 'client_credentials'
                     });
-                    
+
                     const tokenResponse = await axios.post(`${authBaseUrl}/v1/oauth/token`, tokenParams.toString(), {
                         headers: {
                             'Content-Type': 'application/x-www-form-urlencoded'
                         }
                     });
-                    
+
                     if (tokenResponse.data && tokenResponse.data.access_token) {
                         accessToken = tokenResponse.data.access_token;
                     } else {
@@ -8970,7 +9146,7 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
             case 'manual': {
                 const generatedOrderId = "#ORD-" + Math.floor(100000 + Math.random() * 900000);
                 const merchantTransactionId = "MANUAL_" + Date.now();
-                
+
                 let resolvedTargetLink = req.body.targetLink || (orderDetails && orderDetails.targetLink) || (orderDetails && orderDetails.instaLink) || '';
                 if (typeof resolvedTargetLink === 'string' && resolvedTargetLink.includes(' (Target Country:')) {
                     resolvedTargetLink = resolvedTargetLink.split(' (Target Country:')[0];
@@ -9038,11 +9214,11 @@ async function getInvoiceBuffer(order) {
         try {
             const doc = new PDFDocument({ margin: 40, size: 'A4' });
             const buffers = [];
-            
+
             doc.on('data', buffers.push.bind(buffers));
             doc.on('end', () => resolve(Buffer.concat(buffers)));
             doc.on('error', (err) => reject(err)); // Stream error boundary
-            
+
             // The master orchestrator internally calls doc.end()
             buildProfessionalInvoice(doc, order);
         } catch (error) {
@@ -9089,7 +9265,7 @@ async function dispatchWhatsAppInvoice(existingOrder) {
             try {
                 const customerMsg = `Hello ${existingOrder.customerName || 'Valued Customer'}, your order ${existingOrder.orderId} of ${existingOrder.orderAmount} INR has been successfully placed! Thanks for choosing VibeSphere Media.`;
                 const filename = `Invoice-${existingOrder.orderId}.pdf`;
-                
+
                 await whatsappApi.sendDocumentMessage(clientJid, pdfBuffer, filename, customerMsg);
                 console.log(`✅ PDF Invoice dispatched to Customer: ${customerNumber}`);
             } catch (clientErr) {
@@ -9101,7 +9277,7 @@ async function dispatchWhatsAppInvoice(existingOrder) {
             try {
                 const adminMsg = `🔥 New Order Received! Order ID: ${existingOrder.orderId}, Customer: ${existingOrder.customerName}, Amount: ${existingOrder.orderAmount} INR.`;
                 const filename = `Invoice-${existingOrder.orderId}.pdf`;
-                
+
                 await whatsappApi.sendDocumentMessage(groupJid, pdfBuffer, filename, adminMsg);
                 console.log(`✅ PDF Order Alert dispatched to Admin Group: ${groupJid}`);
             } catch (adminErr) {
@@ -9126,7 +9302,7 @@ async function dispatchWhatsAppInvoice(existingOrder) {
                 console.error(`❌ Client Email Dispatch Error:`, emailErr.message);
             }
         }
-        
+
     } catch (err) {
         console.error("❌ WhatsApp Dispatch Error:", err);
     }
@@ -9206,7 +9382,7 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
             }
 
             let merchantOrderId = req.query.merchantOrderId || req.body.merchantOrderId || req.body.transactionId || req.query.transactionId || internalOrderId;
-            
+
             if (!merchantOrderId && req.body.response) {
                 try {
                     const decodedStr = Buffer.from(req.body.response, 'base64').toString('utf8');
@@ -9217,7 +9393,7 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
                     console.error("Failed to decode PhonePe webhook response", e);
                 }
             }
-            
+
             if (!merchantOrderId) {
                 if (req.isPhonePeWebhook) return res.status(400).send('Missing Order ID');
                 return res.redirect('/checkout.html?status=failed&reason=phonepe_missing_order_id');
@@ -9234,13 +9410,13 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
                     client_version: envClientVersion,
                     grant_type: 'client_credentials'
                 });
-                
+
                 const tokenResponse = await axios.post(`${authBaseUrl}/v1/oauth/token`, tokenParams.toString(), {
                     headers: {
                         'Content-Type': 'application/x-www-form-urlencoded'
                     }
                 });
-                
+
                 if (tokenResponse.data && tokenResponse.data.access_token) {
                     accessToken = tokenResponse.data.access_token;
                 } else {
@@ -9277,7 +9453,7 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
 
                 if (state === 'COMPLETED' || state === 'SUCCESS' || state === 'PAYMENT_SUCCESS') {
                     const existingOrder = await Order.findOne({ paymentId: merchantOrderId });
-                    
+
                     if (existingOrder) {
                         if (existingOrder.status !== 'Paid') {
                             existingOrder.status = 'Paid';
@@ -9633,7 +9809,7 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
 // Admin Auth
 app.post('/api/login', loginLimiter, async (req, res) => {
     const { email, password } = req.body;
-    
+
     // Legacy fallback for transition / seeding
     if (!email && password === CURRENT_ADMIN_PASSWORD) {
         const token = jwt.sign({ role: 'Admin' }, process.env.JWT_SECRET, { expiresIn: '2h' });
@@ -9648,14 +9824,14 @@ app.post('/api/login', loginLimiter, async (req, res) => {
 
     try {
         if (!email || !password) return res.json({ success: false, message: 'Email and password required' });
-        
+
         const adminUser = await AdminUser.findOne({ email: email.toLowerCase(), isActive: true });
         if (!adminUser) return res.json({ success: false, message: 'Invalid credentials' });
 
         const isMatch = await bcrypt.compare(password, adminUser.password);
         if (!isMatch) return res.json({ success: false, message: 'Invalid credentials' });
 
-        const token = jwt.sign({ 
+        const token = jwt.sign({
             role: adminUser.role,
             adminId: adminUser._id,
             name: adminUser.name,
@@ -9716,13 +9892,15 @@ app.get('/api/admin/me', (req, res) => {
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         if (['Admin', 'SuperAdmin', 'SubAdmin'].includes(decoded.role)) {
-            res.json({ success: true, user: { 
-                role: decoded.role,
-                adminId: decoded.adminId,
-                name: decoded.name,
-                email: decoded.email,
-                permissions: decoded.permissions || {} 
-            } });
+            res.json({
+                success: true, user: {
+                    role: decoded.role,
+                    adminId: decoded.adminId,
+                    name: decoded.name,
+                    email: decoded.email,
+                    permissions: decoded.permissions || {}
+                }
+            });
         } else {
             res.status(401).json({ success: false, message: "Role mismatch." });
         }
@@ -9748,7 +9926,7 @@ app.post('/api/admin/admins', checkAuth, checkSuperAdmin, async (req, res) => {
     try {
         const { name, email, password, role, permissions } = req.body;
         if (!name || !email || !password) return res.status(400).json({ success: false, message: 'Missing required fields' });
-        
+
         const existing = await AdminUser.findOne({ email: email.toLowerCase() });
         if (existing) return res.status(400).json({ success: false, message: 'Email already exists' });
 
@@ -9760,7 +9938,7 @@ app.post('/api/admin/admins', checkAuth, checkSuperAdmin, async (req, res) => {
             role: role || 'SubAdmin',
             permissions: permissions || {}
         });
-        
+
         await newAdmin.save();
         res.json({ success: true, message: 'Admin created successfully' });
     } catch (err) {
@@ -9773,25 +9951,25 @@ app.put('/api/admin/admins/:id', checkAuth, checkSuperAdmin, async (req, res) =>
         const { name, email, password, role, permissions, isActive } = req.body;
         const adminToUpdate = await AdminUser.findById(req.params.id);
         if (!adminToUpdate) return res.status(404).json({ success: false, message: 'Admin not found' });
-        
+
         if (email && email.toLowerCase() !== adminToUpdate.email) {
             const existing = await AdminUser.findOne({ email: email.toLowerCase() });
             if (existing) return res.status(400).json({ success: false, message: 'Email already in use' });
             adminToUpdate.email = email.toLowerCase();
         }
-        
+
         if (name) adminToUpdate.name = name;
         if (role) adminToUpdate.role = role;
         if (permissions) adminToUpdate.permissions = permissions;
         if (isActive !== undefined) adminToUpdate.isActive = isActive;
         if (password) adminToUpdate.password = await bcrypt.hash(password, 10);
-        
+
         // Prevent disabling last SuperAdmin
         if (isActive === false && adminToUpdate.role === 'SuperAdmin') {
             const activeSupers = await AdminUser.countDocuments({ role: 'SuperAdmin', isActive: true });
             if (activeSupers <= 1) return res.status(400).json({ success: false, message: 'Cannot disable the last SuperAdmin' });
         }
-        
+
         await adminToUpdate.save();
         res.json({ success: true, message: 'Admin updated successfully' });
     } catch (err) {
@@ -9804,15 +9982,15 @@ app.delete('/api/admin/admins/:id', checkAuth, checkSuperAdmin, async (req, res)
         if (req.params.id === req.user.adminId) {
             return res.status(403).json({ success: false, message: 'Self-deletion is strictly prohibited.' });
         }
-        
+
         const adminToDelete = await AdminUser.findById(req.params.id);
         if (!adminToDelete) return res.status(404).json({ success: false, message: 'Admin not found' });
-        
+
         if (adminToDelete.role === 'SuperAdmin') {
             const activeSupers = await AdminUser.countDocuments({ role: 'SuperAdmin' });
             if (activeSupers <= 1) return res.status(400).json({ success: false, message: 'Cannot delete the last SuperAdmin' });
         }
-        
+
         await AdminUser.findByIdAndDelete(req.params.id);
         res.json({ success: true, message: 'Admin deleted successfully' });
     } catch (err) {
@@ -10690,6 +10868,8 @@ async function resolveUniqueBlogSlug(rawSlug, title, excludeId = null) {
 const VIEWER_IMAGE_HOSTS = new Set([
     'ibb.co',
     'www.ibb.co',
+    'ibb.co.com',
+    'www.ibb.co.com',
     'imgur.com',
     'www.imgur.com',
     'postimg.cc',
@@ -10698,8 +10878,23 @@ const VIEWER_IMAGE_HOSTS = new Set([
     'www.prnt.sc'
 ]);
 
+function extractEmbeddedImageUrlFromMarkup(rawInput) {
+    const raw = String(rawInput || '').trim();
+    if (!raw) return '';
+    // Extract from pasted HTML <img src="..."> or ImgBB HTML embed code
+    const htmlImgMatch = raw.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);
+    if (htmlImgMatch?.[1]) return htmlImgMatch[1].replace(/&amp;/g, '&').trim();
+    // Extract from pasted BBCode [img]...[/img]
+    const bbMatch = raw.match(/\[img\](https?:\/\/[^\s\[]+?)\[\/img\]/i);
+    if (bbMatch?.[1]) return bbMatch[1].trim();
+    // Extract from pasted Markdown ![alt](url)
+    const mdMatch = raw.match(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/i);
+    if (mdMatch?.[1]) return mdMatch[1].trim();
+    return raw;
+}
+
 function normalizeExternalImageUrl(rawUrl) {
-    let url = String(rawUrl || '').trim();
+    let url = extractEmbeddedImageUrlFromMarkup(rawUrl);
     if (!url) return '';
     if (url.startsWith('data:image/') || url.startsWith('/')) return url;
 
@@ -10756,19 +10951,21 @@ async function resolveBlogImageUrl(rawUrl) {
     const host = parsed.hostname.toLowerCase();
     if (!VIEWER_IMAGE_HOSTS.has(host)) return normalized;
 
-    // Fetch allowed image-hosting viewer pages (like https://ibb.co/XXXX) to extract the direct image URL
+    // Fetch allowed image-hosting viewer pages (like https://ibb.co/XXXX or ibb.co.com/XXXX) to extract the direct image URL
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
+    const timer = setTimeout(() => controller.abort(), 7000);
     try {
         const response = await fetch(normalized, {
             signal: controller.signal,
+            redirect: 'follow',
             headers: {
-                'User-Agent': 'Mozilla/5.0 (compatible; VibeSphereBot/1.0)',
-                'Accept': 'text/html,application/xhtml+xml'
+                'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+                'Accept-Language': 'en-US,en;q=0.9'
             }
         });
         const contentType = response.headers.get('content-type') || '';
-        if (contentType.startsWith('image/')) return normalized;
+        if (contentType.startsWith('image/')) return response.url || normalized;
         if (!response.ok) return normalized;
 
         const html = await response.text();
@@ -10776,7 +10973,8 @@ async function resolveBlogImageUrl(rawUrl) {
             /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
             /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i,
             /<link[^>]+rel=["']image_src["'][^>]+href=["']([^"']+)["']/i,
-            /<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i
+            /<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i,
+            /<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image["']/i
         ];
 
         for (const regex of patterns) {
@@ -10786,9 +10984,10 @@ async function resolveBlogImageUrl(rawUrl) {
             }
         }
 
-        if (host.endsWith('ibb.co')) {
-            const ibbMatch = html.match(/https?:\/\/i\.ibb\.co\/[^\s"'<>]+/i);
-            if (ibbMatch && ibbMatch[0]) return ibbMatch[0];
+        if (host.includes('ibb.co')) {
+            const ibbMatches = html.match(/https?:\/\/i\.ibb\.co(?:\.com)?\/[^\s"'<>]+/gi) || [];
+            const fullCandidate = ibbMatches.find(u => !/logo|avatar|favicon|slogo/i.test(u)) || ibbMatches[0];
+            if (fullCandidate) return fullCandidate.replace(/&amp;/g, '&').trim();
         }
     } catch (err) {
         console.warn('⚠️ Image viewer URL resolve skipped:', err.message);
@@ -10799,34 +10998,54 @@ async function resolveBlogImageUrl(rawUrl) {
     return normalized;
 }
 
-// 0. Upload Blog Cover Image (Admin Only)
-app.post('/api/admin/blogs/upload-image', upload.single('image'), async (req, res) => {
-    try {
-        const file = req.file;
-        if (!file) {
-            return res.status(400).json({ success: false, error: 'No image file uploaded.' });
+// 0. Upload Blog Cover Image (Admin Only — returns clean JSON on multer size/type errors too)
+app.post('/api/admin/blogs/upload-image', (req, res) => {
+    upload.single('image')(req, res, async (multerErr) => {
+        if (multerErr) {
+            const msg = multerErr.code === 'LIMIT_FILE_SIZE'
+                ? 'Image is too large (max 10 MB allowed).'
+                : (multerErr.message || 'Invalid file upload request.');
+            return res.status(400).json({ success: false, error: msg });
         }
-        if (!file.mimetype || !file.mimetype.startsWith('image/')) {
-            return res.status(400).json({ success: false, error: 'Only image files are allowed.' });
-        }
+        try {
+            const file = req.file;
+            if (!file) {
+                return res.status(400).json({ success: false, error: 'No image file uploaded.' });
+            }
+            const isValidImageMime = Boolean(file.mimetype && file.mimetype.startsWith('image/'));
+            const isValidImageExt = /\.(png|jpe?g|webp|gif|svg|heic|avif|bmp)$/i.test(file.originalname || '');
+            if (!isValidImageMime && !isValidImageExt) {
+                return res.status(400).json({ success: false, error: 'Only image files are allowed.' });
+            }
 
-        const imageUrl = await uploadBlogCoverImage(file.buffer, file.originalname, file.mimetype);
-        res.json({ success: true, imageUrl });
-    } catch (error) {
-        console.error('Error uploading blog cover image:', error);
-        res.status(500).json({ success: false, error: error.message || 'Image upload failed' });
-    }
+            const imageUrl = await uploadBlogCoverImage(file.buffer, file.originalname, file.mimetype);
+            res.json({ success: true, imageUrl });
+        } catch (error) {
+            console.error('Error uploading blog cover image:', error);
+            res.status(500).json({ success: false, error: error.message || 'Image upload failed' });
+        }
+    });
 });
 
-// 0b. Resolve Viewer Image Link (e.g. ibb.co/xxx, Google Drive, Dropbox) to Direct Image URL
+// 0b. Resolve Viewer Image Link (e.g. ibb.co/xxx, ibb.co.com/xxx, Google Drive, Dropbox) to Direct Image URL
 app.post('/api/admin/blogs/resolve-image-url', async (req, res) => {
     try {
         const rawUrl = String(req.body?.url || '').trim();
         if (!rawUrl) {
             return res.status(400).json({ success: false, error: 'Image URL is required.' });
         }
-        const imageUrl = await resolveBlogImageUrl(rawUrl);
-        res.json({ success: true, imageUrl, resolved: imageUrl !== rawUrl });
+        const normalized = normalizeExternalImageUrl(rawUrl);
+        const imageUrl = await resolveBlogImageUrl(normalized);
+        let stillViewerPage = false;
+        try {
+            stillViewerPage = VIEWER_IMAGE_HOSTS.has(new URL(imageUrl).hostname.toLowerCase());
+        } catch (_e) { }
+        res.json({
+            success: true,
+            imageUrl,
+            resolved: imageUrl !== rawUrl && !stillViewerPage,
+            unresolvedViewer: stillViewerPage
+        });
     } catch (error) {
         res.status(500).json({ success: false, error: error.message || 'Failed to resolve image URL' });
     }
@@ -10835,14 +11054,152 @@ app.post('/api/admin/blogs/resolve-image-url', async (req, res) => {
 // ==========================================
 // 🤖 MULTI-AI AUTO BLOG WRITER + VERIFIER + SCHEDULER
 // ==========================================
-const AUTO_BLOG_CATEGORY_COVERS = {
-    'Digital Marketing': 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80',
-    'Web Development': 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=80',
-    'Instagram Growth': 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&w=1200&q=80',
-    'Business Tips': 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=1200&q=80',
-    'Tech News': 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80',
-    'General': 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1200&q=80'
+const AUTO_BLOG_CATEGORY_COVER_POOLS = {
+    'Digital Marketing': [
+        'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=1200&q=80'
+    ],
+    'Web Development': [
+        'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format&fit=crop&w=1200&q=80'
+    ],
+    'Instagram Growth': [
+        'https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1200&q=80'
+    ],
+    'Business Tips': [
+        'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80'
+    ],
+    'Tech News': [
+        'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1200&q=80'
+    ],
+    'General': [
+        'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=1200&q=80'
+    ]
 };
+
+// Track recently selected AI blog images in-memory so consecutive draft-mode runs don't reuse the same image before saving
+const recentAiPickedImageKeys = [];
+
+function normalizeBlogMediaUrlKey(rawUrl) {
+    const clean = String(rawUrl || '').trim().replace(/&amp;/g, '&');
+    if (!clean) return '';
+    try {
+        const parsed = new URL(clean);
+        const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+        const pathname = parsed.pathname.replace(/\/+$/, '');
+        // Treat same Unsplash photo ID with different crop/size params as identical
+        if (host === 'images.unsplash.com') {
+            return `https://images.unsplash.com${pathname}`;
+        }
+        return `https://${host}${pathname}${parsed.search}`;
+    } catch (_e) {
+        return clean.replace(/\/+$/, '').toLowerCase();
+    }
+}
+
+function rememberRecentAiBlogImages(urls = []) {
+    urls.forEach((raw) => {
+        const key = normalizeBlogMediaUrlKey(raw);
+        if (!key) return;
+        const existingIdx = recentAiPickedImageKeys.indexOf(key);
+        if (existingIdx !== -1) recentAiPickedImageKeys.splice(existingIdx, 1);
+        recentAiPickedImageKeys.push(key);
+    });
+    while (recentAiPickedImageKeys.length > 60) {
+        recentAiPickedImageKeys.shift();
+    }
+}
+
+function extractBlogContentImageUrls(html) {
+    const urls = [];
+    const text = String(html || '');
+    if (!text) return urls;
+    const regex = /<img\b[^>]*\bsrc=(?:(["'])([^"']+)\1|([^\s>]+))/gi;
+    let match;
+    while ((match = regex.exec(text)) !== null) {
+        const found = String(match[2] || match[3] || '').trim();
+        if (found) urls.push(found);
+    }
+    return urls;
+}
+
+async function collectUsedBlogImageUsage({ extraExcludeUrls = [] } = {}) {
+    const usedSet = new Set();
+    const usageCounts = new Map();
+    const recordUrl = (raw) => {
+        const key = normalizeBlogMediaUrlKey(raw);
+        if (!key) return;
+        usedSet.add(key);
+        usageCounts.set(key, (usageCounts.get(key) || 0) + 1);
+    };
+
+    try {
+        const blogs = await Blog.find({}, 'image content').sort({ date: -1 }).limit(300).lean();
+        for (const b of blogs) {
+            if (b?.image) recordUrl(b.image);
+            if (b?.content) {
+                extractBlogContentImageUrls(b.content).forEach(recordUrl);
+            }
+        }
+    } catch (err) {
+        console.warn('⚠️ [AutoBlog] Could not load existing blog images for deduplication:', err.message);
+    }
+
+    recentAiPickedImageKeys.forEach((key) => {
+        if (!key) return;
+        usedSet.add(key);
+        if (!usageCounts.has(key)) usageCounts.set(key, 1);
+    });
+
+    (Array.isArray(extraExcludeUrls) ? extraExcludeUrls : []).forEach(recordUrl);
+    return { usedSet, usageCounts };
+}
+
+function pickUnusedFallbackCover(category = 'General', usedSet = new Set(), usageCounts = new Map()) {
+    const primaryPool = AUTO_BLOG_CATEGORY_COVER_POOLS[category] || AUTO_BLOG_CATEGORY_COVER_POOLS.General;
+    const allPools = [
+        ...primaryPool,
+        ...Object.entries(AUTO_BLOG_CATEGORY_COVER_POOLS)
+            .filter(([cat]) => cat !== category)
+            .flatMap(([, list]) => list)
+    ];
+
+    const seenCandidate = new Set();
+    const uniquePool = [];
+    for (const url of allPools) {
+        const key = normalizeBlogMediaUrlKey(url);
+        if (!key || seenCandidate.has(key)) continue;
+        seenCandidate.add(key);
+        uniquePool.push({ url, key });
+    }
+
+    const unused = uniquePool.find((item) => !usedSet.has(item.key));
+    if (unused) return unused.url;
+
+    // If all fallback covers have already been used once, pick the least-used one from this category
+    let best = primaryPool[0];
+    let minCount = Infinity;
+    for (const url of primaryPool) {
+        const count = usageCounts.get(normalizeBlogMediaUrlKey(url)) || 0;
+        if (count < minCount) {
+            minCount = count;
+            best = url;
+        }
+    }
+    return best || AUTO_BLOG_CATEGORY_COVER_POOLS.General[0];
+}
 
 function getAiBlogProviderPool() {
     const pool = [];
@@ -10863,8 +11220,26 @@ function getAiBlogProviderPool() {
     return pool;
 }
 
-async function callSingleBlogAiProvider(provider, prompt, { temperature = 0.7, maxTokens = 3200, timeoutMs = 25000 } = {}) {
+function throwIfBlogAiAborted(signal) {
+    if (signal && signal.aborted) {
+        const err = new Error('AI blog generation cancelled by user.');
+        err.code = 'ABORTED_BY_USER';
+        throw err;
+    }
+}
+
+async function callSingleBlogAiProvider(provider, prompt, { temperature = 0.7, maxTokens = 3200, timeoutMs = 25000, signal = null } = {}) {
+    throwIfBlogAiAborted(signal);
     const ctrl = new AbortController();
+    let abortedExternally = false;
+    const onExternalAbort = () => {
+        abortedExternally = true;
+        ctrl.abort();
+    };
+    if (signal) {
+        if (signal.aborted) onExternalAbort();
+        else signal.addEventListener('abort', onExternalAbort, { once: true });
+    }
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
         if (provider.type === 'google') {
@@ -10934,8 +11309,14 @@ async function callSingleBlogAiProvider(provider, prompt, { temperature = 0.7, m
         }
 
         throw new Error('Unknown provider type');
+    } catch (err) {
+        if (abortedExternally || signal?.aborted) {
+            throwIfBlogAiAborted({ aborted: true });
+        }
+        throw err;
     } finally {
         clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', onExternalAbort);
     }
 }
 
@@ -11146,21 +11527,30 @@ Set clean=true ONLY if it is a genuine real-world photograph or clean official c
     }
 }
 
-async function pickVerifiedRealImageUrls(candidates = [], maxCount = 4, { subjectHint = '', verifyVision = true } = {}) {
+async function pickVerifiedRealImageUrls(candidates = [], maxCount = 4, { subjectHint = '', verifyVision = true, excludeUrls = null } = {}) {
     if (maxCount <= 0) return [];
+    const excludedKeys = new Set();
+    if (excludeUrls) {
+        for (const raw of excludeUrls) {
+            const key = normalizeBlogMediaUrlKey(raw);
+            if (key) excludedKeys.add(key);
+        }
+    }
+
     const seen = new Set();
     const normalized = [];
     for (const rawItem of candidates) {
         const cleanUrl = String(typeof rawItem === 'string' ? rawItem : rawItem?.url || '').trim();
-        if (!cleanUrl || seen.has(cleanUrl) || !isCleanRealImageCandidate(cleanUrl)) continue;
-        seen.add(cleanUrl);
+        const urlKey = normalizeBlogMediaUrlKey(cleanUrl);
+        if (!cleanUrl || !urlKey || seen.has(urlKey) || excludedKeys.has(urlKey) || !isCleanRealImageCandidate(cleanUrl)) continue;
+        seen.add(urlKey);
         const meta = typeof rawItem === 'object' ? rawItem : {};
         normalized.push({ url: cleanUrl, score: scoreRealImageCandidate(cleanUrl, meta) });
     }
     normalized.sort((a, b) => b.score - a.score);
 
     const picked = [];
-    const maxAttempts = Math.min(normalized.length, Math.max(8, maxCount * 3));
+    const maxAttempts = Math.min(normalized.length, Math.max(16, maxCount * 5));
     for (let i = 0; i < maxAttempts && picked.length < maxCount; i++) {
         const candidateUrl = normalized[i].url;
         const check = verifyVision
@@ -11187,118 +11577,6 @@ async function fetchSerperSearch(query, { type = 'search', num = 6 } = {}) {
     const timer = setTimeout(() => ctrl.abort(), 9000);
     try {
         const endpoint = type === 'images' ? 'https://google.serper.dev/images' : 'https://google.serper.dev/search';
-        const res = await fetch(endpoint, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-API-KEY': key
-            },
-            body: JSON.stringify({ q: query, gl: 'in', hl: 'en', num }),
-            signal: ctrl.signal
-        });
-        if (!res.ok) throw new Error(`Serper HTTP ${res.status}`);
-        return await res.json();
-    } finally {
-        clearTimeout(timer);
-    }
-}
-
-async function fetchTavilySearch(query) {
-    const key = process.env.TAVILY_API_KEY;
-    if (!key) return null;
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 12000);
-    try {
-        const res = await fetch('https://api.tavily.com/search', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                api_key: key,
-                query,
-                search_depth: 'advanced',
-                include_answer: true,
-                include_images: true,
-                max_results: 6
-            }),
-            signal: ctrl.signal
-        });
-        if (!res.ok) throw new Error(`Tavily HTTP ${res.status}`);
-        return await res.json();
-    } finally {
-        clearTimeout(timer);
-    }
-}
-
-async function fetchGoogleNewsRssItems(query, limit = 5) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 7000);
-    try {
-        const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-IN&gl=IN&ceid=IN:en`;
-        const res = await fetch(url, { signal: ctrl.signal });
-        if (!res.ok) return [];
-        const xml = await res.text();
-        const items = [...xml.matchAll(/<item>[\s\S]*?<title>([\s\S]*?)<\/title>[\s\S]*?(?:<pubDate>([\s\S]*?)<\/pubDate>)?[\s\S]*?<\/item>/gi)];
-        return items.slice(0, limit).map((m) => ({
-            title: String(m[1] || '').replace(/<!\[CDATA\[|\]\]>/g, '').trim(),
-            pubDate: String(m[2] || '').trim()
-        })).filter(i => i.title);
-    } catch (_e) {
-        return [];
-    } finally {
-        clearTimeout(timer);
-    }
-}
-
-async function fetchWikimediaImageCandidates(query) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 6000);
-    try {
-        const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url|mime&format=json`;
-        const res = await fetch(url, { signal: ctrl.signal });
-        if (!res.ok) return [];
-        const data = await res.json();
-        const pages = Object.values(data?.query?.pages || {});
-        return pages
-            .map(p => p?.imageinfo?.[0])
-            .filter(info => info?.url && /^image\/(jpeg|jpg|png|webp)$/i.test(info.mime || ''))
-            .map(info => info.url);
-    } catch (_e) {
-        return [];
-    } finally {
-        clearTimeout(timer);
-    }
-}
-
-async function fetchPageSnippetViaJina(targetUrl) {
-    if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) return '';
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 6500);
-    try {
-        const res = await fetch(`https://r.jina.ai/${targetUrl}`, {
-            headers: { 'Accept': 'text/plain' },
-            signal: ctrl.signal
-        });
-        if (!res.ok) return '';
-        const text = await res.text();
-        return String(text || '').replace(/\s+/g, ' ').trim().slice(0, 1800);
-    } catch (_e) {
-        return '';
-    } finally {
-        clearTimeout(timer);
-    }
-}
-
-function extractComparisonSubjects(topic) {
-    const clean = String(topic || '').trim();
-    if (!clean) return [];
-
-    // Strip common trailing qualifiers like "for BPT", "in India", ": honest review", "? which is better"
-    const stripped = clean
-        .replace(/(?:\s*[:|\-?].*|\s+(?:for|in|review|comparison|which\s+is\s+better)\s+.*)$/i, '')
-        .trim();
-
-    if (/\b(?:vs\.?|versus|compared\s+to)\b/i.test(stripped)) {
-        const parts = stripped
             .split(/\s+(?:vs\.?|versus|compared\s+to)\s+|,\s*/i)
             .map(s => s.replace(/^(?:compare|between)\s+/i, '').trim())
             .filter(s => s.length >= 2 && s.length <= 70);
@@ -11346,7 +11624,234 @@ function escapeHtmlAttr(str) {
         .replace(/>/g, '&gt;');
 }
 
-function sanitizeAndEnforceVerifiedLinks(html, verifiedSources = [], verifiedImages = []) {
+const BLOG_TOPIC_STOPWORDS = new Set([
+    'a', 'an', 'the', 'and', 'or', 'for', 'of', 'in', 'on', 'to', 'with', 'by', 'from', 'is', 'are', 'was',
+    'be', 'how', 'what', 'why', 'when', 'which', 'best', 'top', 'guide', 'complete', 'ultimate', 'honest',
+    'review', 'reviews', 'vs', 'versus', 'compare', 'comparison', 'tips', 'tricks', 'strategies', 'ways',
+    '2024', '2025', '2026', '2027', 'india', 'indian', 'your', 'you', 'new', 'latest'
+]);
+
+function extractTopicMeaningfulTokens(text) {
+    const clean = String(text || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    if (!clean) return [];
+    return clean.split(' ').filter((w) => w.length >= 2 && !BLOG_TOPIC_STOPWORDS.has(w));
+}
+
+function checkBlogTopicCannibalization(candidateTopic, existingTitles = [], threshold = 0.62) {
+    const candTokens = extractTopicMeaningfulTokens(candidateTopic);
+    if (!candTokens.length) return { isDuplicate: false, matchedTitle: '', score: 0 };
+    const candSet = new Set(candTokens);
+
+    let bestScore = 0;
+    let bestTitle = '';
+    for (const rawTitle of existingTitles) {
+        const title = String(rawTitle || '').trim();
+        if (!title) continue;
+        const titleTokens = extractTopicMeaningfulTokens(title);
+        if (!titleTokens.length) continue;
+        const titleSet = new Set(titleTokens);
+
+        let overlap = 0;
+        for (const t of candSet) {
+            if (titleSet.has(t)) overlap += 1;
+        }
+        const unionSize = candSet.size + titleSet.size - overlap;
+        const jaccard = unionSize > 0 ? (overlap / unionSize) : 0;
+        const minContainment = overlap / Math.min(candSet.size, titleSet.size);
+        const combined = Math.max(jaccard, (jaccard * 0.5) + (minContainment * 0.5));
+
+        if (combined > bestScore) {
+            bestScore = combined;
+            bestTitle = title;
+        }
+    }
+
+    return {
+        isDuplicate: bestScore >= threshold,
+        matchedTitle: bestTitle,
+        score: Number(bestScore.toFixed(2))
+    };
+}
+
+function canMirrorExternalBlogImages() {
+    return Boolean(hasCloudinaryConfig() || process.env.IMGBB_API_KEY);
+}
+
+async function mirrorExternalImageToCloudOrImgBB(imageUrl, labelHint = 'blog-media') {
+    const clean = String(imageUrl || '').trim();
+    if (!clean || !/^https?:\/\//i.test(clean) || !canMirrorExternalBlogImages()) return clean;
+    // Skip re-uploading if already hosted on our Cloudinary or ImgBB CDN
+    if (/res\.cloudinary\.com|i\.ibb\.co/i.test(clean)) return clean;
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8500);
+    try {
+        const res = await fetch(clean, {
+            method: 'GET',
+            signal: ctrl.signal,
+            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; VibeSphereBot/1.0)' }
+        });
+        const ctype = String(res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+        if (!res.ok || !/^image\/(jpeg|jpg|png|webp|gif)$/i.test(ctype)) {
+            return clean;
+        }
+        const ab = await res.arrayBuffer();
+        if (!ab || ab.byteLength < 4000 || ab.byteLength > 8 * 1024 * 1024) {
+            return clean;
+        }
+        const ext = ctype.split('/')[1] === 'jpeg' ? 'jpg' : (ctype.split('/')[1] || 'jpg');
+        const safeBase = String(labelHint || 'blog').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32) || 'blog';
+        const hostedUrl = await uploadBlogCoverImage(Buffer.from(ab), `${safeBase}.${ext}`, ctype);
+        return hostedUrl || clean;
+    } catch (err) {
+        console.warn(`⚠️ [AutoBlog Mirror] Skipped mirroring ${clean}:`, err.message);
+        return clean;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function mirrorInlineBlogImages(html, labelHint = 'blog') {
+    const rawHtml = String(html || '');
+    if (!rawHtml || !canMirrorExternalBlogImages()) return { html: rawHtml, mirroredCount: 0 };
+
+    const urls = [...new Set(extractBlogContentImageUrls(rawHtml).filter((u) => /^https?:\/\//i.test(u)))];
+    if (!urls.length) return { html: rawHtml, mirroredCount: 0 };
+
+    const replacements = new Map();
+    await Promise.all(urls.map(async (u, idx) => {
+        const hosted = await mirrorExternalImageToCloudOrImgBB(u, `${labelHint}-inline-${idx + 1}`);
+        if (hosted && hosted !== u) {
+            replacements.set(u, hosted);
+        }
+    }));
+
+    if (!replacements.size) return { html: rawHtml, mirroredCount: 0 };
+    const updatedHtml = rawHtml.replace(/<img\b([^>]*?)src=(["'])([^"']+)\2([^>]*)>/gi, (full, pre, q, src, post) => {
+        const nextUrl = replacements.get(src) || replacements.get(src.replace(/&amp;/g, '&'));
+        if (!nextUrl) return full;
+        return `<img${pre}src=${q}${nextUrl}${q}${post}>`;
+    });
+    return { html: updatedHtml, mirroredCount: replacements.size };
+}
+
+function buildFallbackSocialCaption({ title = '', category = '', slug = '', tags = '', metaDesc = '' } = {}) {
+    const siteBase = String(process.env.PUBLIC_SITE_URL || 'https://vibespheremedia.in').replace(/\/+$/, '');
+    const liveUrl = slug ? `${siteBase}/blog/${slug}` : siteBase;
+    const tagTokens = String(tags || category || 'DigitalMarketing,Blog')
+        .split(',')
+        .map((t) => t.trim().replace(/[^a-zA-Z0-9]+/g, ''))
+        .filter(Boolean)
+        .slice(0, 4)
+        .map((t) => `#${t}`);
+    const summary = String(metaDesc || '').trim();
+    return [
+        `🚀 ${String(title || 'New Blog Post').trim()}`,
+        summary ? `\n${summary}` : '',
+        `\n👉 Read full breakdown: ${liveUrl}`,
+        tagTokens.length ? `\n${tagTokens.join(' ')}` : ''
+    ].join('').trim();
+}
+
+async function sendAutoBlogWhatsAppAlert({
+    title = '',
+    slug = '',
+    category = '',
+    status = 'Published',
+    socialCaption = '',
+    source = 'scheduled',
+    errorMessage = '',
+    isFailure = false,
+    targetNumber = ''
+} = {}) {
+    try {
+        const rawNumber = String(targetNumber || process.env.ADMIN_WHATSAPP_NUMBER || '').trim();
+        if (!rawNumber || !whatsappApi) return { sent: false, reason: 'no_number' };
+
+        let cleaned = rawNumber.replace(/\D/g, '');
+        if (cleaned.startsWith('0')) cleaned = cleaned.substring(1);
+        if (cleaned.length === 10) cleaned = '91' + cleaned;
+        if (!cleaned) return { sent: false, reason: 'invalid_number' };
+
+        const siteBase = String(process.env.PUBLIC_SITE_URL || 'https://vibespheremedia.in').replace(/\/+$/, '');
+        const liveUrl = slug ? `${siteBase}/blog/${slug}` : siteBase;
+
+        const msg = isFailure
+            ? `⚠️ *AI Auto-Blog Failed (${source})*\n\n*Topic/Title:* ${title || 'Auto-selected'}\n*Category:* ${category || 'General'}\n*Error:* ${errorMessage || 'Unknown error'}\n\nCheck AI Blog Studio → AI History & Tracker in Admin Panel.`
+            : `✅ *New AI Blog ${status} (${source})*\n\n*Title:* ${title}\n*Category:* ${category || 'General'}\n*Link:* ${liveUrl}\n\n*Ready Social Caption:*\n${socialCaption || buildFallbackSocialCaption({ title, category, slug })}`;
+
+        const res = await whatsappApi.sendTextMessage(cleaned, msg);
+        return { sent: Boolean(res?.success), reason: res?.error || '' };
+    } catch (err) {
+        console.warn('⚠️ [AutoBlog WhatsApp Alert] Failed:', err.message);
+        return { sent: false, reason: err.message };
+    }
+}
+
+function buildBlogTocAndFaqSchema(html) {
+    const rawHtml = String(html || '');
+    if (!rawHtml) return { htmlWithIds: '', tocItems: [], faqEntities: [] };
+
+    const tocItems = [];
+    let secIdx = 0;
+    const htmlWithIds = rawHtml.replace(/<h2\b([^>]*)>([\s\S]*?)<\/h2>/gi, (full, attrs, inner) => {
+        const plain = String(inner || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+        if (!plain) return full;
+        if (/Sources\s*(?:&amp;|&)?\s*Community\s*References/i.test(plain)) {
+            return full;
+        }
+        secIdx += 1;
+        const idMatch = String(attrs || '').match(/\bid=(["'])([^"']+)\1/i);
+        const anchorId = idMatch?.[2] || `sec-${secIdx}`;
+        tocItems.push({ id: anchorId, text: plain });
+        if (idMatch?.[2]) return full;
+        return `<h2${attrs || ''} id="${anchorId}">${inner}</h2>`;
+    });
+
+    const faqEntities = [];
+    const seenQuestions = new Set();
+    const addFaq = (qRaw, aRaw) => {
+        const q = String(qRaw || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+        const a = String(aRaw || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+        if (!q || !a || !q.endsWith('?') || q.length < 8 || a.length < 15) return;
+        const key = q.toLowerCase();
+        if (seenQuestions.has(key)) return;
+        seenQuestions.add(key);
+        faqEntities.push({
+            '@type': 'Question',
+            name: q,
+            acceptedAnswer: {
+                '@type': 'Answer',
+                text: a
+            }
+        });
+    };
+
+    // Pattern 1: <h3>Question?</h3> followed by <p>Answer</p> (stop at first </h3> before checking ?)
+    for (const m of htmlWithIds.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>\s*<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
+        addFaq(m[1], m[2]);
+    }
+    // Pattern 2: <p><strong>Question?</strong></p><p>Answer</p>
+    for (const m of htmlWithIds.matchAll(/<p\b[^>]*>\s*<strong>([\s\S]*?)<\/strong>\s*<\/p>\s*<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
+        addFaq(m[1], m[2]);
+    }
+    // Pattern 3: <li><strong>Question?</strong> Answer</li>
+    for (const m of htmlWithIds.matchAll(/<li\b[^>]*>\s*<strong>([\s\S]*?)<\/strong>[\s:—-]*([\s\S]*?)<\/li>/gi)) {
+        addFaq(m[1], m[2]);
+    }
+
+    return {
+        htmlWithIds,
+        tocItems,
+        faqEntities: faqEntities.slice(0, 10)
+    };
+}
+
+function sanitizeAndEnforceVerifiedLinks(html, verifiedSources = [], verifiedImages = [], allowedInternalSlugs = new Set()) {
     const rawHtml = String(html || '').trim();
     if (!rawHtml) return '';
     const allowedMap = new Map();
@@ -11359,9 +11864,20 @@ function sanitizeAndEnforceVerifiedLinks(html, verifiedSources = [], verifiedIma
         const u = String(imgUrl || '').trim();
         if (u) allowedImageMap.set(u.replace(/\/+$/, ''), u);
     });
+    const slugSet = allowedInternalSlugs instanceof Set ? allowedInternalSlugs : new Set();
 
-    let sanitized = rawHtml.replace(/<a\b([^>]*?)href=(["'])(https?:\/\/[^"']+)\2([^>]*)>([\s\S]*?)<\/a>/gi, (_full, _pre, _q, href, _post, innerText) => {
+    let sanitized = rawHtml.replace(/<a\b([^>]*?)href=(["'])([^"']+)\2([^>]*)>([\s\S]*?)<\/a>/gi, (_full, _pre, _q, href, _post, innerText) => {
         const cleanHref = String(href || '').trim().replace(/&amp;/g, '&');
+        // Allow verified internal /blog/<slug> links
+        const internalMatch = cleanHref.match(/^(?:https?:\/\/(?:www\.)?vibespheremedia\.in)?\/blog\/([a-z0-9-]+)\/?$/i);
+        if (internalMatch?.[1]) {
+            const slugKey = internalMatch[1].toLowerCase();
+            if (slugSet.has(slugKey)) {
+                return `<a href="/blog/${slugKey}">${innerText}</a>`;
+            }
+            return innerText;
+        }
+        if (!/^https?:\/\//i.test(cleanHref)) return innerText;
         const normalizedKey = cleanHref.replace(/\/+$/, '');
         const matchedUrl = allowedMap.get(normalizedKey);
         if (!matchedUrl) return innerText;
@@ -11446,11 +11962,45 @@ function injectInlineImagesIntoBlogHtml(html, inlineImageItems = [], { maxImages
     return sections.join('');
 }
 
-async function researchTopicLiveForBlog({ topic = '', category = 'General', nichePrompt = '', neededImages = 3 } = {}) {
+async function fetchFreshImagesForQuery(query, maxCount = 1, { subjectHint = '', excludeUrls = null, verifyVision = true } = {}) {
+    const target = Math.max(1, Math.min(6, Number(maxCount) || 1));
+    const cleanQuery = String(query || '').trim();
+    if (!cleanQuery) return [];
+
+    const candidates = [];
+    const [serperImgs, wikiImgs] = await Promise.all([
+        process.env.SERPER_API_KEY
+            ? fetchSerperSearch(`${cleanQuery} editorial photography`, { type: 'images', num: 15 }).catch(() => null)
+            : Promise.resolve(null),
+        fetchWikimediaImageCandidates(cleanQuery, 12)
+    ]);
+
+    if (serperImgs && Array.isArray(serperImgs.images)) {
+        serperImgs.images.forEach((img) => {
+            if (img?.imageUrl) {
+                candidates.push({
+                    url: img.imageUrl,
+                    imageWidth: Number(img.imageWidth || 0),
+                    label: String(img.title || cleanQuery).trim()
+                });
+            }
+        });
+    }
+    wikiImgs.forEach((u) => candidates.push({ url: u, label: cleanQuery }));
+
+    return pickVerifiedRealImageUrls(candidates, target, {
+        subjectHint: subjectHint || cleanQuery,
+        verifyVision,
+        excludeUrls
+    });
+}
+
+async function researchTopicLiveForBlog({ topic = '', category = 'General', nichePrompt = '', neededImages = 3, excludeUrls = null } = {}) {
     const queryBase = String(topic || '').trim() || `${category} trends 2026 ${nichePrompt}`.slice(0, 120);
     const compareSubjects = extractComparisonSubjects(queryBase);
     const isComparison = isMultiComparisonTopic(queryBase, compareSubjects);
     const cleanImgEntity = extractCleanImageEntityQuery(queryBase) || queryBase;
+    const isCampusTopic = /\b(?:college|colleges|university|universities|institute|institutes|campus|school|schools|academy|iit|nit|aiims|bpt|mbbs|btech|mba|pgdm|bba|bca)\b/i.test(`${queryBase} ${compareSubjects.join(' ')}`);
     const blocks = [];
     const providersUsed = [];
     const imageCandidates = [];
@@ -11469,7 +12019,7 @@ async function researchTopicLiveForBlog({ topic = '', category = 'General', nich
         }
     };
 
-    // 1. Serper.dev (Google Web + Reddit/Forums + Per-Subject Comparison + Clean Campus/Entity Images)
+    // 1. Serper.dev (Google Web + Reddit/Forums + Per-Subject Comparison + Clean Entity Images)
     if (process.env.SERPER_API_KEY) {
         try {
             const communityQuery = compareSubjects.length >= 2
@@ -11478,17 +12028,19 @@ async function researchTopicLiveForBlog({ topic = '', category = 'General', nich
 
             const subjectList = compareSubjects.slice(0, 4);
             const cleanImgSearchQuery = subjectList.length >= 2
-                ? `${subjectList[0]} campus building official photo`
-                : `${cleanImgEntity} official photo`;
+                ? (isCampusTopic ? `${subjectList[0]} campus building official photo` : `${subjectList[0]} official photo`)
+                : (isCampusTopic ? `${cleanImgEntity} campus official photo` : `${cleanImgEntity} official photo`);
 
             const [webRes, reviewRes, imgRes, subjectDataPairs] = await Promise.all([
                 fetchSerperSearch(queryBase, { type: 'search', num: 6 }),
                 fetchSerperSearch(communityQuery, { type: 'search', num: 6 }),
-                neededImages > 0 ? fetchSerperSearch(cleanImgSearchQuery, { type: 'images', num: 8 }) : Promise.resolve(null),
+                neededImages > 0 ? fetchSerperSearch(cleanImgSearchQuery, { type: 'images', num: 15 }) : Promise.resolve(null),
                 subjectList.length >= 2
                     ? Promise.all(subjectList.map((subj) => Promise.all([
                         fetchSerperSearch(`${subj} reviews fees pros cons`, { type: 'search', num: 3 }),
-                        neededImages > 1 ? fetchSerperSearch(`${subj} official campus photo`, { type: 'images', num: 4 }) : Promise.resolve(null)
+                        neededImages > 1
+                            ? fetchSerperSearch(isCampusTopic ? `${subj} official campus photo` : `${subj} real photo`, { type: 'images', num: 6 })
+                            : Promise.resolve(null)
                     ])))
                     : Promise.resolve([])
             ]);
@@ -11586,9 +12138,20 @@ async function researchTopicLiveForBlog({ topic = '', category = 'General', nich
 
     // 3. Always-On Zero-Key Fallbacks (Google News RSS + Wikimedia + Jina Deep Thread/Page Read)
     const uniqueDeepUrls = [...new Set(deepReadUrls)].slice(0, 3);
+    const targetImgTotal = Math.max(0, Math.min(6, Number(neededImages || 0)));
+    const combinedExcludeSet = new Set();
+    if (excludeUrls) {
+        for (const raw of excludeUrls) {
+            const k = normalizeBlogMediaUrlKey(raw);
+            if (k) combinedExcludeSet.add(k);
+        }
+    }
+
     const [newsItems, wikiImages, ...deepSnippets] = await Promise.all([
         fetchGoogleNewsRssItems(queryBase, 4),
-        (neededImages > 0 && imageCandidates.length < 3) ? fetchWikimediaImageCandidates(cleanImgEntity) : Promise.resolve([]),
+        (neededImages > 0 && imageCandidates.length < Math.max(8, targetImgTotal * 4))
+            ? fetchWikimediaImageCandidates(cleanImgEntity, 12)
+            : Promise.resolve([]),
         ...uniqueDeepUrls.map(u => fetchPageSnippetViaJina(u))
     ]);
 
@@ -11619,10 +12182,30 @@ async function researchTopicLiveForBlog({ topic = '', category = 'General', nich
         blocks.push(`VERIFIED REFERENCE LINKS (ONLY cite exact URLs from this list):\n${verifiedSources.map((s, idx) => `${idx + 1}. [${s.platform}] ${s.title} => ${s.url}`).join('\n')}`);
     }
 
-    const targetImgTotal = Math.max(0, Math.min(6, Number(neededImages || 0)));
-    const verifiedImageUrls = targetImgTotal > 0
-        ? await pickVerifiedRealImageUrls(imageCandidates, targetImgTotal, { subjectHint: cleanImgEntity, verifyVision: true })
+    let verifiedImageUrls = targetImgTotal > 0
+        ? await pickVerifiedRealImageUrls(imageCandidates, targetImgTotal, {
+            subjectHint: cleanImgEntity,
+            verifyVision: true,
+            excludeUrls: combinedExcludeSet
+        })
         : [];
+
+    // Second-pass alternate query if primary results were already used in past blogs or rejected
+    if (targetImgTotal > 0 && verifiedImageUrls.length < targetImgTotal) {
+        verifiedImageUrls.forEach((u) => {
+            const k = normalizeBlogMediaUrlKey(u);
+            if (k) combinedExcludeSet.add(k);
+        });
+        const altQuery = cleanImgEntity && cleanImgEntity.toLowerCase() !== category.toLowerCase()
+            ? `${cleanImgEntity} ${category}`
+            : `${category} modern concept`;
+        const extraUrls = await fetchFreshImagesForQuery(altQuery, targetImgTotal - verifiedImageUrls.length, {
+            subjectHint: cleanImgEntity || category,
+            excludeUrls: combinedExcludeSet,
+            verifyVision: true
+        });
+        verifiedImageUrls = [...verifiedImageUrls, ...extraUrls];
+    }
     const realImageUrl = verifiedImageUrls[0] || '';
     const inlineImages = verifiedImageUrls.slice(1).map((u, idx) => {
         let sourceHost = '';
@@ -11656,15 +12239,44 @@ async function generateAndVerifyBlogWithAI({
     includeInlineImages = true,
     inlineImageCount = 2,
     blogLength = 'medium',
-    customWords = 0
+    customWords = 0,
+    excludeImageUrls = [],
+    onProgress = null,
+    signal = null
 } = {}) {
+    throwIfBlogAiAborted(signal);
+    const emitProgress = (payload) => {
+        if (typeof onProgress === 'function') {
+            try { onProgress(payload); } catch (_e) { }
+        }
+    };
     const providers = getAiBlogProviderPool();
     if (!providers.length) {
         throw new Error('No AI providers configured in environment variables');
     }
 
-    const existingBlogs = await Blog.find().sort({ date: -1 }).limit(25).select('title').lean();
-    const existingTitlesList = existingBlogs.map(b => b.title).filter(Boolean).join('\n- ');
+    emitProgress({
+        percent: 8,
+        stageIndex: 1,
+        stageKey: 'research',
+        stageStatus: 'active',
+        title: useLiveResearch ? 'Live Web, Reddit & Clean Photo Research' : 'Preparing Topic & Deduplicating Past Images',
+        detail: useLiveResearch ? 'Checking existing blogs for image deduplication & searching live sources...' : 'Checking existing blog titles & used images...'
+    });
+
+    const [existingBlogs, publishedInternalPool, usedImageUsage] = await Promise.all([
+        Blog.find().sort({ date: -1 }).limit(40).select('title').lean(),
+        Blog.find({ status: 'Published', slug: { $exists: true, $ne: '' } }).sort({ date: -1 }).limit(25).select('title slug category').lean(),
+        collectUsedBlogImageUsage({ extraExcludeUrls: excludeImageUrls })
+    ]);
+    throwIfBlogAiAborted(signal);
+    const existingTitlesArr = existingBlogs.map(b => b.title).filter(Boolean);
+    const existingTitlesList = existingTitlesArr.slice(0, 30).join('\n- ');
+    const internalSlugsSet = new Set(publishedInternalPool.map((b) => String(b.slug || '').trim().toLowerCase()).filter(Boolean));
+    const internalLinksBlock = publishedInternalPool.length
+        ? publishedInternalPool.slice(0, 15).map((b, idx) => `${idx + 1}. [${b.category || 'Blog'}] ${b.title} -> /blog/${b.slug}`).join('\n')
+        : '';
+    const { usedSet: usedImageSet } = usedImageUsage;
 
     const cleanTopic = String(topic || '').trim();
     const targetCategory = normalizeBlogCategoryChoice(category, 'Digital Marketing');
@@ -11675,9 +12287,49 @@ async function generateAndVerifyBlogWithAI({
         ? 0
         : (Number.isFinite(parsedInlineCount) ? Math.max(0, Math.min(5, Math.round(parsedInlineCount))) : 2);
 
+    const pipelineStartedAt = Date.now();
+    const executionSteps = [];
+
+    const stage0StartedAt = Date.now();
     const research = useLiveResearch
-        ? await researchTopicLiveForBlog({ topic: cleanTopic, category: targetCategory, nichePrompt: niche, neededImages: 1 + inlineImageBudget })
+        ? await researchTopicLiveForBlog({
+            topic: cleanTopic,
+            category: targetCategory,
+            nichePrompt: niche,
+            neededImages: 1 + inlineImageBudget,
+            excludeUrls: usedImageSet
+        })
         : { researchSummary: '', realImageUrl: '', inlineImages: [], verifiedImageUrls: [], verifiedSources: [], isComparison: false, compareSubjects: [], researchProvider: 'Disabled' };
+    throwIfBlogAiAborted(signal);
+    const stage0DurationMs = Date.now() - stage0StartedAt;
+
+    emitProgress({
+        percent: 28,
+        stageIndex: 1,
+        stageKey: 'research',
+        stageStatus: useLiveResearch ? 'done' : 'skipped',
+        title: useLiveResearch ? 'Research & Image Guard Complete' : 'Live Research Skipped',
+        detail: useLiveResearch
+            ? `${research.researchProvider || 'Sources'} • ${(research.verifiedSources || []).length} refs • ${research.realImageUrl ? 'Clean cover found' : 'Fallback cover ready'} • ${(research.inlineImages || []).length}/${inlineImageBudget} inline photos`
+            : 'Using AI knowledge directly without live web search.'
+    });
+
+    executionSteps.push({
+        stage: 'Stage 0: Live Research & Clean Photos',
+        actor: research.researchProvider || 'Disabled',
+        status: useLiveResearch ? 'success' : 'skipped',
+        durationMs: stage0DurationMs,
+        summary: useLiveResearch
+            ? `Sources: ${research.researchProvider || 'None'} | Refs: ${(research.verifiedSources || []).length} | Cover: ${research.realImageUrl ? 'Found' : 'Fallback Needed'} | Inline Photos: ${(research.inlineImages || []).length}/${inlineImageBudget}`
+            : 'Live Web/Reddit research was turned off for this run.',
+        responsePreview: useLiveResearch
+            ? [
+                research.realImageUrl ? `Cover Candidate: ${research.realImageUrl}` : 'Cover Candidate: None (will use unused category cover pool)',
+                ...(research.inlineImages || []).map((img, i) => `Inline #${i + 1}: ${img.url}`),
+                ...(research.verifiedSources || []).slice(0, 6).map((s, i) => `Ref #${i + 1} [${s.platform}]: ${s.title} -> ${s.url}`)
+            ].join('\n').slice(0, 1600)
+            : 'Skipped'
+    });
 
     const verifiedSourcesList = Array.isArray(research.verifiedSources) ? research.verifiedSources : [];
     const verifiedLinksBlock = verifiedSourcesList.length
@@ -11689,7 +12341,8 @@ async function generateAndVerifyBlogWithAI({
     const inlineImagesBlock = inlineImagesList.length
         ? inlineImagesList.map((img, idx) => `${idx + 1}. "${img.label}"${img.sourceHost ? ` (Source: ${img.sourceHost})` : ''} -> ${img.url}`).join('\n')
         : '';
-    const allowedMediaUrls = [research.realImageUrl, ...inlineImagesList.map(i => i.url)].filter(Boolean);
+    // Only allow verified inline images inside the article body so the cover image never repeats inline
+    const allowedMediaUrls = inlineImagesList.map(i => i.url).filter(Boolean);
     const comparisonSubjectsText = research.compareSubjects?.length >= 2
         ? research.compareSubjects.map((s, i) => `Option ${i + 1}: ${s}`).join(', ')
         : '';
@@ -11707,7 +12360,8 @@ ${notes ? `Additional Instructions / Keywords: ${notes}` : ''}
 Target Category: ${targetCategory}
 Target Length: ${lengthSpec.minWords}-${lengthSpec.maxWords} words (${lengthSpec.label}) — ${lengthSpec.structureHint}
 ${research.isComparison ? `Comparison Focus: Contrast ${comparisonSubjectsText || 'all options covered by this topic'} objectively.\nMANDATORY COMPARISON TABLE & VERDICT:\n- Include a clean HTML comparison table wrapped as <div class="blog-table-wrap"><table class="blog-comparison-table"><thead><tr><th>Criteria</th>...columns for EVERY option...</tr></thead><tbody>...</tbody></table></div> near the top/middle comparing ALL items across 5-7 key criteria (Strengths, Weaknesses/Complaints on Reddit & Forums, Affordability/Fees if verified, Practical/Hands-on Value, Best Suited For).\n- If an exact fee or metric is not verified in the research, write "Check official site" or "Not specified in public reviews" instead of guessing.\n- Follow the table with a concise "Quick Verdict: Who Should Pick Which?" section.` : ''}
-${existingTitlesList ? `Avoid duplicating these recent titles:\n- ${existingTitlesList}` : ''}
+${existingTitlesList ? `Avoid duplicating these recent titles (do NOT write on the exact same topic angle):\n- ${existingTitlesList}` : ''}
+${internalLinksBlock ? `\nINTERNAL SITE BLOGS FOR NATURAL INTERLINKING (Pick 2-3 relevant ones and link naturally inside paragraphs using exact relative URLs like <a href="/blog/exact-slug">anchor text</a>):\n${internalLinksBlock}` : ''}
 
 ${research.researchSummary ? `=== LIVE INTERNET, COMMUNITY DISCUSSIONS & NEWS RESEARCH ===\n${research.researchSummary}\n=== END LIVE RESEARCH ===\nCRITICAL WRITING & CITATION RULES FOR REAL REVIEWS / "VS" COMPARISONS:\n- Ground claims in concrete details and real sentiment from the live research above instead of generic fluff.\n- Explicitly attribute contrasting real-user perspectives naturally with inline reference links, e.g.: "In a <a href="EXACT_URL_FROM_VERIFIED_LIST" target="_blank" rel="noopener nofollow">Reddit discussion</a>, one user noted ..., whereas another commenter pointed out ... — taking both views into account, we can conclude that..." or "Student reviews on Shiksha/Collegedunia highlight ..., while another group warns about ...".\n- Use <blockquote> for 1-2 standout takeaways summarizing real community consensus or contrasting viewpoints.\n- ${verifiedLinksBlock ? 'Add a concise <h3>Sources &amp; Community References</h3><ul><li>...</li></ul> section at the end linking 3-5 exact URLs from VERIFIED REFERENCE LINKS above.' : ''}` : ''}
 ${inlineImagesBlock ? `\nVERIFIED INLINE IMAGES (UP TO ${inlineImageBudget} CLEAN PHOTOS — ONLY USE THESE EXACT URLS):\n${inlineImagesBlock}\nPlace up to ${inlineImagesList.length} relevant <figure class="blog-inline-figure"><img src="EXACT_IMAGE_URL" alt="descriptive alt text" loading="lazy" referrerpolicy="no-referrer"><figcaption>Concise caption with source domain</figcaption></figure> inside matching <h2> sections. NEVER invent image URLs.` : '\nDO NOT insert <img> or <figure> tags inside the article body.'}
@@ -11726,6 +12380,7 @@ Return ONLY valid JSON (no extra commentary) in this exact shape:
   "tags": "tag1, tag2, tag3, tag4",
   "metaTitle": "Concise SEO Meta Title",
   "metaDesc": "Compelling meta description under 155 characters.",
+  "socialCaption": "Punchy 2-3 line LinkedIn/Instagram share caption with 3 hashtags",
   "content": "<h2>Introduction</h2><p>...</p>"
 }`;
 
@@ -11733,26 +12388,82 @@ Return ONLY valid JSON (no extra commentary) in this exact shape:
     let writerProvider = null;
     let lastWriterError = '';
 
-    for (const provider of providers) {
+    for (let pIdx = 0; pIdx < providers.length; pIdx++) {
+        const provider = providers[pIdx];
+        throwIfBlogAiAborted(signal);
+        const t0 = Date.now();
+        emitProgress({
+            percent: Math.min(55, 34 + pIdx * 5),
+            stageIndex: 2,
+            stageKey: 'writer',
+            stageStatus: 'active',
+            title: `Writer AI Drafting (${provider.name})`,
+            detail: `Generating ${lengthSpec.label} article via ${provider.name}...`
+        });
         try {
             console.log(`✍️ [AutoBlog Stage 1 - Writer] Trying ${provider.name} (${lengthSpec.label})...`);
-            const raw = await callSingleBlogAiProvider(provider, writerPrompt, { temperature: 0.75, maxTokens: lengthSpec.maxTokens, timeoutMs: lengthSpec.timeoutMs });
+            const raw = await callSingleBlogAiProvider(provider, writerPrompt, { temperature: 0.75, maxTokens: lengthSpec.maxTokens, timeoutMs: lengthSpec.timeoutMs, signal });
             const parsed = parseBlogAiJson(raw);
             if (parsed && String(parsed.title || '').trim() && String(parsed.content || '').trim().length >= 100) {
                 writerDraft = parsed;
                 writerProvider = provider;
+                const writerWords = countHtmlWords(parsed.content);
+                executionSteps.push({
+                    stage: 'Stage 1: Writer AI',
+                    actor: provider.name,
+                    status: 'success',
+                    durationMs: Date.now() - t0,
+                    summary: `Drafted "${String(parsed.title).trim()}" (${writerWords} words, Category: ${parsed.category || targetCategory})`,
+                    responsePreview: JSON.stringify({
+                        title: parsed.title,
+                        category: parsed.category,
+                        tags: parsed.tags,
+                        metaTitle: parsed.metaTitle,
+                        metaDesc: parsed.metaDesc,
+                        wordCount: writerWords,
+                        contentExcerpt: String(parsed.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 900)
+                    }, null, 2).slice(0, 1800)
+                });
+                emitProgress({
+                    percent: 60,
+                    stageIndex: 2,
+                    stageKey: 'writer',
+                    stageStatus: 'done',
+                    title: `Draft Written by ${provider.name}`,
+                    detail: `"${String(parsed.title).trim()}" (${writerWords} words)`
+                });
                 console.log(`✅ [AutoBlog Stage 1] Drafted via ${provider.name}: "${parsed.title}"`);
                 break;
             }
             throw new Error('Incomplete draft fields returned');
         } catch (err) {
+            if (err?.code === 'ABORTED_BY_USER' || signal?.aborted) throw err;
             lastWriterError = `${provider.name}: ${err.message}`;
+            executionSteps.push({
+                stage: 'Stage 1: Writer AI Attempt',
+                actor: provider.name,
+                status: 'failed',
+                durationMs: Date.now() - t0,
+                summary: 'Writer AI attempt failed — trying next provider.',
+                responsePreview: String(err.message || 'Unknown writer error').slice(0, 800)
+            });
+            emitProgress({
+                percent: Math.min(56, 36 + pIdx * 5),
+                stageIndex: 2,
+                stageKey: 'writer',
+                stageStatus: 'active',
+                title: 'Switching Writer AI Provider...',
+                detail: `${provider.name} failed (${String(err.message).slice(0, 60)}); trying next AI...`
+            });
             console.warn(`⚠️ [AutoBlog Stage 1] ${provider.name} failed:`, err.message);
         }
     }
 
     if (!writerDraft || !writerProvider) {
-        throw new Error(`All Writer AI providers failed (${lastWriterError})`);
+        const failErr = new Error(`All Writer AI providers failed (${lastWriterError})`);
+        failErr.executionSteps = executionSteps;
+        failErr.durationMs = Date.now() - pipelineStartedAt;
+        throw failErr;
     }
 
     const verifierCandidates = [
@@ -11769,7 +12480,8 @@ Your job:
 5. Ensure valid SEO lengths (metaTitle <= 60 chars, metaDesc <= 155 chars).
 
 ${research.researchSummary ? `LIVE RESEARCH REFERENCE:\n${research.researchSummary.slice(0, 3500)}\n` : ''}
-${verifiedLinksBlock ? `VERIFIED REFERENCE LINKS (ONLY URLS ALLOWED IN <a> TAGS):\n${verifiedLinksBlock}\n` : ''}
+${verifiedLinksBlock ? `VERIFIED REFERENCE LINKS (ONLY EXTERNAL URLS ALLOWED IN <a> TAGS):\n${verifiedLinksBlock}\n` : ''}
+${internalLinksBlock ? `VERIFIED INTERNAL SITE BLOGS (ONLY INTERNAL /blog/ SLUGS ALLOWED IN <a> TAGS):\n${internalLinksBlock}\n` : ''}
 ${inlineImagesBlock ? `VERIFIED INLINE IMAGES (ONLY URLS ALLOWED IN <img> TAGS):\n${inlineImagesBlock}\n` : ''}
 Draft JSON to verify & polish:
 ${JSON.stringify({
@@ -11778,6 +12490,7 @@ ${JSON.stringify({
     tags: writerDraft.tags,
     metaTitle: writerDraft.metaTitle,
     metaDesc: writerDraft.metaDesc,
+    socialCaption: writerDraft.socialCaption || '',
     content: writerDraft.content
 })}
 
@@ -11788,6 +12501,7 @@ Return ONLY valid JSON in this exact shape:
   "tags": "comma, separated, tags",
   "metaTitle": "SEO title <= 60 chars",
   "metaDesc": "SEO description <= 155 chars",
+  "socialCaption": "Refined 2-3 line social share caption with hashtags",
   "content": "<h2>...</h2><p>...</p>",
   "verificationNotes": "Brief 1-sentence summary of checks & improvements made"
 }`;
@@ -11798,15 +12512,28 @@ Return ONLY valid JSON in this exact shape:
         tags: String(writerDraft.tags || '').trim(),
         metaTitle: String(writerDraft.metaTitle || writerDraft.title).trim().slice(0, 60),
         metaDesc: String(writerDraft.metaDesc || '').trim().slice(0, 160),
+        socialCaption: String(writerDraft.socialCaption || '').trim(),
         content: String(writerDraft.content).trim()
     };
     let verifierName = 'Self-Verified (Single Provider Fallback)';
     let verificationNotes = 'Draft validated structurally; alternate AI verifier was unavailable.';
 
-    for (const vProvider of verifierCandidates) {
+    let verifierUsed = false;
+    for (let vIdx = 0; vIdx < verifierCandidates.length; vIdx++) {
+        const vProvider = verifierCandidates[vIdx];
+        throwIfBlogAiAborted(signal);
+        const t0 = Date.now();
+        emitProgress({
+            percent: Math.min(82, 66 + vIdx * 4),
+            stageIndex: 3,
+            stageKey: 'verifier',
+            stageStatus: 'active',
+            title: `Cross-AI Verification (${vProvider.name})`,
+            detail: `Fact-checking, cleaning HTML & optimizing SEO via ${vProvider.name}...`
+        });
         try {
             console.log(`🔍 [AutoBlog Stage 2 - Verifier] Reviewing via ${vProvider.name}...`);
-            const raw = await callSingleBlogAiProvider(vProvider, verifierPrompt, { temperature: 0.4, maxTokens: Math.min(8192, lengthSpec.maxTokens + 400), timeoutMs: lengthSpec.timeoutMs });
+            const raw = await callSingleBlogAiProvider(vProvider, verifierPrompt, { temperature: 0.4, maxTokens: Math.min(8192, lengthSpec.maxTokens + 400), timeoutMs: lengthSpec.timeoutMs, signal });
             const verified = parseBlogAiJson(raw);
             if (verified && String(verified.title || '').trim() && String(verified.content || '').trim().length >= 100) {
                 finalArticle = {
@@ -11815,30 +12542,116 @@ Return ONLY valid JSON in this exact shape:
                     tags: String(verified.tags || finalArticle.tags).trim(),
                     metaTitle: String(verified.metaTitle || verified.title).trim().slice(0, 60),
                     metaDesc: String(verified.metaDesc || finalArticle.metaDesc).trim().slice(0, 160),
+                    socialCaption: String(verified.socialCaption || finalArticle.socialCaption || '').trim(),
                     content: String(verified.content).trim()
                 };
                 verifierName = vProvider.name;
                 verificationNotes = String(verified.verificationNotes || 'Cross-verified and refined for clarity, HTML cleanliness, and SEO.').trim();
+                const verifiedWords = countHtmlWords(finalArticle.content);
+                verifierUsed = true;
+                executionSteps.push({
+                    stage: 'Stage 2: Verifier AI',
+                    actor: vProvider.name,
+                    status: 'success',
+                    durationMs: Date.now() - t0,
+                    summary: verificationNotes,
+                    responsePreview: JSON.stringify({
+                        title: finalArticle.title,
+                        category: finalArticle.category,
+                        metaTitle: finalArticle.metaTitle,
+                        metaDesc: finalArticle.metaDesc,
+                        verificationNotes,
+                        wordCount: verifiedWords,
+                        contentExcerpt: finalArticle.content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 900)
+                    }, null, 2).slice(0, 1800)
+                });
+                emitProgress({
+                    percent: 86,
+                    stageIndex: 3,
+                    stageKey: 'verifier',
+                    stageStatus: 'done',
+                    title: `Verified by ${vProvider.name}`,
+                    detail: verificationNotes
+                });
                 console.log(`✅ [AutoBlog Stage 2] Verified via ${vProvider.name}`);
                 break;
             }
+            throw new Error('Incomplete verified payload returned');
         } catch (err) {
+            if (err?.code === 'ABORTED_BY_USER' || signal?.aborted) throw err;
+            executionSteps.push({
+                stage: 'Stage 2: Verifier AI Attempt',
+                actor: vProvider.name,
+                status: 'failed',
+                durationMs: Date.now() - t0,
+                summary: 'Verifier AI attempt failed — trying next alternate model.',
+                responsePreview: String(err.message || 'Unknown verifier error').slice(0, 800)
+            });
             console.warn(`⚠️ [AutoBlog Stage 2] ${vProvider.name} failed:`, err.message);
         }
     }
 
-    finalArticle.content = sanitizeAndEnforceVerifiedLinks(finalArticle.content, verifiedSourcesList, allowedMediaUrls);
+    if (!verifierUsed) {
+        executionSteps.push({
+            stage: 'Stage 2: Verifier AI',
+            actor: verifierName,
+            status: 'fallback',
+            durationMs: 0,
+            summary: verificationNotes,
+            responsePreview: 'No alternate verifier AI succeeded; kept Writer AI draft with structural sanitization.'
+        });
+        emitProgress({
+            percent: 86,
+            stageIndex: 3,
+            stageKey: 'verifier',
+            stageStatus: 'done',
+            title: 'Structural Verification Applied',
+            detail: verificationNotes
+        });
+    }
+
+    throwIfBlogAiAborted(signal);
+    emitProgress({
+        percent: 92,
+        stageIndex: 4,
+        stageKey: 'publish',
+        stageStatus: 'active',
+        title: 'Sanitizing Links, Cover Guard & Saving',
+        detail: 'Enforcing verified media links, picking unique cover image & saving...'
+    });
+
+    finalArticle.content = sanitizeAndEnforceVerifiedLinks(finalArticle.content, verifiedSourcesList, allowedMediaUrls, internalSlugsSet);
     if (inlineImageBudget > 0 && inlineImagesList.length) {
         finalArticle.content = injectInlineImagesIntoBlogHtml(finalArticle.content, inlineImagesList, {
             maxImages: inlineImageBudget,
             topic: cleanTopic || finalArticle.title
         });
     }
+    let selectedCoverUrl = research.realImageUrl || '';
+    if (!selectedCoverUrl && useLiveResearch) {
+        const coverExcludeSet = new Set(usedImageSet);
+        inlineImagesList.forEach((i) => {
+            const k = normalizeBlogMediaUrlKey(i?.url);
+            if (k) coverExcludeSet.add(k);
+        });
+        const titleEntity = extractCleanImageEntityQuery(finalArticle.title) || finalArticle.title;
+        const freshCovers = await fetchFreshImagesForQuery(titleEntity, 1, {
+            subjectHint: titleEntity,
+            excludeUrls: coverExcludeSet,
+            verifyVision: true
+        });
+        if (freshCovers[0]) selectedCoverUrl = freshCovers[0];
+    }
+
+    rememberRecentAiBlogImages([selectedCoverUrl, ...inlineImagesList.map(i => i.url)]);
+
     const inlineImageCountFound = (finalArticle.content.match(/<img\b/gi) || []).length;
     const wordCount = countHtmlWords(finalArticle.content);
+    const totalDurationMs = Date.now() - pipelineStartedAt;
     return {
         article: finalArticle,
-        realImageUrl: research.realImageUrl || '',
+        realImageUrl: selectedCoverUrl,
+        usedImageUsage,
         aiMeta: {
             topic: cleanTopic || finalArticle.title,
             writerModel: writerProvider.name,
@@ -11849,7 +12662,9 @@ Return ONLY valid JSON in this exact shape:
             wordCount,
             referenceCount: verifiedSourcesList.length,
             inlineImageCount: inlineImageCountFound,
-            isComparison: Boolean(research.isComparison)
+            isComparison: Boolean(research.isComparison),
+            durationMs: totalDurationMs,
+            executionSteps
         }
     };
 }
@@ -11867,20 +12682,132 @@ async function createBlogFromAiPipeline({
     includeInlineImages = true,
     inlineImageCount = 2,
     blogLength = 'medium',
-    customWords = 0
+    customWords = 0,
+    mirrorImages = true,
+    whatsappAlertsEnabled = false,
+    whatsappAlertNumber = '',
+    onProgress = null,
+    signal = null
 } = {}) {
-    const { article, realImageUrl, aiMeta } = await generateAndVerifyBlogWithAI({ topic, category, nichePrompt, notes, useLiveResearch, includeInlineImages, inlineImageCount, blogLength, customWords });
+    throwIfBlogAiAborted(signal);
+    const customImageUrl = String(image || '').trim() ? await resolveBlogImageUrl(image) : '';
+    const { article, realImageUrl, usedImageUsage, aiMeta } = await generateAndVerifyBlogWithAI({
+        topic,
+        category,
+        nichePrompt,
+        notes,
+        useLiveResearch,
+        includeInlineImages,
+        inlineImageCount,
+        blogLength,
+        customWords,
+        excludeImageUrls: customImageUrl ? [customImageUrl] : [],
+        onProgress,
+        signal
+    });
+    throwIfBlogAiAborted(signal);
     const slug = await resolveUniqueBlogSlug('', article.title);
-    const resolvedImage = String(image || '').trim()
-        ? await resolveBlogImageUrl(image)
-        : (realImageUrl || AUTO_BLOG_CATEGORY_COVERS[article.category] || AUTO_BLOG_CATEGORY_COVERS.General);
+    let resolvedImage = customImageUrl
+        || realImageUrl
+        || pickUnusedFallbackCover(article.category, usedImageUsage?.usedSet, usedImageUsage?.usageCounts);
 
+    let mirroredCover = false;
+    let mirroredInlineCount = 0;
+    if (mirrorImages && canMirrorExternalBlogImages()) {
+        if (typeof onProgress === 'function') {
+            try {
+                onProgress({
+                    percent: 95,
+                    stageIndex: 4,
+                    stageKey: 'publish',
+                    stageStatus: 'active',
+                    title: 'Mirroring Images to Permanent CDN',
+                    detail: 'Backing up cover & inline photos to Cloudinary/ImgBB...'
+                });
+            } catch (_e) { }
+        }
+        const [hostedCover, inlineMirrorRes] = await Promise.all([
+            resolvedImage ? mirrorExternalImageToCloudOrImgBB(resolvedImage, slug || 'blog-cover') : Promise.resolve(''),
+            mirrorInlineBlogImages(article.content, slug || 'blog')
+        ]);
+        if (hostedCover && hostedCover !== resolvedImage) {
+            resolvedImage = hostedCover;
+            mirroredCover = true;
+        }
+        if (inlineMirrorRes?.html && inlineMirrorRes.mirroredCount > 0) {
+            article.content = inlineMirrorRes.html;
+            mirroredInlineCount = inlineMirrorRes.mirroredCount;
+        }
+    }
+
+    if (resolvedImage) rememberRecentAiBlogImages([resolvedImage]);
+    throwIfBlogAiAborted(signal);
+
+    const finalSocialCaption = String(article.socialCaption || '').trim() || buildFallbackSocialCaption({
+        title: article.title,
+        category: article.category,
+        slug,
+        tags: article.tags,
+        metaDesc: article.metaDesc
+    });
     const cleanStatus = status === 'Draft' ? 'Draft' : 'Published';
+    const coverOrigin = customImageUrl
+        ? 'Custom Cover URL'
+        : (mirroredCover ? 'Live Research + Mirrored CDN' : (realImageUrl ? 'Live Research + Vision Guard' : 'Category Unused Cover Pool'));
+    const executionSteps = Array.isArray(aiMeta.executionSteps) ? [...aiMeta.executionSteps] : [];
+    executionSteps.push({
+        stage: 'Stage 3: Cover, Mirror & Output',
+        actor: 'VibeSphere Blog Pipeline',
+        status: 'success',
+        durationMs: 0,
+        summary: `${autoPublish ? `Saved as ${cleanStatus}` : 'Loaded into Write Blog Editor'} | Cover: ${coverOrigin} | Inline Mirrored: ${mirroredInlineCount} | Words: ${aiMeta.wordCount || 0}`,
+        responsePreview: `Final Title: ${article.title}\nSlug: /blog/${slug}\nCategory: ${article.category}\nCover Image (${coverOrigin}): ${resolvedImage || 'None'}\n\nSocial Caption:\n${finalSocialCaption}`
+    });
+    aiMeta.executionSteps = executionSteps;
+    aiMeta.socialCaption = finalSocialCaption;
+    aiMeta.mirroredCover = mirroredCover;
+    aiMeta.mirroredInlineCount = mirroredInlineCount;
 
     if (!autoPublish) {
+        await AutoBlogConfig.findOneAndUpdate(
+            {},
+            {
+                $push: {
+                    history: {
+                        $each: [{
+                            topic: aiMeta.topic,
+                            title: article.title,
+                            slug: '',
+                            blogId: '',
+                            category: article.category,
+                            image: resolvedImage,
+                            inlineImageCount: Number(aiMeta.inlineImageCount || 0),
+                            status: 'Editor Draft',
+                            outcome: 'success',
+                            errorMessage: '',
+                            source,
+                            writerModel: aiMeta.writerModel,
+                            verifierModel: aiMeta.verifierModel,
+                            verificationNotes: aiMeta.verificationNotes,
+                            researchProvider: aiMeta.researchProvider,
+                            lengthLabel: aiMeta.lengthLabel,
+                            wordCount: aiMeta.wordCount,
+                            socialCaption: finalSocialCaption,
+                            durationMs: Number(aiMeta.durationMs || 0),
+                            executionSteps: executionSteps.slice(0, 15),
+                            createdAt: new Date()
+                        }],
+                        $position: 0,
+                        $slice: 50
+                    }
+                }
+            },
+            { upsert: true }
+        ).catch(() => {});
+
         return {
             published: false,
-            draft: { ...article, slug, image: resolvedImage, status: cleanStatus },
+            draft: { ...article, slug, image: resolvedImage, status: cleanStatus, socialCaption: finalSocialCaption },
             aiMeta
         };
     }
@@ -11894,7 +12821,9 @@ async function createBlogFromAiPipeline({
         status: cleanStatus,
         tags: article.tags,
         metaTitle: article.metaTitle,
-        metaDesc: article.metaDesc
+        metaDesc: article.metaDesc,
+        aiGenerated: true,
+        socialCaption: finalSocialCaption
     });
     await newBlog.save();
 
@@ -11913,7 +12842,12 @@ async function createBlogFromAiPipeline({
                         title: newBlog.title,
                         slug: newBlog.slug,
                         blogId: String(newBlog._id),
+                        category: newBlog.category,
+                        image: newBlog.image,
+                        inlineImageCount: Number(aiMeta.inlineImageCount || 0),
                         status: newBlog.status,
+                        outcome: 'success',
+                        errorMessage: '',
                         source,
                         writerModel: aiMeta.writerModel,
                         verifierModel: aiMeta.verifierModel,
@@ -11921,32 +12855,334 @@ async function createBlogFromAiPipeline({
                         researchProvider: aiMeta.researchProvider,
                         lengthLabel: aiMeta.lengthLabel,
                         wordCount: aiMeta.wordCount,
+                        socialCaption: finalSocialCaption,
+                        durationMs: Number(aiMeta.durationMs || 0),
+                        executionSteps: executionSteps.slice(0, 15),
                         createdAt: new Date()
                     }],
                     $position: 0,
-                    $slice: 15
+                    $slice: 50
                 }
             }
         },
         { upsert: true }
     );
 
+    if (whatsappAlertsEnabled) {
+        sendAutoBlogWhatsAppAlert({
+            title: newBlog.title,
+            slug: newBlog.slug,
+            category: newBlog.category,
+            status: newBlog.status,
+            socialCaption: finalSocialCaption,
+            source,
+            targetNumber: whatsappAlertNumber
+        }).catch(() => {});
+    }
+
+    if (cleanStatus === 'Published') {
+        const siteBase = String(process.env.PUBLIC_SITE_URL || 'https://vibespheremedia.in').replace(/\/+$/, '');
+        pingIndexNowForUrls([`${siteBase}/blog/${encodeURIComponent(newBlog.slug)}`, `${siteBase}/blog`, `${siteBase}/sitemap.xml`], siteBase).catch(() => {});
+    }
+
     return { published: true, blog: newBlog, aiMeta };
 }
 
-// 0c. Get AI Auto-Blog Config & Run History
+async function recordAutoBlogFailure({ topic = '', source = 'scheduled', category = '', errorMessage = 'Unknown error', executionSteps = [], durationMs = 0 } = {}) {
+    const cleanErr = String(errorMessage || 'Unknown error').slice(0, 300);
+    await AutoBlogConfig.findOneAndUpdate(
+        {},
+        {
+            $set: {
+                lastRunAt: new Date(),
+                lastStatus: `Failed (${source}): ${cleanErr.slice(0, 120)}`,
+                lastError: cleanErr
+            },
+            $push: {
+                history: {
+                    $each: [{
+                        topic: String(topic || '').trim() || 'Auto-selected Topic',
+                        title: String(topic || '').trim() || 'Scheduled AI Blog Run',
+                        slug: '',
+                        blogId: '',
+                        category: String(category || '').trim(),
+                        image: '',
+                        inlineImageCount: 0,
+                        status: 'Failed',
+                        outcome: 'failed',
+                        errorMessage: cleanErr,
+                        source,
+                        writerModel: '',
+                        verifierModel: '',
+                        verificationNotes: '',
+                        researchProvider: '',
+                        lengthLabel: '',
+                        wordCount: 0,
+                        durationMs: Number(durationMs || 0),
+                        executionSteps: Array.isArray(executionSteps) ? executionSteps.slice(0, 15) : [],
+                        createdAt: new Date()
+                    }],
+                    $position: 0,
+                    $slice: 50
+                }
+            }
+        },
+        { upsert: true }
+    ).catch(() => {});
+}
+
+let isAutoBlogWorkerBusy = false;
+
+const AUTO_BLOG_VALID_CATEGORIES = ['Digital Marketing', 'Web Development', 'Instagram Growth', 'Business Tips', 'Tech News', 'General'];
+const AUTO_BLOG_TONE_PROMPTS = {
+    editorial: 'Write in an authoritative, analytical editorial tone with clear takeaways.',
+    conversational: 'Write in a warm, conversational, story-driven tone that feels human and engaging.',
+    hinglish_friendly: 'Write in simple, relatable Indian-audience English with practical examples (naturally accessible to Hinglish readers).',
+    news_brief: 'Write in a crisp, fast-paced news & insights style focused on key updates, facts, and quick takeaways.'
+};
+
+function resolveScheduleCategories(config) {
+    const rawList = Array.isArray(config?.scheduleCategories) ? config.scheduleCategories : [];
+    const normalized = rawList
+        .map((c) => normalizeBlogCategoryChoice(c, ''))
+        .filter((c) => AUTO_BLOG_VALID_CATEGORIES.includes(c));
+    const unique = [...new Set(normalized)];
+    if (unique.length) return unique;
+    return [normalizeBlogCategoryChoice(config?.defaultCategory, 'Digital Marketing')];
+}
+
+function parseQueuedTopicEntry(rawEntry) {
+    const clean = String(rawEntry || '').trim();
+    if (!clean) return { topic: '', explicitCategory: '' };
+
+    const pipeMatch = clean.match(/^([^|]{2,32})\s*\|\s*(.+)$/);
+    if (pipeMatch) {
+        const candidateCat = pipeMatch[1].trim();
+        const exactCat = AUTO_BLOG_VALID_CATEGORIES.find((c) => c.toLowerCase() === candidateCat.toLowerCase());
+        if (exactCat) {
+            return { topic: pipeMatch[2].trim(), explicitCategory: exactCat };
+        }
+    }
+
+    const bracketMatch = clean.match(/^\[([^\]]{2,32})\]\s*(.+)$/);
+    if (bracketMatch) {
+        const candidateCat = bracketMatch[1].trim();
+        const exactCat = AUTO_BLOG_VALID_CATEGORIES.find((c) => c.toLowerCase() === candidateCat.toLowerCase());
+        if (exactCat) {
+            return { topic: bracketMatch[2].trim(), explicitCategory: exactCat };
+        }
+    }
+
+    return { topic: clean, explicitCategory: '' };
+}
+
+function inferBestCategoryForTopic(topic, allowedCategories = AUTO_BLOG_VALID_CATEGORIES, fallback = 'General') {
+    const text = String(topic || '').toLowerCase();
+    const pool = allowedCategories.length ? allowedCategories : AUTO_BLOG_VALID_CATEGORIES;
+    const matchInPool = (cat) => pool.find((c) => c === cat);
+
+    if (/\b(insta|instagram|reel|reels|creator|influencer|hashtag|viral|social media)\b/i.test(text)) {
+        const m = matchInPool('Instagram Growth');
+        if (m) return m;
+    }
+    if (/\b(web|website|html|css|javascript|react|node|next\.?js|coding|developer|ui|ux|hosting|wordpress)\b/i.test(text)) {
+        const m = matchInPool('Web Development');
+        if (m) return m;
+    }
+    if (/\b(seo|marketing|google ads|meta ads|ppc|funnel|lead|email marketing|branding|conversion)\b/i.test(text)) {
+        const m = matchInPool('Digital Marketing');
+        if (m) return m;
+    }
+    if (/\b(ai|chatgpt|gemini|tech|software|app|gadget|cyber|update|launch|startup tech)\b/i.test(text)) {
+        const m = matchInPool('Tech News');
+        if (m) return m;
+    }
+    if (/\b(business|startup|agency|freelance|pricing|client|profit|income|sales|roi)\b/i.test(text)) {
+        const m = matchInPool('Business Tips');
+        if (m) return m;
+    }
+    if (/\b(college|university|exam|admission|bpt|mbbs|btech|mba|news|guide|review)\b/i.test(text)) {
+        const m = matchInPool('General');
+        if (m) return m;
+    }
+    return pool[0] || normalizeBlogCategoryChoice(fallback, 'General');
+}
+
+function pickScheduledCategory(config, parsedEntry, slotOffset = 0) {
+    if (parsedEntry?.explicitCategory) {
+        return { category: parsedEntry.explicitCategory, nextCursor: Number(config?.categoryCursor || 0) };
+    }
+    const categories = resolveScheduleCategories(config);
+    const mode = config?.categoryRotationMode || 'round_robin';
+    const cursor = Math.max(0, Number(config?.categoryCursor || 0));
+
+    if (mode === 'auto_match' && parsedEntry?.topic) {
+        return {
+            category: inferBestCategoryForTopic(parsedEntry.topic, categories, categories[0]),
+            nextCursor: cursor + 1
+        };
+    }
+    if (mode === 'random' && categories.length > 1) {
+        const picked = categories[Math.floor(Math.random() * categories.length)];
+        return { category: picked, nextCursor: cursor + 1 };
+    }
+    const idx = (cursor + slotOffset) % categories.length;
+    return {
+        category: categories[idx] || categories[0],
+        nextCursor: (cursor + 1) % Math.max(1, categories.length)
+    };
+}
+
+function computeNextScheduledRunAt(baseMs, intervalMinutes, config = {}) {
+    const safeInterval = Math.max(15, Math.min(10080, Number(intervalMinutes || 1440)));
+    let targetMs = Number(baseMs || Date.now()) + safeInterval * 60 * 1000;
+
+    if (config?.activeWindowEnabled) {
+        const startHr = Math.max(0, Math.min(23, Math.round(Number(config.activeStartHour ?? 9))));
+        const endHr = Math.max(0, Math.min(23, Math.round(Number(config.activeEndHour ?? 22))));
+        const istOffsetMs = 330 * 60 * 1000; // +05:30 IST
+        const istDate = new Date(targetMs + istOffsetMs);
+        const istHour = istDate.getUTCHours();
+
+        const isInsideWindow = startHr <= endHr
+            ? (istHour >= startHr && istHour <= endHr)
+            : (istHour >= startHr || istHour <= endHr);
+
+        if (!isInsideWindow) {
+            const shiftedIst = new Date(istDate.getTime());
+            shiftedIst.setUTCMinutes(0, 0, 0);
+            if (startHr <= endHr && istHour > endHr) {
+                shiftedIst.setUTCDate(shiftedIst.getUTCDate() + 1);
+            }
+            shiftedIst.setUTCHours(startHr);
+            targetMs = shiftedIst.getTime() - istOffsetMs;
+        }
+    }
+    return new Date(targetMs);
+}
+
+function buildScheduledBlogNotes(config) {
+    const toneKey = String(config?.defaultTone || 'editorial').trim();
+    const toneLine = AUTO_BLOG_TONE_PROMPTS[toneKey] || '';
+    const extra = String(config?.defaultNotes || '').trim();
+    return [toneLine, extra].filter(Boolean).join(' ');
+}
+
+async function computeBlogAnalyticsSummary() {
+    try {
+        const allBlogs = await Blog.find({}, 'title slug category status views aiGenerated date').lean();
+        let totalViews = 0;
+        let aiBlogsCount = 0;
+        let manualBlogsCount = 0;
+        let aiTotalViews = 0;
+        let manualTotalViews = 0;
+        for (const b of allBlogs) {
+            const v = Number(b?.views || 0);
+            totalViews += v;
+            if (b?.aiGenerated) {
+                aiBlogsCount += 1;
+                aiTotalViews += v;
+            } else {
+                manualBlogsCount += 1;
+                manualTotalViews += v;
+            }
+        }
+        const topBlogs = [...allBlogs]
+            .sort((a, b) => Number(b?.views || 0) - Number(a?.views || 0))
+            .slice(0, 5)
+            .map((b) => ({
+                _id: b._id,
+                title: b.title,
+                slug: b.slug,
+                category: b.category || 'General',
+                status: b.status || 'Published',
+                views: Number(b.views || 0),
+                aiGenerated: Boolean(b.aiGenerated),
+                date: b.date
+            }));
+        return { totalViews, aiBlogsCount, manualBlogsCount, aiTotalViews, manualTotalViews, totalBlogs: allBlogs.length, topBlogs };
+    } catch (_e) {
+        return { totalViews: 0, aiBlogsCount: 0, manualBlogsCount: 0, aiTotalViews: 0, manualTotalViews: 0, totalBlogs: 0, topBlogs: [] };
+    }
+}
+
+function buildAutoBlogTrackerPayload(config, blogAnalytics = null) {
+    const plain = config && typeof config.toObject === 'function' ? config.toObject() : (config || {});
+    const queue = Array.isArray(plain.topicQueue) ? plain.topicQueue : [];
+    const history = Array.isArray(plain.history) ? plain.history : [];
+    const intervalMinutes = Math.max(15, Number(plain.intervalMinutes || 1440));
+    const scheduleCategories = resolveScheduleCategories(plain);
+    plain.scheduleCategories = scheduleCategories;
+    plain.defaultCategory = scheduleCategories[0];
+
+    const upcomingSchedule = [];
+    if (plain.enabled) {
+        let cursorMs = plain.nextRunAt ? new Date(plain.nextRunAt).getTime() : computeNextScheduledRunAt(Date.now(), intervalMinutes, plain).getTime();
+        const slotCount = Math.max(5, Math.min(20, queue.length || 5));
+        for (let i = 0; i < slotCount; i++) {
+            const rawLine = queue[i] || '';
+            const parsed = parseQueuedTopicEntry(rawLine);
+            const { category: slotCategory } = pickScheduledCategory(plain, parsed, i);
+            upcomingSchedule.push({
+                slotIndex: i + 1,
+                scheduledAt: new Date(cursorMs).toISOString(),
+                topic: parsed.topic || '',
+                rawEntry: rawLine,
+                isAutoTopic: !parsed.topic,
+                category: slotCategory,
+                status: plain.defaultStatus || 'Published',
+                length: plain.defaultLength || 'medium'
+            });
+            cursorMs = computeNextScheduledRunAt(cursorMs, intervalMinutes, plain).getTime();
+        }
+    }
+
+    let scheduledRuns = 0;
+    let manualRuns = 0;
+    let failedRuns = 0;
+    let successRuns = 0;
+    history.forEach((h) => {
+        const isFailed = h?.outcome === 'failed' || h?.status === 'Failed';
+        if (isFailed) failedRuns += 1;
+        else successRuns += 1;
+        if (h?.source === 'scheduled') scheduledRuns += 1;
+        else manualRuns += 1;
+    });
+
+    return {
+        config: plain,
+        upcomingSchedule,
+        isWorkerRunning: Boolean(isAutoBlogWorkerBusy),
+        stats: {
+            totalRuns: history.length,
+            successRuns,
+            failedRuns,
+            scheduledRuns,
+            manualRuns,
+            queuedTopicsCount: queue.length
+        },
+        blogAnalytics: blogAnalytics || undefined,
+        capabilities: {
+            serper: Boolean(process.env.SERPER_API_KEY),
+            tavily: Boolean(process.env.TAVILY_API_KEY),
+            googleNewsAndJina: true,
+            canMirrorImages: canMirrorExternalBlogImages(),
+            hasAdminWhatsapp: Boolean(process.env.ADMIN_WHATSAPP_NUMBER)
+        },
+        serverTime: new Date().toISOString()
+    };
+}
+
+// 0c. Get AI Auto-Blog Config, Upcoming Schedule & Run History
 app.get('/api/admin/blogs/auto-config', async (_req, res) => {
     try {
-        const config = await getOrCreateAutoBlogConfig();
+        const [config, blogAnalytics] = await Promise.all([
+            getOrCreateAutoBlogConfig(),
+            computeBlogAnalyticsSummary()
+        ]);
         res.json({
             success: true,
-            config,
-            capabilities: {
-                serper: Boolean(process.env.SERPER_API_KEY),
-                tavily: Boolean(process.env.TAVILY_API_KEY),
-                googleNewsAndJina: true
-            },
-            serverTime: new Date().toISOString()
+            ...buildAutoBlogTrackerPayload(config, blogAnalytics)
         });
     } catch (error) {
         res.status(500).json({ success: false, error: error.message || 'Failed to load auto-blog config' });
@@ -11964,7 +13200,23 @@ app.put('/api/admin/blogs/auto-config', async (req, res) => {
         if (intervalMinutes > 10080) intervalMinutes = 10080;
         intervalMinutes = Math.round(intervalMinutes);
 
-        const defaultCategory = normalizeBlogCategoryChoice(body.defaultCategory ?? current.defaultCategory, 'Digital Marketing');
+        let scheduleCategories = resolveScheduleCategories(current);
+        if (Array.isArray(body.scheduleCategories)) {
+            const cleaned = [...new Set(
+                body.scheduleCategories
+                    .map((c) => normalizeBlogCategoryChoice(c, ''))
+                    .filter((c) => AUTO_BLOG_VALID_CATEGORIES.includes(c))
+            )];
+            if (cleaned.length) scheduleCategories = cleaned;
+        } else if (body.defaultCategory !== undefined) {
+            scheduleCategories = [normalizeBlogCategoryChoice(body.defaultCategory, 'Digital Marketing')];
+        }
+        const defaultCategory = scheduleCategories[0] || normalizeBlogCategoryChoice(body.defaultCategory ?? current.defaultCategory, 'Digital Marketing');
+
+        const allowedRotationModes = ['round_robin', 'random', 'auto_match'];
+        const rawRotMode = String(body.categoryRotationMode ?? current.categoryRotationMode ?? 'round_robin').trim();
+        const categoryRotationMode = allowedRotationModes.includes(rawRotMode) ? rawRotMode : 'round_robin';
+
         const defaultStatus = (body.defaultStatus ?? current.defaultStatus) === 'Draft' ? 'Draft' : 'Published';
         let defaultInlineImageCount = body.defaultInlineImageCount !== undefined
             ? Number(body.defaultInlineImageCount)
@@ -11980,6 +13232,30 @@ app.put('/api/admin/blogs/auto-config', async (req, res) => {
         if (!Number.isFinite(defaultCustomWords) || defaultCustomWords < 250) defaultCustomWords = 1000;
         if (defaultCustomWords > 4000) defaultCustomWords = 4000;
         defaultCustomWords = Math.round(defaultCustomWords);
+
+        const defaultUseLiveResearch = body.defaultUseLiveResearch !== undefined
+            ? Boolean(body.defaultUseLiveResearch)
+            : (current.defaultUseLiveResearch !== false);
+        const defaultMirrorImages = body.defaultMirrorImages !== undefined
+            ? Boolean(body.defaultMirrorImages)
+            : (current.defaultMirrorImages !== false);
+        const whatsappAlertsEnabled = body.whatsappAlertsEnabled !== undefined
+            ? Boolean(body.whatsappAlertsEnabled)
+            : Boolean(current.whatsappAlertsEnabled);
+        const whatsappAlertNumber = String(body.whatsappAlertNumber !== undefined ? body.whatsappAlertNumber : (current.whatsappAlertNumber || '')).trim().slice(0, 32);
+        const allowedTones = Object.keys(AUTO_BLOG_TONE_PROMPTS);
+        const rawTone = String(body.defaultTone ?? current.defaultTone ?? 'editorial').trim();
+        const defaultTone = allowedTones.includes(rawTone) ? rawTone : 'editorial';
+        const defaultNotes = String(body.defaultNotes !== undefined ? body.defaultNotes : (current.defaultNotes || '')).trim().slice(0, 600);
+
+        const activeWindowEnabled = body.activeWindowEnabled !== undefined ? Boolean(body.activeWindowEnabled) : Boolean(current.activeWindowEnabled);
+        let activeStartHour = body.activeStartHour !== undefined ? Number(body.activeStartHour) : Number(current.activeStartHour ?? 9);
+        let activeEndHour = body.activeEndHour !== undefined ? Number(body.activeEndHour) : Number(current.activeEndHour ?? 22);
+        if (!Number.isFinite(activeStartHour) || activeStartHour < 0 || activeStartHour > 23) activeStartHour = 9;
+        if (!Number.isFinite(activeEndHour) || activeEndHour < 0 || activeEndHour > 23) activeEndHour = 22;
+        activeStartHour = Math.round(activeStartHour);
+        activeEndHour = Math.round(activeEndHour);
+
         const nichePrompt = String(body.nichePrompt !== undefined ? body.nichePrompt : current.nichePrompt).trim()
             || 'Digital Marketing, SEO, Social Media Growth, Web Development, and Online Business Tips';
 
@@ -11993,8 +13269,13 @@ app.put('/api/admin/blogs/auto-config', async (req, res) => {
         let nextRunAt = current.nextRunAt;
         if (!enabled) {
             nextRunAt = null;
-        } else if (!current.enabled || body.intervalMinutes !== undefined || !current.nextRunAt) {
-            nextRunAt = new Date(Date.now() + intervalMinutes * 60 * 1000);
+        } else if (body.nextRunAt) {
+            const parsedNext = new Date(body.nextRunAt);
+            if (!isNaN(parsedNext.getTime())) {
+                nextRunAt = parsedNext;
+            }
+        } else if (!current.enabled || body.intervalMinutes !== undefined || body.activeWindowEnabled !== undefined || !current.nextRunAt) {
+            nextRunAt = computeNextScheduledRunAt(Date.now(), intervalMinutes, { activeWindowEnabled, activeStartHour, activeEndHour });
         }
 
         const updated = await AutoBlogConfig.findOneAndUpdate(
@@ -12004,11 +13285,22 @@ app.put('/api/admin/blogs/auto-config', async (req, res) => {
                     enabled,
                     intervalMinutes,
                     defaultCategory,
+                    scheduleCategories,
+                    categoryRotationMode,
                     defaultStatus,
                     defaultLength,
                     defaultCustomWords,
                     defaultInlineImages,
                     defaultInlineImageCount,
+                    defaultUseLiveResearch,
+                    defaultMirrorImages,
+                    whatsappAlertsEnabled,
+                    whatsappAlertNumber,
+                    defaultTone,
+                    defaultNotes,
+                    activeWindowEnabled,
+                    activeStartHour,
+                    activeEndHour,
                     nichePrompt,
                     topicQueue,
                     nextRunAt
@@ -12017,16 +13309,105 @@ app.put('/api/admin/blogs/auto-config', async (req, res) => {
             { new: true, upsert: true }
         );
 
-        res.json({ success: true, config: updated, message: enabled ? 'Auto-Blog Scheduler enabled!' : 'Auto-Blog Scheduler paused.' });
+        res.json({
+            success: true,
+            ...buildAutoBlogTrackerPayload(updated),
+            message: enabled ? 'Auto-Blog Scheduler enabled!' : 'Auto-Blog Scheduler paused.'
+        });
     } catch (error) {
         res.status(500).json({ success: false, error: error.message || 'Failed to save auto-blog config' });
     }
 });
 
+// 0d-bis. AI Suggest Fresh Non-Duplicate Topics for Queue
+app.post('/api/admin/blogs/suggest-topics', async (req, res) => {
+    try {
+        const providers = getAiBlogProviderPool();
+        if (!providers.length) {
+            return res.status(400).json({ success: false, error: 'No AI provider keys configured.' });
+        }
+        const config = await getOrCreateAutoBlogConfig();
+        const body = req.body || {};
+        const categories = Array.isArray(body.categories) && body.categories.length
+            ? [...new Set(body.categories.map((c) => normalizeBlogCategoryChoice(c, '')).filter((c) => AUTO_BLOG_VALID_CATEGORIES.includes(c)))]
+            : resolveScheduleCategories(config);
+        const targetCategories = categories.length ? categories : ['Digital Marketing'];
+        const niche = String(body.nichePrompt || config.nichePrompt || '').trim() || 'Digital Marketing, SEO, Web Development, Tech News';
+        const count = Math.max(3, Math.min(12, Number(body.count || 6)));
+
+        const existingBlogs = await Blog.find().sort({ date: -1 }).limit(50).select('title').lean();
+        const existingTitlesArr = existingBlogs.map((b) => b.title).filter(Boolean);
+        const avoidList = [
+            ...existingTitlesArr,
+            ...(Array.isArray(config.topicQueue) ? config.topicQueue : [])
+        ].slice(0, 45).join('\n- ');
+
+        const prompt = `Generate ${count} fresh, high-CTR, SEO-friendly blog topic ideas distributed across these categories: ${targetCategories.join(', ')}.
+Niche/Theme focus: ${niche}
+${avoidList ? `Do NOT repeat or closely paraphrase these existing/queued titles:\n- ${avoidList}` : ''}
+
+Return ONLY valid JSON:
+{
+  "topics": [
+    { "category": "One of: ${targetCategories.join(' | ')}", "topic": "Specific, engaging blog title idea" }
+  ]
+}`;
+
+        let suggestions = [];
+        let lastErr = '';
+        for (const provider of providers) {
+            try {
+                const raw = await callSingleBlogAiProvider(provider, prompt, { temperature: 0.85, maxTokens: 900, timeoutMs: 18000 });
+                const parsed = parseBlogAiJson(raw);
+                if (Array.isArray(parsed?.topics) && parsed.topics.length) {
+                    suggestions = parsed.topics
+                        .map((item) => {
+                            const rawTopic = String(item?.topic || item || '').trim();
+                            const cat = normalizeBlogCategoryChoice(item?.category, targetCategories[0]);
+                            const finalCat = targetCategories.includes(cat) ? cat : targetCategories[0];
+                            if (!rawTopic) return null;
+                            const dupCheck = checkBlogTopicCannibalization(rawTopic, existingTitlesArr, 0.58);
+                            if (dupCheck.isDuplicate) return null;
+                            return { category: finalCat, topic: rawTopic, formatted: `${finalCat} | ${rawTopic}` };
+                        })
+                        .filter(Boolean)
+                        .slice(0, count);
+                    if (suggestions.length) break;
+                }
+            } catch (err) {
+                lastErr = err.message;
+            }
+        }
+
+        if (!suggestions.length) {
+            throw new Error(lastErr || 'AI could not generate topic suggestions');
+        }
+        res.json({ success: true, suggestions });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message || 'Failed to suggest topics' });
+    }
+});
+
+// 0d-ter. Check Topic Cannibalization / Similarity Against Existing Blogs
+app.post('/api/admin/blogs/check-topic-similarity', async (req, res) => {
+    try {
+        const topic = String(req.body?.topic || '').trim();
+        if (!topic || topic.length < 4) {
+            return res.json({ success: true, isDuplicate: false, matchedTitle: '', score: 0 });
+        }
+        const existingBlogs = await Blog.find().sort({ date: -1 }).limit(120).select('title').lean();
+        const titles = existingBlogs.map((b) => b.title).filter(Boolean);
+        const result = checkBlogTopicCannibalization(topic, titles, 0.55);
+        res.json({ success: true, ...result });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message || 'Similarity check failed' });
+    }
+});
+
 // 0e. Trigger Instant AI Blog Generation (Write -> Cross-AI Verify -> Auto-Post or Draft)
 app.post('/api/admin/blogs/auto-generate', async (req, res) => {
+    const { topic, category, status, image, notes, autoPublish = true, useLiveResearch = true, mirrorImages = true, includeInlineImages = true, inlineImageCount = 2, blogLength = 'medium', customWords = 0 } = req.body || {};
     try {
-        const { topic, category, status, image, notes, autoPublish = true, useLiveResearch = true, includeInlineImages = true, inlineImageCount = 2, blogLength = 'medium', customWords = 0 } = req.body || {};
         const result = await createBlogFromAiPipeline({
             topic,
             category,
@@ -12036,6 +13417,7 @@ app.post('/api/admin/blogs/auto-generate', async (req, res) => {
             source: 'manual',
             autoPublish: autoPublish !== false,
             useLiveResearch: useLiveResearch !== false,
+            mirrorImages: mirrorImages !== false,
             includeInlineImages: includeInlineImages !== false && Number(inlineImageCount) !== 0,
             inlineImageCount,
             blogLength,
@@ -12044,40 +13426,232 @@ app.post('/api/admin/blogs/auto-generate', async (req, res) => {
         res.json({ success: true, ...result });
     } catch (error) {
         console.error('AI blog auto-generate error:', error);
+        await recordAutoBlogFailure({
+            topic,
+            source: 'manual',
+            category,
+            errorMessage: error.message || 'AI blog generation failed',
+            executionSteps: error.executionSteps,
+            durationMs: error.durationMs
+        });
         res.status(500).json({ success: false, error: error.message || 'AI blog generation failed' });
     }
 });
 
-let isAutoBlogWorkerBusy = false;
+// 0e-stream. Live Progress Streaming + Cancellable Manual AI Blog Generation (NDJSON)
+app.post('/api/admin/blogs/auto-generate-stream', async (req, res) => {
+    const { topic, category, status, image, notes, autoPublish = true, useLiveResearch = true, mirrorImages = true, includeInlineImages = true, inlineImageCount = 2, blogLength = 'medium', customWords = 0 } = req.body || {};
+
+    res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    const abortCtrl = new AbortController();
+    const sendLine = (obj) => {
+        if (res.writableEnded || res.destroyed) return;
+        try {
+            res.write(JSON.stringify(obj) + '\n');
+        } catch (_e) { }
+    };
+
+    res.on('close', () => {
+        if (!res.writableEnded) {
+            abortCtrl.abort();
+        }
+    });
+
+    sendLine({
+        type: 'progress',
+        percent: 4,
+        stageIndex: 1,
+        stageKey: 'research',
+        stageStatus: 'active',
+        title: 'Initializing Multi-AI Blog Pipeline',
+        detail: 'Connecting to research & AI providers...'
+    });
+
+    try {
+        const result = await createBlogFromAiPipeline({
+            topic,
+            category,
+            status,
+            image,
+            notes,
+            source: 'manual',
+            autoPublish: autoPublish !== false,
+            useLiveResearch: useLiveResearch !== false,
+            mirrorImages: mirrorImages !== false,
+            includeInlineImages: includeInlineImages !== false && Number(inlineImageCount) !== 0,
+            inlineImageCount,
+            blogLength,
+            customWords,
+            signal: abortCtrl.signal,
+            onProgress: (payload) => sendLine({ type: 'progress', ...payload })
+        });
+
+        if (abortCtrl.signal.aborted) {
+            sendLine({ type: 'cancelled', message: 'Generation cancelled by user.' });
+            return res.end();
+        }
+
+        sendLine({
+            type: 'progress',
+            percent: 100,
+            stageIndex: 4,
+            stageKey: 'publish',
+            stageStatus: 'done',
+            title: result.published ? 'Published & Logged!' : 'Draft Loaded & Ready!',
+            detail: result.published ? `Saved "${result.blog?.title || 'Blog'}"` : 'Draft ready for editor'
+        });
+        sendLine({ type: 'done', success: true, ...result });
+        res.end();
+    } catch (error) {
+        if (error?.code === 'ABORTED_BY_USER' || abortCtrl.signal.aborted) {
+            console.log('🛑 [AutoBlog Manual] Generation cancelled by admin user.');
+            sendLine({ type: 'cancelled', message: 'Generation cancelled by user.' });
+            return res.end();
+        }
+        console.error('AI blog auto-generate-stream error:', error);
+        await recordAutoBlogFailure({
+            topic,
+            source: 'manual',
+            category,
+            errorMessage: error.message || 'AI blog generation failed',
+            executionSteps: error.executionSteps,
+            durationMs: error.durationMs
+        });
+        sendLine({ type: 'error', success: false, error: error.message || 'AI blog generation failed' });
+        res.end();
+    }
+});
+
+// 0f. Trigger Next Scheduled Slot Immediately (Uses Queue + Multi-Category Rotation + Scheduler Defaults)
+app.post('/api/admin/blogs/auto-run-now', async (_req, res) => {
+    if (isAutoBlogWorkerBusy) {
+        return res.status(409).json({ success: false, error: 'A scheduled AI blog run is already in progress.' });
+    }
+    isAutoBlogWorkerBusy = true;
+    let nextTopic = '';
+    let targetCategory = 'Digital Marketing';
+    try {
+        const config = await getOrCreateAutoBlogConfig();
+        const nextRunAt = config.enabled
+            ? computeNextScheduledRunAt(Date.now(), config.intervalMinutes || 1440, config)
+            : config.nextRunAt;
+        const queue = Array.isArray(config.topicQueue) ? [...config.topicQueue] : [];
+        const rawEntry = queue.length > 0 ? queue.shift() : '';
+        const parsedEntry = parseQueuedTopicEntry(rawEntry);
+        nextTopic = parsedEntry.topic;
+        const picked = pickScheduledCategory(config, parsedEntry, 0);
+        targetCategory = picked.category;
+
+        await AutoBlogConfig.updateOne(
+            { _id: config._id },
+            { $set: { nextRunAt, topicQueue: queue, categoryCursor: picked.nextCursor } }
+        );
+
+        const schedImgCount = Number(config.defaultInlineImageCount !== undefined ? config.defaultInlineImageCount : (config.defaultInlineImages === false ? 0 : 2));
+        const result = await createBlogFromAiPipeline({
+            topic: nextTopic,
+            category: targetCategory,
+            status: config.defaultStatus || 'Published',
+            nichePrompt: config.nichePrompt,
+            notes: buildScheduledBlogNotes(config),
+            useLiveResearch: config.defaultUseLiveResearch !== false,
+            mirrorImages: config.defaultMirrorImages !== false,
+            whatsappAlertsEnabled: Boolean(config.whatsappAlertsEnabled),
+            whatsappAlertNumber: config.whatsappAlertNumber || '',
+            blogLength: config.defaultLength || 'medium',
+            customWords: config.defaultCustomWords || 1000,
+            includeInlineImages: schedImgCount > 0,
+            inlineImageCount: schedImgCount,
+            source: 'scheduled',
+            autoPublish: true
+        });
+        const [refreshed, blogAnalytics] = await Promise.all([
+            getOrCreateAutoBlogConfig(),
+            computeBlogAnalyticsSummary()
+        ]);
+        res.json({
+            success: true,
+            message: `Scheduled slot executed: ${result?.blog?.title || 'Blog posted'}`,
+            ...result,
+            ...buildAutoBlogTrackerPayload(refreshed, blogAnalytics)
+        });
+    } catch (error) {
+        console.error('AI blog auto-run-now error:', error);
+        await recordAutoBlogFailure({
+            topic: nextTopic,
+            source: 'scheduled',
+            category: targetCategory,
+            errorMessage: error.message || 'Scheduled run failed',
+            executionSteps: error.executionSteps,
+            durationMs: error.durationMs
+        });
+        res.status(500).json({ success: false, error: error.message || 'Failed to run scheduled slot now' });
+    } finally {
+        isAutoBlogWorkerBusy = false;
+    }
+});
+
 function startAutoBlogWorker() {
     console.log('🤖 AI Auto-Blog Scheduler initialized (checking every 60 seconds).');
 
     const checkAndPublishScheduledBlog = async () => {
         if (isAutoBlogWorkerBusy) return;
         isAutoBlogWorkerBusy = true;
+        let nextTopic = '';
+        let targetCategory = 'Digital Marketing';
+        let activeConfigRef = null;
         try {
             const now = new Date();
             const config = await AutoBlogConfig.findOne({ enabled: true, nextRunAt: { $lte: now } });
             if (!config) return;
+            activeConfigRef = config;
 
-            const intervalMs = Math.max(15, Number(config.intervalMinutes || 1440)) * 60 * 1000;
-            const nextRunAt = new Date(Date.now() + intervalMs);
-
+            const nextRunAt = computeNextScheduledRunAt(Date.now(), config.intervalMinutes || 1440, config);
             const queue = Array.isArray(config.topicQueue) ? [...config.topicQueue] : [];
-            const nextTopic = queue.length > 0 ? queue.shift() : '';
+
+            // Cannibalization guard: skip queued topics that heavily duplicate existing blogs
+            const existingTitles = (await Blog.find().sort({ date: -1 }).limit(100).select('title').lean())
+                .map((b) => b.title)
+                .filter(Boolean);
+
+            let rawEntry = '';
+            let parsedEntry = { topic: '', explicitCategory: '' };
+            while (queue.length > 0) {
+                rawEntry = queue.shift();
+                parsedEntry = parseQueuedTopicEntry(rawEntry);
+                if (!parsedEntry.topic) break;
+                const dup = checkBlogTopicCannibalization(parsedEntry.topic, existingTitles, 0.72);
+                if (!dup.isDuplicate) break;
+                console.log(`🛡️ [AutoBlog Cannibalization Guard] Skipped queued topic "${parsedEntry.topic}" (matched "${dup.matchedTitle}", score ${dup.score})`);
+                rawEntry = '';
+                parsedEntry = { topic: '', explicitCategory: '' };
+            }
+
+            nextTopic = parsedEntry.topic;
+            const picked = pickScheduledCategory(config, parsedEntry, 0);
+            targetCategory = picked.category;
 
             await AutoBlogConfig.updateOne(
                 { _id: config._id },
-                { $set: { nextRunAt, topicQueue: queue } }
+                { $set: { nextRunAt, topicQueue: queue, categoryCursor: picked.nextCursor } }
             );
 
-            console.log(`🤖 [AutoBlog Scheduler] Running scheduled generation${nextTopic ? ` for topic "${nextTopic}"` : ''}...`);
+            console.log(`🤖 [AutoBlog Scheduler] Running scheduled generation [${targetCategory}]${nextTopic ? ` for topic "${nextTopic}"` : ''}...`);
             const schedImgCount = Number(config.defaultInlineImageCount !== undefined ? config.defaultInlineImageCount : (config.defaultInlineImages === false ? 0 : 2));
             await createBlogFromAiPipeline({
                 topic: nextTopic,
-                category: config.defaultCategory || 'Digital Marketing',
+                category: targetCategory,
                 status: config.defaultStatus || 'Published',
                 nichePrompt: config.nichePrompt,
+                notes: buildScheduledBlogNotes(config),
+                useLiveResearch: config.defaultUseLiveResearch !== false,
+                mirrorImages: config.defaultMirrorImages !== false,
+                whatsappAlertsEnabled: Boolean(config.whatsappAlertsEnabled),
+                whatsappAlertNumber: config.whatsappAlertNumber || '',
                 blogLength: config.defaultLength || 'medium',
                 customWords: config.defaultCustomWords || 1000,
                 includeInlineImages: schedImgCount > 0,
@@ -12088,10 +13662,24 @@ function startAutoBlogWorker() {
             console.log(`✅ [AutoBlog Scheduler] Published scheduled blog! Next run: ${nextRunAt.toISOString()}`);
         } catch (err) {
             console.error('❌ [AutoBlog Scheduler] Run failed:', err.message);
-            await AutoBlogConfig.updateOne(
-                {},
-                { $set: { lastRunAt: new Date(), lastStatus: 'Failed', lastError: err.message } }
-            ).catch(() => {});
+            await recordAutoBlogFailure({
+                topic: nextTopic,
+                source: 'scheduled',
+                category: targetCategory,
+                errorMessage: err.message,
+                executionSteps: err.executionSteps,
+                durationMs: err.durationMs
+            });
+            if (activeConfigRef?.whatsappAlertsEnabled) {
+                sendAutoBlogWhatsAppAlert({
+                    title: nextTopic || 'Auto-selected Topic',
+                    category: targetCategory,
+                    source: 'scheduled',
+                    errorMessage: err.message,
+                    isFailure: true,
+                    targetNumber: activeConfigRef.whatsappAlertNumber || ''
+                }).catch(() => {});
+            }
         } finally {
             isAutoBlogWorkerBusy = false;
         }
@@ -12132,6 +13720,10 @@ app.post('/api/add-blog', checkAuth, checkAdmin, requirePermission('content'), a
         });
 
         await newBlog.save();
+        if (newBlog.status === 'Published') {
+            const origin = resolvePublicSiteOrigin(req);
+            pingIndexNowForUrls([`${origin}/blog/${encodeURIComponent(newBlog.slug)}`, `${origin}/blog`, `${origin}/sitemap.xml`], origin).catch(() => {});
+        }
         res.json({ success: true, message: "Blog Posted Successfully!", blog: newBlog });
     } catch (error) {
         console.error("Error saving blog:", error);
@@ -12183,6 +13775,11 @@ app.put('/api/edit-blog/:id', checkAuth, checkAdmin, requirePermission('content'
             return res.status(404).json({ success: false, error: "Blog not found" });
         }
 
+        if (updatedBlog.status === 'Published') {
+            const origin = resolvePublicSiteOrigin(req);
+            pingIndexNowForUrls([`${origin}/blog/${encodeURIComponent(updatedBlog.slug)}`, `${origin}/blog`, `${origin}/sitemap.xml`], origin).catch(() => {});
+        }
+
         res.json({ success: true, message: "Blog Updated Successfully!", blog: updatedBlog });
     } catch (error) {
         console.error("Error updating blog:", error);
@@ -12197,6 +13794,165 @@ app.delete('/api/delete-blog/:id', checkAuth, checkAdmin, requirePermission('con
     } catch (error) {
         console.error("Error deleting blog:", error);
         res.status(500).json({ success: false, error: "Delete failed" });
+    }
+});
+
+// 3b. Quick Status Toggle (Published <-> Draft)
+app.patch('/api/admin/blogs/:id/status', async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ success: false, error: 'Invalid blog ID' });
+        }
+        const nextStatus = req.body?.status === 'Draft' ? 'Draft' : 'Published';
+        const updated = await Blog.findByIdAndUpdate(id, { $set: { status: nextStatus } }, { new: true });
+        if (!updated) return res.status(404).json({ success: false, error: 'Blog not found' });
+        if (nextStatus === 'Published' && updated.slug) {
+            const origin = resolvePublicSiteOrigin(req);
+            pingIndexNowForUrls([`${origin}/blog/${encodeURIComponent(updated.slug)}`, `${origin}/sitemap.xml`], origin).catch(() => {});
+        }
+        res.json({ success: true, blog: updated, message: `Blog marked as ${nextStatus}` });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message || 'Status update failed' });
+    }
+});
+
+// 3c. Bulk Blog Actions (publish / draft / delete / category)
+app.post('/api/admin/blogs/bulk', async (req, res) => {
+    try {
+        const rawIds = Array.isArray(req.body?.ids) ? req.body.ids : [];
+        const validIds = rawIds.filter((id) => mongoose.Types.ObjectId.isValid(id));
+        const action = String(req.body?.action || '').trim().toLowerCase();
+        if (!validIds.length) {
+            return res.status(400).json({ success: false, error: 'Select at least one blog.' });
+        }
+
+        if (action === 'delete') {
+            const delRes = await Blog.deleteMany({ _id: { $in: validIds } });
+            return res.json({ success: true, affected: delRes.deletedCount || 0, message: `Deleted ${delRes.deletedCount || 0} blog(s).` });
+        }
+        if (action === 'publish' || action === 'draft') {
+            const nextStatus = action === 'draft' ? 'Draft' : 'Published';
+            const updRes = await Blog.updateMany({ _id: { $in: validIds } }, { $set: { status: nextStatus } });
+            if (nextStatus === 'Published') {
+                const origin = resolvePublicSiteOrigin(req);
+                const publishedList = await Blog.find({ _id: { $in: validIds } }).select('slug').lean();
+                const pingUrls = publishedList.filter((b) => b.slug).map((b) => `${origin}/blog/${encodeURIComponent(b.slug)}`);
+                if (pingUrls.length) pingIndexNowForUrls([...pingUrls, `${origin}/sitemap.xml`], origin).catch(() => {});
+            }
+            return res.json({ success: true, affected: updRes.modifiedCount || 0, message: `Updated ${validIds.length} blog(s) to ${nextStatus}.` });
+        }
+        if (action === 'category') {
+            const nextCategory = normalizeBlogCategoryChoice(req.body?.category, 'General');
+            const updRes = await Blog.updateMany({ _id: { $in: validIds } }, { $set: { category: nextCategory } });
+            return res.json({ success: true, affected: updRes.modifiedCount || 0, message: `Moved ${validIds.length} blog(s) to ${nextCategory}.` });
+        }
+
+        return res.status(400).json({ success: false, error: 'Unknown bulk action.' });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message || 'Bulk action failed' });
+    }
+});
+
+// 3d. AI Rewrite / Refresh Existing Blog (Preserves SEO Slug & Views)
+app.post('/api/admin/blogs/:id/ai-refresh', async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ success: false, error: 'Invalid blog ID' });
+        }
+        const existing = await Blog.findById(id);
+        if (!existing) {
+            return res.status(404).json({ success: false, error: 'Blog not found' });
+        }
+
+        const config = await getOrCreateAutoBlogConfig().catch(() => null);
+        const { article, realImageUrl, usedImageUsage, aiMeta } = await generateAndVerifyBlogWithAI({
+            topic: existing.title,
+            category: existing.category || 'General',
+            nichePrompt: config?.nichePrompt || existing.category || 'Digital Marketing',
+            notes: 'Refresh and upgrade this existing article for 2026 with fresh live facts, updated comparison table if applicable, cleaner structure, and FAQ Q&As. Preserve core topic intent while elevating depth and SEO.',
+            useLiveResearch: true,
+            includeInlineImages: true,
+            inlineImageCount: 2,
+            blogLength: 'medium',
+            excludeImageUrls: existing.image ? [existing.image] : []
+        });
+
+        let finalImage = realImageUrl || existing.image || pickUnusedFallbackCover(article.category, usedImageUsage?.usedSet, usedImageUsage?.usageCounts);
+        if (canMirrorExternalBlogImages()) {
+            const [hostedCover, inlineMirrorRes] = await Promise.all([
+                finalImage ? mirrorExternalImageToCloudOrImgBB(finalImage, existing.slug || 'refresh') : Promise.resolve(''),
+                mirrorInlineBlogImages(article.content, existing.slug || 'refresh')
+            ]);
+            if (hostedCover) finalImage = hostedCover;
+            if (inlineMirrorRes?.html) article.content = inlineMirrorRes.html;
+        }
+        const finalSocialCaption = String(article.socialCaption || '').trim() || buildFallbackSocialCaption({
+            title: article.title,
+            category: article.category,
+            slug: existing.slug,
+            tags: article.tags,
+            metaDesc: article.metaDesc
+        });
+
+        existing.title = article.title;
+        existing.content = article.content;
+        existing.image = finalImage;
+        existing.category = article.category;
+        existing.tags = article.tags;
+        existing.metaTitle = article.metaTitle;
+        existing.metaDesc = article.metaDesc;
+        existing.socialCaption = finalSocialCaption;
+        existing.translations = {};
+        existing.date = new Date();
+        existing.lastRefreshedAt = new Date();
+        await existing.save();
+        if (existing.status === 'Published' && existing.slug) {
+            const origin = resolvePublicSiteOrigin(req);
+            pingIndexNowForUrls([`${origin}/blog/${encodeURIComponent(existing.slug)}`, `${origin}/sitemap.xml`], origin).catch(() => {});
+        }
+
+        await AutoBlogConfig.findOneAndUpdate(
+            {},
+            {
+                $push: {
+                    history: {
+                        $each: [{
+                            topic: existing.title,
+                            title: existing.title,
+                            slug: existing.slug,
+                            blogId: String(existing._id),
+                            category: existing.category,
+                            image: existing.image,
+                            inlineImageCount: Number(aiMeta.inlineImageCount || 0),
+                            status: existing.status,
+                            outcome: 'success',
+                            errorMessage: '',
+                            source: 'refresh',
+                            writerModel: aiMeta.writerModel,
+                            verifierModel: aiMeta.verifierModel,
+                            verificationNotes: aiMeta.verificationNotes,
+                            researchProvider: aiMeta.researchProvider,
+                            lengthLabel: aiMeta.lengthLabel,
+                            wordCount: aiMeta.wordCount,
+                            socialCaption: finalSocialCaption,
+                            durationMs: Number(aiMeta.durationMs || 0),
+                            executionSteps: (aiMeta.executionSteps || []).slice(0, 15),
+                            createdAt: new Date()
+                        }],
+                        $position: 0,
+                        $slice: 50
+                    }
+                }
+            },
+            { upsert: true }
+        ).catch(() => {});
+
+        res.json({ success: true, blog: existing, aiMeta, message: 'Blog refreshed & upgraded via AI!' });
+    } catch (error) {
+        console.error('AI blog refresh error:', error);
+        res.status(500).json({ success: false, error: error.message || 'AI refresh failed' });
     }
 });
 
@@ -12548,16 +14304,83 @@ app.get('/api/blog/:slug', async (req, res) => {
     }
 });
 
+// 5b. Increment Blog View Counter (Public 🌍 - debounced per browser session on client)
+app.post('/api/blog/:slug/view', async (req, res) => {
+    try {
+        const cleanSlug = String(req.params.slug || '').trim();
+        if (!cleanSlug) return res.status(400).json({ success: false });
+        const updated = await Blog.findOneAndUpdate(
+            { slug: cleanSlug },
+            { $inc: { views: 1 } },
+            { new: true, select: 'views' }
+        ).lean();
+        if (!updated) return res.status(404).json({ success: false });
+        res.json({ success: true, views: Number(updated.views || 0) });
+    } catch (_err) {
+        res.status(500).json({ success: false });
+    }
+});
+
+function buildBlogLeadCtaHtml(category = '', slug = '') {
+    const cleanCat = String(category || 'General').trim();
+    const low = cleanCat.toLowerCase();
+    let badge = '🚀 Scale Your Brand';
+    let heading = 'Want VibeSphere Media to Execute This For Your Brand?';
+    let body = 'Turn these strategies into measurable traffic, followers, and revenue with our dedicated growth team.';
+    let primaryLabel = 'Explore Growth Packages →';
+    let primaryHref = '/packages';
+    let ctaType = 'packages';
+
+    if (low.includes('instagram') || low.includes('social') || low.includes('reels')) {
+        badge = '📱 Instagram & Social Growth';
+        heading = 'Grow Your Instagram & Social Reach Faster';
+        body = 'Get real organic engagement, content systems, and instant SMM momentum built for creators & brands.';
+        primaryLabel = 'Boost Socials (VibeSMM) →';
+        primaryHref = '/vibesmm';
+        ctaType = 'smm';
+    } else if (low.includes('web') || low.includes('dev') || low.includes('tech')) {
+        badge = '💻 High-Speed Web Engineering';
+        heading = 'Need a Fast, SEO-Ready Website That Converts?';
+        body = 'We build blazing-fast custom websites, landing pages, and e-commerce stores engineered to rank on Google.';
+        primaryLabel = 'See Web & Tech Services →';
+        primaryHref = '/services';
+        ctaType = 'web';
+    } else if (low.includes('seo') || low.includes('marketing') || low.includes('business')) {
+        badge = '📈 SEO & Performance Marketing';
+        heading = 'Get a Free 15-Min SEO & Growth Audit for Your Brand';
+        body = 'Let our strategists review your funnel, keywords, and ad creatives with an actionable 30-day roadmap.';
+        primaryLabel = 'Book Free Audit →';
+        primaryHref = '/contact';
+        ctaType = 'seo_audit';
+    }
+
+    const waText = encodeURIComponent(`Hi VibeSphere Media! I just read "${slug ? `/blog/${slug}` : cleanCat}" and want help growing my brand.`);
+    return `
+        <div class="blog-cta-badge">${escapeHtmlAttr(badge)}</div>
+        <h3 class="blog-cta-title">${escapeHtmlAttr(heading)}</h3>
+        <p class="blog-cta-desc">${escapeHtmlAttr(body)}</p>
+        <div class="blog-cta-actions">
+            <a class="blog-cta-btn-primary" href="${primaryHref}" data-ga-cta="${ctaType}" data-ga-slug="${escapeHtmlAttr(slug)}">${escapeHtmlAttr(primaryLabel)}</a>
+            <a class="blog-cta-btn-wa" href="https://wa.me/918302485826?text=${waText}" target="_blank" rel="noopener" data-ga-cta="whatsapp_blog_cta" data-ga-slug="${escapeHtmlAttr(slug)}"><i class="ri-whatsapp-line"></i> Chat on WhatsApp</a>
+        </div>
+    `.trim();
+}
+
 function renderSsrSingleBlogHtml(req, templateHtml, blog, relatedBlogs = [], settings = null, activeLang = 'en') {
     const origin = resolvePublicSiteOrigin(req);
     const hideOwner = Boolean(settings?.hideOwnerName);
     const maskText = (val) => hideOwner ? maskOwnerNameText(String(val || '')) : String(val || '');
 
     const rawTitle = maskText(blog.title || blog.titleHinglish || blog.titleHindi || 'Untitled Post');
-    const rawContent = maskText(blog.content || blog.contentHinglish || blog.contentHindi || '');
-    const plainDesc = String(maskText(blog.metaDesc) || rawContent.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim().slice(0, 155));
+    const rawContentRaw = maskText(blog.content || blog.contentHinglish || blog.contentHindi || '');
+    const { htmlWithIds: rawContent, tocItems, faqEntities } = buildBlogTocAndFaqSchema(rawContentRaw);
+    const bodyTextOnly = rawContent.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
+    const wordCount = bodyTextOnly ? bodyTextOnly.split(' ').length : 0;
+    const readMinutes = Math.max(1, Math.ceil(wordCount / 200));
+    const plainDesc = String(maskText(blog.metaDesc) || bodyTextOnly.slice(0, 155));
     const seoTitle = String(maskText(blog.metaTitle) || rawTitle).trim();
-    const keywords = String(maskText(blog.tags) || `${blog.category || 'Blog'}, Guide`).trim();
+    const cleanCategory = String(blog.category || 'General').trim() || 'General';
+    const keywords = String(maskText(blog.tags) || `${cleanCategory}, Guide`).trim();
 
     const useCustomBrand = Boolean(settings?.blogBrandingEnabled);
     const brandName = useCustomBrand ? (String(settings.blogBrandName || 'stublogs').trim() || 'stublogs') : 'VibeSphere Media';
@@ -12570,11 +14393,15 @@ function renderSsrSingleBlogHtml(req, templateHtml, blog, relatedBlogs = [], set
         try { return new Date(blog.date || Date.now()).toISOString(); } catch (_e) { return new Date().toISOString(); }
     })();
     const dateHuman = (() => {
-        try { return new Date(blog.date || Date.now()).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (_e) { return 'Recent'; }
+        try {
+            const d = new Date(blog.date || Date.now());
+            const dPart = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+            const tPart = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
+            return `${dPart} • ${tPart}`;
+        } catch (_e) { return 'Recent'; }
     })();
 
-    const jsonLdObj = {
-        '@context': 'https://schema.org',
+    const blogPostingSchema = {
         '@type': 'BlogPosting',
         headline: rawTitle,
         description: plainDesc,
@@ -12589,7 +14416,37 @@ function renderSsrSingleBlogHtml(req, templateHtml, blog, relatedBlogs = [], set
         },
         mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl }
     };
+    const breadcrumbSchema = {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+            { '@type': 'ListItem', position: 2, name: 'Blog', item: `${origin}/blog` },
+            { '@type': 'ListItem', position: 3, name: cleanCategory, item: `${origin}/blog?category=${encodeURIComponent(cleanCategory)}` },
+            { '@type': 'ListItem', position: 4, name: rawTitle, item: canonicalUrl }
+        ]
+    };
+    const graphItems = [blogPostingSchema, breadcrumbSchema];
+    if (faqEntities.length >= 2) {
+        graphItems.push({ '@type': 'FAQPage', mainEntity: faqEntities });
+    }
+    const jsonLdObj = { '@context': 'https://schema.org', '@graph': graphItems };
     const jsonLdStr = JSON.stringify(jsonLdObj, null, 2).replace(/<\/script>/gi, '<\\/script>');
+
+    const breadcrumbHtml = [
+        `<a href="/">Home</a>`,
+        `<span class="bc-sep">/</span>`,
+        `<a href="/blog">Blog</a>`,
+        `<span class="bc-sep">/</span>`,
+        `<a href="/blog?category=${encodeURIComponent(cleanCategory)}">${escapeHtmlAttr(cleanCategory)}</a>`,
+        `<span class="bc-sep">/</span>`,
+        `<span class="bc-current">${escapeHtmlAttr(rawTitle)}</span>`
+    ].join('');
+
+    const leadCtaInnerHtml = buildBlogLeadCtaHtml(cleanCategory, blog.slug);
+
+    const tocHtml = tocItems.length >= 3
+        ? `<div class="blog-toc-title"><i class="ri-list-ordered"></i> ${activeLang === 'hi' ? 'विषय सूची (Table of Contents)' : 'Table of Contents'}</div><ol class="blog-toc-list">${tocItems.map((it) => `<li><a href="#${escapeHtmlAttr(it.id)}">${escapeHtmlAttr(it.text)}</a></li>`).join('')}</ol>`
+        : '';
 
     const relatedHtml = Array.isArray(relatedBlogs) && relatedBlogs.length
         ? `<h3 class="related-blogs-heading">${activeLang === 'hi' ? 'संबंधित ब्लॉग (और पढ़ें)' : 'Related Articles'}</h3><div class="related-blogs-grid">${relatedBlogs.map((item) => {
@@ -12616,10 +14473,11 @@ function renderSsrSingleBlogHtml(req, templateHtml, blog, relatedBlogs = [], set
         .replace(/<meta name="twitter:description" id="tw-desc" content="[^"]*">/i, `<meta name="twitter:description" id="tw-desc" content="${escapeHtmlAttr(plainDesc)}">`)
         .replace(/<meta name="twitter:image" id="tw-image" content="[^"]*">/i, `<meta name="twitter:image" id="tw-image" content="${escapeHtmlAttr(ogImageUrl)}">`)
         .replace(/<script id="blogJsonLd" type="application\/ld\+json">[\s\S]*?<\/script>/i, `<script id="blogJsonLd" type="application/ld+json">\n${jsonLdStr}\n</script>`)
-        .replace(/<body>/i, `<body data-ssr-slug="${escapeHtmlAttr(blog.slug)}" data-ssr-lang="${escapeHtmlAttr(activeLang)}">`)
+        .replace(/<body>/i, `<body data-ssr-slug="${escapeHtmlAttr(blog.slug)}" data-ssr-lang="${escapeHtmlAttr(activeLang)}" data-ssr-category="${escapeHtmlAttr(cleanCategory)}">`)
         .replace(/<div id="loading" class="loader" style="padding: 10px 0;"><\/div>/i, `<div id="loading" class="loader" style="display: none; padding: 10px 0;"></div>`)
         .replace(/<div id="blogContent" style="display: none;">/i, `<div id="blogContent" style="display: block;">`)
         .replace(/<span id="blogTopBrand"([^>]*)>[\s\S]*?<\/span>/i, `<span id="blogTopBrand"$1>${escapeHtmlAttr(brandName)}</span>`)
+        .replace(/<nav id="blogBreadcrumbNav" class="blog-breadcrumb" aria-label="Breadcrumb"><\/nav>/i, `<nav id="blogBreadcrumbNav" class="blog-breadcrumb" aria-label="Breadcrumb">${breadcrumbHtml}</nav>`)
         .replace(/<img id="bImg" class="featured-img" src="" referrerpolicy="no-referrer" alt="Blog Cover"/i,
             blog.image
                 ? `<img id="bImg" class="featured-img" src="${escapeHtmlAttr(blog.image)}" referrerpolicy="no-referrer" alt="${escapeHtmlAttr(rawTitle)}"`
@@ -12628,7 +14486,13 @@ function renderSsrSingleBlogHtml(req, templateHtml, blog, relatedBlogs = [], set
         .replace(/<div class="author-avatar" id="blogAuthorAvatar">V<\/div>/i, `<div class="author-avatar" id="blogAuthorAvatar">${escapeHtmlAttr(avatarLetter)}</div>`)
         .replace(/<p id="blogAuthorName">VibeSphere Team<\/p>/i, `<p id="blogAuthorName">${escapeHtmlAttr(authorName)}</p>`)
         .replace(/<span id="bDate">Loading Date\.\.\.<\/span>/i, `<span id="bDate">Published on ${escapeHtmlAttr(dateHuman)}</span>`)
+        .replace(/<span id="bReadTime" class="read-time-pill" style="display:none;"><\/span>/i, `<span id="bReadTime" class="read-time-pill">⏱️ ${readMinutes} min read</span>`)
+        .replace(/<nav id="blogTocBox" class="blog-toc-box" style="display: none;"><\/nav>/i,
+            tocHtml
+                ? `<nav id="blogTocBox" class="blog-toc-box" style="display: block;">${tocHtml}</nav>`
+                : `<nav id="blogTocBox" class="blog-toc-box" style="display: none;"></nav>`)
         .replace(/<div id="bContent" class="content-body"><\/div>/i, `<div id="bContent" class="content-body">${rawContent}</div>`)
+        .replace(/<aside id="blogLeadCtaCard" class="blog-lead-cta-card" style="display: none;"><\/aside>/i, `<aside id="blogLeadCtaCard" class="blog-lead-cta-card" style="display: block;">${leadCtaInnerHtml}</aside>`)
         .replace(/<section id="relatedBlogsSection" class="related-blogs-section" style="display: none;"><\/section>/i,
             relatedHtml
                 ? `<section id="relatedBlogsSection" class="related-blogs-section" style="display: block;">${relatedHtml}</section>`
