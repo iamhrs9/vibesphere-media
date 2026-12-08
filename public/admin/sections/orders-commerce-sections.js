@@ -194,7 +194,7 @@
                                     ${order.providerOrderId
                                         ? `<button onclick="syncSmmProviderOrderStatus('${escHtml(order.orderId)}', this)" class="modern-action-btn" title="Sync Status from Provider">🔄 Sync API</button>
                                            <button onclick="refillSmmProviderOrder('${escHtml(order.orderId)}', this)" class="modern-action-btn" title="Trigger Provider Refill">♻️ Refill</button>`
-                                        : (order.selectedVariantId ? `<button onclick="forwardSmmProviderOrder('${escHtml(order.orderId)}', this)" class="modern-action-btn" title="Send Order to Connected Provider API">🔌 Send API</button>` : '')}
+                                        : ((order.selectedVariantId || order.serviceId) ? `<button onclick="forwardSmmProviderOrder('${escHtml(order.orderId)}', this)" class="modern-action-btn" title="Send Order to Connected Provider API">🔌 Send API</button>` : '')}
                                 </div>
                                 ${order.providerOrderId ? `<div style="font-size:0.74rem;color:#4338ca;background:#eef2ff;padding:4px 8px;border-radius:8px;font-weight:600;">🔌 ${escapeHtml(order.providerName || 'Provider')} #${escapeHtml(order.providerOrderId)} • ${escapeHtml(order.providerStatus || 'Pending')}${order.providerRemains ? ` (Remains: ${order.providerRemains})` : ''}</div>` : ''}
                                 ${order.providerError ? `<div style="font-size:0.74rem;color:#b91c1c;background:#fef2f2;padding:4px 8px;border-radius:8px;font-weight:600;">⚠️ API: ${escapeHtml(order.providerError)}</div>` : ''}
@@ -301,7 +301,7 @@
                                     ${order.providerOrderId
                                         ? `<button onclick="syncSmmProviderOrderStatus('${escHtml(order.orderId)}', this)" class="modern-action-btn" title="Sync Status from Provider">🔄 Sync API</button>
                                            <button onclick="refillSmmProviderOrder('${escHtml(order.orderId)}', this)" class="modern-action-btn" title="Trigger Provider Refill">♻️ Refill</button>`
-                                        : (order.selectedVariantId ? `<button onclick="forwardSmmProviderOrder('${escHtml(order.orderId)}', this)" class="modern-action-btn" title="Send Order to Connected Provider API">🔌 Send API</button>` : '')}
+                                        : ((order.selectedVariantId || order.serviceId) ? `<button onclick="forwardSmmProviderOrder('${escHtml(order.orderId)}', this)" class="modern-action-btn" title="Send Order to Connected Provider API">🔌 Send API</button>` : '')}
                                 </div>
                                 ${order.providerOrderId ? `<div style="font-size:0.74rem;color:#4338ca;background:#eef2ff;padding:4px 8px;border-radius:8px;font-weight:600;">🔌 ${escapeHtml(order.providerName || 'Provider')} #${escapeHtml(order.providerOrderId)} • ${escapeHtml(order.providerStatus || 'Pending')}${order.providerRemains ? ` (Remains: ${order.providerRemains})` : ''}</div>` : ''}
                                 ${order.providerError ? `<div style="font-size:0.74rem;color:#b91c1c;background:#fef2f2;padding:4px 8px;border-radius:8px;font-weight:600;">⚠️ API: ${escapeHtml(order.providerError)}</div>` : ''}

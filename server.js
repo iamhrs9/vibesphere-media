@@ -8523,9 +8523,18 @@ async function tryAutoForwardSmmOrderToProvider(orderDocOrId, { forceRetry = fal
         if (order.providerOrderId && !forceRetry) return { skipped: true, reason: 'already_forwarded', providerOrderId: order.providerOrderId };
 
         let variantDoc = null;
-        if (order.selectedVariantId) {
-            const svc = await SmmService.findOne({ 'variants.variantId': Number(order.selectedVariantId) }).lean();
-            variantDoc = (svc?.variants || []).find((v) => Number(v.variantId) === Number(order.selectedVariantId)) || null;
+        const lookupVariantId = Number(order.selectedVariantId || 0) || Number(order.serviceId || 0);
+        if (lookupVariantId > 0) {
+            const svc = await SmmService.findOne({ 'variants.variantId': lookupVariantId }).lean();
+            variantDoc = (svc?.variants || []).find((v) => Number(v.variantId) === lookupVariantId) || null;
+        }
+        if (!variantDoc && order.serviceId) {
+            const svcBySvcId = await findSmmServiceByAnyId(order.serviceId).catch(() => null);
+            if (svcBySvcId?.variants?.length) {
+                const targetName = trimSmmText(order.selectedVariantName).toLowerCase();
+                variantDoc = svcBySvcId.variants.find((v) => trimSmmText(v.name).toLowerCase() === targetName)
+                    || (svcBySvcId.variants.length === 1 ? svcBySvcId.variants[0] : null);
+            }
         }
         if (!variantDoc?.providerId || !variantDoc?.providerServiceId) {
             return { skipped: true, reason: 'manual_service_no_provider' };
@@ -9818,6 +9827,7 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
                     targetLink: resolvedTargetLink,
                     instaLink: resolvedTargetLink,
                     selectedVariantName: globalVariant && globalVariant.name ? globalVariant.name.trim() : '',
+                    selectedVariantId: globalVariant?.variantId ? Number(globalVariant.variantId) : (Number(req.body.variantId || orderDetails?.variantId) || null),
                     selectedCountry: globalVariant && globalVariant.country ? globalVariant.country.trim() : '',
                     selectedQuality: globalVariant && globalVariant.name ? globalVariant.name.trim() : '',
                     selectedSpeed: globalVariant && globalVariant.speed ? globalVariant.speed.trim() : '',
@@ -9965,6 +9975,7 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
                     targetLink: resolvedTargetLink,
                     instaLink: resolvedTargetLink,
                     selectedVariantName: globalVariant && globalVariant.name ? globalVariant.name.trim() : '',
+                    selectedVariantId: globalVariant?.variantId ? Number(globalVariant.variantId) : (Number(req.body.variantId || orderDetails?.variantId) || null),
                     selectedCountry: globalVariant && globalVariant.country ? globalVariant.country.trim() : '',
                     selectedQuality: globalVariant && globalVariant.name ? globalVariant.name.trim() : '',
                     selectedSpeed: globalVariant && globalVariant.speed ? globalVariant.speed.trim() : '',
@@ -10034,6 +10045,7 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
                     targetLink: resolvedTargetLink,
                     instaLink: resolvedTargetLink,
                     selectedVariantName: globalVariant && globalVariant.name ? globalVariant.name.trim() : '',
+                    selectedVariantId: globalVariant?.variantId ? Number(globalVariant.variantId) : (Number(req.body.variantId || orderDetails?.variantId) || null),
                     selectedCountry: globalVariant && globalVariant.country ? globalVariant.country.trim() : '',
                     selectedQuality: globalVariant && globalVariant.name ? globalVariant.name.trim() : '',
                     selectedSpeed: globalVariant && globalVariant.speed ? globalVariant.speed.trim() : '',
