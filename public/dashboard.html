@@ -235,6 +235,25 @@
             color: #15803d;
         }
 
+        .status.Cancelled,
+        .status.Canceled {
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+        .order-cancel-reason-box {
+            margin: 12px 0 6px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            font-size: 0.86rem;
+            line-height: 1.5;
+            font-weight: 500;
+        }
+
         .price-tag {
             font-size: 1.3rem;
             font-weight: 700;
@@ -2114,8 +2133,11 @@
                                     let s1 = "", s2 = "", s3 = "", s4 = ""; // Steps state: '' | 'active' | 'completed'
 
                                     const statusText = (order.status || order.workStatus || 'Work Pending').toLowerCase();
+                                    const isCancelledOrder = statusText === 'cancelled' || statusText === 'canceled';
 
-                                    if (statusText === 'pending' || statusText === 'work pending') {
+                                    if (isCancelledOrder) {
+                                        progressWidth = "0%";
+                                    } else if (statusText === 'pending' || statusText === 'work pending') {
                                         progressWidth = "0%";
                                         s1 = "active";
                                     } else if (statusText === 'processing' || statusText === 'in progress' || statusText === 'active') {
@@ -2180,7 +2202,11 @@
 
                                     // 🟢 3. The New UI Card
                                     const displayPrice = order.price || (order.orderAmount ? '₹' + order.orderAmount : '₹0');
-                                    const displayStatus = order.status || order.workStatus || 'Pending';
+                                    const displayStatus = isCancelledOrder ? 'Cancelled' : (order.status || order.workStatus || 'Pending');
+                                    const safeReasonText = String(order.cancelReason || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+                                    const cancelReasonBlock = isCancelledOrder
+                                        ? `<div class="order-cancel-reason-box"><i class="ri-error-warning-line" style="vertical-align:middle;margin-right:4px;"></i><strong>Reason:</strong> ${safeReasonText || 'This service is temporarily unavailable due to server maintenance. Please contact support for an instant refund or replacement.'}</div>`
+                                        : '';
                                     list.innerHTML += `
                     <div class="order-card" style="display: block;">
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
@@ -2197,7 +2223,9 @@
                             </div>
                         </div>
 
-                        <div class="order-tracker">
+                        ${cancelReasonBlock}
+
+                        ${isCancelledOrder ? '' : `<div class="order-tracker">
                             <div class="tracker-progress" style="width: ${progressWidth};"></div>
                             
                             <div class="tracker-step ${s1}">
@@ -2216,7 +2244,7 @@
                                 <div class="step-icon"><i class="ri-checkbox-circle-fill"></i></div>
                                 <div class="step-label">Delivered</div>
                             </div>
-                        </div>
+                        </div>`}
 
                         <div class="action-buttons" style="margin-top: 25px; border-top: 1px dashed #e2e8f0; padding-top: 15px;">
                             <a href="https://wa.me/918302485826?text=${waMessage}" target="_blank" class="support-btn" style="margin-top:0;">

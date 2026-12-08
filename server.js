@@ -4007,17 +4007,29 @@ app.post('/api/client/my-orders', checkAuth, async (req, res) => {
             ]
         };
 
-        const myOrders = await Order.find(query).sort({ _id: -1 }).lean();
+        const myOrdersRaw = await Order.find(query).sort({ _id: -1 }).lean();
 
         // Silently link any unlinked guest orders to this userId
-        if (userId && myOrders.length > 0) {
-            const unlinkedOrderIds = myOrders.filter(o => !o.userId).map(o => o._id);
+        if (userId && myOrdersRaw.length > 0) {
+            const unlinkedOrderIds = myOrdersRaw.filter(o => !o.userId).map(o => o._id);
             if (unlinkedOrderIds.length > 0) {
                 Order.updateMany({ _id: { $in: unlinkedOrderIds } }, { $set: { userId: userId } }).catch(err => {
                     console.error("Auto-linking orders error:", err);
                 });
             }
         }
+
+        const myOrders = myOrdersRaw.map(({
+            providerId, providerName, providerServiceId, providerOrderId,
+            providerCharge, providerError, ...clientOrder
+        }) => {
+            if (!clientOrder.cancelReason && providerError && isProviderServiceUnavailableError(providerError)) {
+                clientOrder.status = 'Cancelled';
+                clientOrder.workStatus = 'Cancelled';
+                clientOrder.cancelReason = GENERIC_SMM_UNAVAILABLE_REASON;
+            }
+            return clientOrder;
+        });
 
         res.json({ success: true, orders: myOrders });
     } catch (e) {
@@ -4162,6 +4174,7 @@ const orderSchema = new mongoose.Schema({
     providerStartCount: { type: Number, default: 0 },
     providerError: { type: String, default: '' },
     providerLastCheckedAt: { type: Date, default: null },
+    cancelReason: { type: String, default: '' },
 
     // 🟢 NAYA: Commission Engine Fields
     assignedStaff: { type: String, default: '' }, // Staff ka email jisne pitch kiya tha
@@ -8501,12 +8514,18 @@ app.post('/api/admin/smm/providers/:id/import', checkAuth, async (req, res) => {
 });
 
 const activeSmmForwardOrderLocks = new Set();
+const GENERIC_SMM_UNAVAILABLE_REASON = 'This service is temporarily unavailable due to server maintenance. Please contact support for an instant refund or free alternative.';
+
+function isProviderServiceUnavailableError(msg = '') {
+    return /\b(?:disabled|unavailable|not\s*found|invalid\s*service|inactive|maintenance|does\s*not\s*exist|service\s*is\s*off)\b/i.test(String(msg || ''));
+}
 
 function mapProviderOrderStatusToVibeWorkStatus(remoteStatus = '') {
     const low = String(remoteStatus || '').trim().toLowerCase();
     if (!low) return '';
     if (low === 'completed') return 'Completed';
-    if (low === 'partial' || low === 'canceled' || low === 'cancelled' || low === 'refunded') return 'Review';
+    if (low === 'canceled' || low === 'cancelled' || low === 'refunded') return 'Cancelled';
+    if (low === 'partial') return 'Review';
     if (low === 'in progress' || low === 'processing' || low === 'pending') return 'In Progress';
     return '';
 }
@@ -8592,7 +8611,13 @@ async function tryAutoForwardSmmOrderToProvider(orderDocOrId, { forceRetry = fal
     } catch (err) {
         const errMsg = err?.message || 'Forward failed';
         try {
-            await Order.updateOne({ orderId: rawOrderId }, { $set: { providerError: errMsg } });
+            const upd = { providerError: errMsg };
+            if (isProviderServiceUnavailableError(errMsg)) {
+                upd.status = 'Cancelled';
+                upd.workStatus = 'Cancelled';
+                upd.cancelReason = GENERIC_SMM_UNAVAILABLE_REASON;
+            }
+            await Order.updateOne({ orderId: rawOrderId }, { $set: upd });
         } catch (_e) { }
         console.error(`❌ [SMM Bridge] Auto-forward failed for ${rawOrderId}:`, errMsg);
         return { ok: false, error: errMsg };
@@ -8631,6 +8656,9 @@ async function syncSmmOrderStatusFromProvider(order) {
     if (mappedWork) {
         order.workStatus = mappedWork;
         order.status = mappedWork;
+        if (mappedWork === 'Cancelled' && !order.cancelReason) {
+            order.cancelReason = GENERIC_SMM_UNAVAILABLE_REASON;
+        }
     }
     await order.save();
     return order;
