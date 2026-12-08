@@ -7711,6 +7711,9 @@ app.get('/api/smm/rates', optionalAuth, async (req, res) => {
             ? rawRates
             : rawRates.map((doc) => ({
                 ...doc,
+                description: /^Synced via .+ API v2$/i.test(String(doc.description || '').trim())
+                    ? `Verified ${doc.platform || 'Social Media'} — ${doc.category || 'Growth'} service with automated instant processing.`
+                    : (doc.description || ''),
                 variants: (doc.variants || []).map(({ providerId, providerServiceId, providerRate, providerType, ...pub }) => pub)
             }));
         res.json({ success: true, rates });
@@ -8421,7 +8424,7 @@ app.post('/api/admin/smm/providers/:id/import', checkAuth, async (req, res) => {
                         legacyServiceIds: [buildSmmServiceId(group.platform, group.category)],
                         platform: group.platform,
                         category: group.category,
-                        description: `Synced via ${provider.name} API v2`,
+                        description: `Verified ${group.platform} — ${group.category} growth service with automated instant processing.`,
                         variants: newVariants
                     });
                 }

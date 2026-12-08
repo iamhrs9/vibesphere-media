@@ -1532,6 +1532,10 @@
 
             qtyInput.setAttribute("min", minQty);
             qtyInput.setAttribute("max", maxQty);
+            const curQty = parseInt(qtyInput.value || 0, 10);
+            if (!Number.isFinite(curQty) || curQty < minQty || curQty > maxQty) {
+                qtyInput.value = String(curQty > maxQty ? maxQty : minQty);
+            }
 
             const hintContainer = document.querySelector(".quantity-hint");
             if (hintContainer) {
