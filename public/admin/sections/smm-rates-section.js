@@ -757,6 +757,37 @@
                             justify-content: stretch;
                         }
                     }
+
+                    #smm-rates-section .smm-provider-card {
+                        border: 1px solid #e2e8f0;
+                        border-radius: 14px;
+                        padding: 14px 16px;
+                        background: #ffffff;
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        gap: 12px;
+                        flex-wrap: wrap;
+                    }
+                    #smm-rates-section .smm-provider-table {
+                        width: 100%;
+                        border-collapse: collapse;
+                        font-size: 0.84rem;
+                    }
+                    #smm-rates-section .smm-provider-table th {
+                        background: #f8fafc;
+                        text-align: left;
+                        padding: 10px 12px;
+                        border-bottom: 1px solid #e2e8f0;
+                        font-size: 0.76rem;
+                        text-transform: uppercase;
+                        color: #475569;
+                    }
+                    #smm-rates-section .smm-provider-table td {
+                        padding: 9px 12px;
+                        border-bottom: 1px solid #f1f5f9;
+                        vertical-align: middle;
+                    }
                 </style>
 
                 <div class="premium-section smm-admin-shell">
@@ -767,6 +798,7 @@
                             <p class="smm-subtitle">Manage category-level SMM services with clean variant pricing, dynamic user input rules, and safer data handling across the admin panel.</p>
                         </div>
                         <div class="smm-toolbar-actions">
+                            <button type="button" class="smm-btn smm-btn-ghost" onclick="window.openSmmProvidersModal()">🔌 API Providers &amp; Sync</button>
                             <button type="button" class="smm-btn smm-btn-secondary" onclick="window.openManagePlatformsModal()">Manage Platforms</button>
                             <button type="button" class="smm-btn smm-btn-primary" onclick="window.openSmmServiceModal()">+ Add Service</button>
                         </div>
@@ -929,6 +961,124 @@
                     </div>
                 </div>
 
+                <div id="smmProvidersModal" class="smm-modal-overlay">
+                    <div class="smm-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="smmProvidersModalTitle" style="max-width:1060px;">
+                        <div class="smm-modal-header">
+                            <div>
+                                <h3 id="smmProvidersModalTitle" class="smm-modal-title">🔌 SMM Panel API v2 Providers &amp; Auto-Sync</h3>
+                                <p class="smm-modal-copy">Connect any standard SMM API v2 provider (e.g. TopSMM, SMMFollows, MSP Panel), preview prices with profit markup, import services in 1 click, and auto-fulfill paid orders.</p>
+                            </div>
+                            <button type="button" class="smm-close-btn" onclick="window.closeSmmProvidersModal()">×</button>
+                        </div>
+                        <div class="smm-modal-body" style="display:flex;flex-direction:column;gap:18px;">
+                            <section class="smm-form-card">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+                                    <div>
+                                        <h4 style="margin:0;">1. Add / Edit SMM Provider API</h4>
+                                        <p style="margin:2px 0 0;">Standard v2 endpoint (<code style="font-size:0.8em;">https://panel-domain.com/api/v2</code>) + API Key.</p>
+                                    </div>
+                                    <button type="button" class="smm-btn smm-btn-soft" onclick="window.resetSmmProviderForm()">New Provider</button>
+                                </div>
+                                <input type="hidden" id="smmProvEditId">
+                                <div class="smm-field-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+                                    <div class="smm-field">
+                                        <label for="smmProvName">Provider Name</label>
+                                        <input id="smmProvName" class="smm-input" type="text" placeholder="e.g. TopSMM India">
+                                    </div>
+                                    <div class="smm-field">
+                                        <label for="smmProvUrl">API Endpoint URL (v2)</label>
+                                        <input id="smmProvUrl" class="smm-input" type="url" placeholder="https://examplepanel.com/api/v2">
+                                    </div>
+                                    <div class="smm-field">
+                                        <label for="smmProvKey">API Key</label>
+                                        <input id="smmProvKey" class="smm-input" type="password" placeholder="Paste provider API key">
+                                    </div>
+                                    <div class="smm-field">
+                                        <label for="smmProvCurrency">Provider Currency</label>
+                                        <select id="smmProvCurrency" class="smm-select">
+                                            <option value="INR">INR (₹)</option>
+                                            <option value="USD">USD ($) → Auto INR</option>
+                                        </select>
+                                    </div>
+                                    <div class="smm-field">
+                                        <label for="smmProvUsdRate">USD → INR Rate</label>
+                                        <input id="smmProvUsdRate" class="smm-input" type="number" value="85" min="1" step="0.5">
+                                    </div>
+                                    <div class="smm-field">
+                                        <label for="smmProvMarkup">Profit Margin (%)</label>
+                                        <input id="smmProvMarkup" class="smm-input" type="number" value="35" min="0" step="1">
+                                    </div>
+                                    <div class="smm-field">
+                                        <label for="smmProvMinPrice">Min Sell Price (₹/1k)</label>
+                                        <input id="smmProvMinPrice" class="smm-input" type="number" value="1" min="0" step="0.5">
+                                    </div>
+                                    <div class="smm-field" style="justify-content:flex-end;">
+                                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:20px;">
+                                            <input id="smmProvAutoForward" type="checkbox" checked style="width:16px;height:16px;">
+                                            <span>Auto-Forward Paid Orders</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;flex-wrap:wrap;">
+                                    <button type="button" id="smmProvSaveBtn" class="smm-btn smm-btn-primary" onclick="window.saveSmmProvider()">Save &amp; Verify Balance</button>
+                                </div>
+                            </section>
+
+                            <section class="smm-form-card">
+                                <h4 style="margin:0 0 8px;">2. Connected API Providers</h4>
+                                <div id="smmProvidersList" style="display:flex;flex-direction:column;gap:10px;">
+                                    <div class="smm-muted">Loading providers...</div>
+                                </div>
+                            </section>
+
+                            <section id="smmProvImporterWrap" class="smm-form-card" style="display:none;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                                    <div>
+                                        <h4 id="smmProvImporterTitle" style="margin:0;">3. Browse &amp; Import Provider Services</h4>
+                                        <p id="smmProvImporterMeta" style="margin:2px 0 0;font-size:0.82rem;color:#64748b;"></p>
+                                    </div>
+                                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                        <button type="button" class="smm-btn smm-btn-secondary" onclick="window.syncExistingProviderRates()">🔄 Update Linked Prices</button>
+                                        <button type="button" id="smmProvImportBtn" class="smm-btn smm-btn-primary" onclick="window.importSelectedProviderServices()">Import Selected (0)</button>
+                                    </div>
+                                </div>
+                                <div style="display:grid;grid-template-columns:2fr 1.2fr 1fr auto;gap:10px;margin-bottom:12px;align-items:center;">
+                                    <input id="smmProvSearchInput" class="smm-input" type="text" placeholder="Search service name / ID (e.g. followers, views, likes)..." oninput="window.renderProviderServicesTable()">
+                                    <select id="smmProvCatFilter" class="smm-select" onchange="window.renderProviderServicesTable()">
+                                        <option value="all">All Categories</option>
+                                    </select>
+                                    <input id="smmProvOverrideMarkup" class="smm-input" type="number" placeholder="Markup % override" oninput="window.fetchProviderRemoteServices(true)">
+                                    <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:700;cursor:pointer;white-space:nowrap;">
+                                        <input id="smmProvOnlyRefill" type="checkbox" onchange="window.renderProviderServicesTable()"> Only Refill/Non-Drop
+                                    </label>
+                                </div>
+                                <div style="max-height:360px;overflow:auto;border:1px solid #e2e8f0;border-radius:12px;background:#fff;">
+                                    <table class="smm-provider-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width:36px;"><input id="smmProvSelectAll" type="checkbox" onchange="window.toggleSelectAllProviderServices(this.checked)"></th>
+                                                <th>ID &amp; Service Name</th>
+                                                <th>Platform / Category</th>
+                                                <th>Provider Cost</th>
+                                                <th>Your Sell Price</th>
+                                                <th>Min–Max</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="smmProvServicesTbody"></tbody>
+                                    </table>
+                                </div>
+                            </section>
+                        </div>
+                        <div class="smm-modal-footer">
+                            <span class="smm-muted">Tip: Start with ₹50–₹100 balance and prefer Non-Drop / Refill services.</span>
+                            <div class="smm-modal-footer-actions">
+                                <button type="button" class="smm-btn smm-btn-secondary" onclick="window.closeSmmProvidersModal()">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div id="customDeleteModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm transition-opacity">
                     <div class="smm-delete-modal-card">
                         <h3 class="smm-delete-modal-title">Delete Service?</h3>
@@ -990,7 +1140,13 @@
             discountPercent: variant.discountPercent != null ? String(variant.discountPercent) : '0',
             minQty: variant.minQty != null ? String(variant.minQty) : '10',
             maxQty: variant.maxQty != null ? String(variant.maxQty) : '10000',
-            legacyServiceIds: Array.isArray(variant.legacyServiceIds) ? [...variant.legacyServiceIds] : []
+            legacyServiceIds: Array.isArray(variant.legacyServiceIds) ? [...variant.legacyServiceIds] : [],
+            providerId: variant.providerId || null,
+            providerServiceId: variant.providerServiceId || '',
+            providerRate: variant.providerRate != null ? Number(variant.providerRate) : 0,
+            providerType: variant.providerType || '',
+            supportsRefill: Boolean(variant.supportsRefill),
+            supportsCancel: Boolean(variant.supportsCancel)
         };
     }
 
@@ -1359,11 +1515,18 @@
             const category = normalizeText(rate?.category) || 'Uncategorized';
             const serviceId = normalizeText(rate?.serviceId) || 'unknown-service';
             const lowestPrice = getLowestVariantPrice(rate?.variants);
+            const hasApiLinked = (Array.isArray(rate?.variants) ? rate.variants : []).some((v) => Boolean(v?.providerServiceId));
 
             return `
                 <tr>
                     <td><strong>${escapeHtml(platform)}</strong></td>
-                    <td><strong>${escapeHtml(category)}</strong><div class="smm-muted" style="margin-top:6px;"><code>${escapeHtml(serviceId)}</code></div></td>
+                    <td>
+                        <strong>${escapeHtml(category)}</strong>
+                        <div class="smm-muted" style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                            <code>${escapeHtml(serviceId)}</code>
+                            ${hasApiLinked ? '<span style="background:#eef2ff;color:#4338ca;padding:2px 7px;border-radius:999px;font-size:0.7rem;font-weight:700;">🔌 API Linked</span>' : ''}
+                        </div>
+                    </td>
                     <td>${buildDetailsCell(rate)}</td>
                     <td><span class="smm-price">${lowestPrice != null ? `₹${lowestPrice}` : '—'}</span></td>
                     <td><span class="smm-muted">${escapeHtml(formatUpdatedAt(rate?.updatedAt))}</span></td>
@@ -1609,7 +1772,13 @@
             discountPercent: Number(variant.discountPercent),
             minQty: Number(variant.minQty),
             maxQty: Number(variant.maxQty),
-            legacyServiceIds: Array.isArray(variant.legacyServiceIds) ? [...variant.legacyServiceIds] : []
+            legacyServiceIds: Array.isArray(variant.legacyServiceIds) ? [...variant.legacyServiceIds] : [],
+            providerId: variant.providerId || null,
+            providerServiceId: variant.providerServiceId || '',
+            providerRate: Number(variant.providerRate || 0),
+            providerType: variant.providerType || '',
+            supportsRefill: Boolean(variant.supportsRefill),
+            supportsCancel: Boolean(variant.supportsCancel)
         }));
 
         const invalidVariant = normalizedVariants.find((variant) => {
@@ -1846,4 +2015,309 @@
 
     window.fetchAdminSmmRates = fetchAdminSmmRates;
     window.editSmmRate = window.openSmmServiceModal;
+
+    // ==========================================
+    // 🔌 SMM API V2 PROVIDER UI & SERVICE IMPORTER
+    // ==========================================
+    const providerUiState = {
+        providers: [],
+        activeProviderId: '',
+        remoteServices: [],
+        selectedExtIds: new Set()
+    };
+
+    window.openSmmProvidersModal = async function () {
+        setModalOpen('smmProvidersModal', true);
+        await window.fetchSmmProviders();
+    };
+
+    window.closeSmmProvidersModal = function () {
+        setModalOpen('smmProvidersModal', false);
+    };
+
+    window.resetSmmProviderForm = function () {
+        document.getElementById('smmProvEditId').value = '';
+        document.getElementById('smmProvName').value = '';
+        document.getElementById('smmProvUrl').value = '';
+        document.getElementById('smmProvKey').value = '';
+        document.getElementById('smmProvKey').placeholder = 'Paste provider API key';
+        document.getElementById('smmProvCurrency').value = 'INR';
+        document.getElementById('smmProvUsdRate').value = '85';
+        document.getElementById('smmProvMarkup').value = '35';
+        document.getElementById('smmProvMinPrice').value = '1';
+        document.getElementById('smmProvAutoForward').checked = true;
+    };
+
+    window.editSmmProvider = function (id) {
+        const prov = providerUiState.providers.find((p) => String(p._id) === String(id));
+        if (!prov) return;
+        document.getElementById('smmProvEditId').value = prov._id;
+        document.getElementById('smmProvName').value = prov.name || '';
+        document.getElementById('smmProvUrl').value = prov.apiUrl || '';
+        document.getElementById('smmProvKey').value = '';
+        document.getElementById('smmProvKey').placeholder = `Leave blank to keep (${prov.maskedKey || 'saved key'})`;
+        document.getElementById('smmProvCurrency').value = prov.currency || 'INR';
+        document.getElementById('smmProvUsdRate').value = String(prov.usdToInrRate || 85);
+        document.getElementById('smmProvMarkup').value = String(prov.markupPercent ?? 35);
+        document.getElementById('smmProvMinPrice').value = String(prov.minSellPrice ?? 1);
+        document.getElementById('smmProvAutoForward').checked = prov.autoForwardOrders !== false;
+    };
+
+    window.fetchSmmProviders = async function () {
+        const listEl = document.getElementById('smmProvidersList');
+        if (!listEl) return;
+        try {
+            const res = await fetch('/api/admin/smm/providers', { credentials: 'include' });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || 'Failed to load providers');
+            providerUiState.providers = Array.isArray(data.providers) ? data.providers : [];
+            if (!providerUiState.providers.length) {
+                listEl.innerHTML = '<div class="smm-muted">No SMM providers connected yet. Add an API v2 provider above to start syncing services automatically.</div>';
+                return;
+            }
+            listEl.innerHTML = providerUiState.providers.map((p) => {
+                const balText = p.lastBalance !== null && p.lastBalance !== undefined
+                    ? `${p.lastBalanceCurrency || p.currency} ${Number(p.lastBalance).toFixed(2)}`
+                    : 'Not checked';
+                return `
+                    <div class="smm-provider-card">
+                        <div style="min-width:220px;flex:1;">
+                            <div style="font-weight:700;color:#0f172a;font-size:0.95rem;">
+                                ${escapeHtml(p.name)}
+                                <span style="margin-left:6px;padding:2px 8px;border-radius:999px;font-size:0.7rem;background:#eef2ff;color:#4338ca;">${escapeHtml(p.currency)} • +${p.markupPercent}%</span>
+                                ${p.autoForwardOrders ? '<span style="margin-left:4px;padding:2px 8px;border-radius:999px;font-size:0.7rem;background:#ecfdf5;color:#047857;">Auto-Forward ON</span>' : ''}
+                            </div>
+                            <div style="font-size:0.78rem;color:#64748b;margin-top:3px;">${escapeHtml(p.apiUrl)} &nbsp;|&nbsp; Key: <code>${escapeHtml(p.maskedKey || '••••')}</code> &nbsp;|&nbsp; Balance: <strong>${escapeHtml(balText)}</strong></div>
+                            ${p.lastError ? `<div style="font-size:0.75rem;color:#b91c1c;margin-top:2px;">⚠️ ${escapeHtml(p.lastError)}</div>` : ''}
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="smm-btn smm-btn-primary" style="min-height:36px;padding:6px 12px;font-size:0.8rem;" onclick="window.openProviderImporter('${escapeHtml(p._id)}')">📦 Browse &amp; Sync Services</button>
+                            <button type="button" class="smm-btn smm-btn-secondary" style="min-height:36px;padding:6px 10px;font-size:0.8rem;" onclick="window.testSmmProviderBalance('${escapeHtml(p._id)}')">Balance</button>
+                            <button type="button" class="smm-btn smm-btn-ghost" style="min-height:36px;padding:6px 10px;font-size:0.8rem;" onclick="window.editSmmProvider('${escapeHtml(p._id)}')">Edit</button>
+                            <button type="button" class="smm-action-btn smm-action-delete" style="min-height:36px;padding:6px 10px;" onclick="window.deleteSmmProvider('${escapeHtml(p._id)}', '${escapeHtml(p.name)}')">Delete</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } catch (err) {
+            listEl.innerHTML = `<div style="color:#b91c1c;font-size:0.84rem;">${escapeHtml(err.message)}</div>`;
+        }
+    };
+
+    window.saveSmmProvider = async function () {
+        const btn = document.getElementById('smmProvSaveBtn');
+        const payload = {
+            providerId: document.getElementById('smmProvEditId')?.value || undefined,
+            name: document.getElementById('smmProvName')?.value.trim(),
+            apiUrl: document.getElementById('smmProvUrl')?.value.trim(),
+            apiKey: document.getElementById('smmProvKey')?.value.trim(),
+            currency: document.getElementById('smmProvCurrency')?.value || 'INR',
+            usdToInrRate: Number(document.getElementById('smmProvUsdRate')?.value || 85),
+            markupPercent: Number(document.getElementById('smmProvMarkup')?.value ?? 35),
+            minSellPrice: Number(document.getElementById('smmProvMinPrice')?.value ?? 1),
+            autoForwardOrders: Boolean(document.getElementById('smmProvAutoForward')?.checked)
+        };
+        if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+        try {
+            const res = await fetch('/api/admin/smm/providers', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || 'Failed to save provider');
+            window.resetSmmProviderForm();
+            await window.fetchSmmProviders();
+            alert(data.balanceWarning ? `⚠️ ${data.message}` : `✅ ${data.message}`);
+        } catch (err) {
+            alert('❌ ' + (err.message || 'Failed to save provider'));
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = 'Save & Verify Balance'; }
+        }
+    };
+
+    window.testSmmProviderBalance = async function (id) {
+        try {
+            const res = await fetch(`/api/admin/smm/providers/${encodeURIComponent(id)}/test`, {
+                method: 'POST',
+                credentials: 'include'
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || 'Balance check failed');
+            await window.fetchSmmProviders();
+            alert(`✅ Live Balance: ${data.currency || ''} ${data.balance}`);
+        } catch (err) {
+            alert('❌ ' + (err.message || 'Failed'));
+        }
+    };
+
+    window.deleteSmmProvider = async function (id, name) {
+        if (!confirm(`Delete provider "${name}"? Already imported services will stay in your list as unlinked until deleted.`)) return;
+        const res = await fetch(`/api/admin/smm/providers/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            credentials: 'include'
+        });
+        if (res.ok) await window.fetchSmmProviders();
+    };
+
+    window.openProviderImporter = async function (providerId) {
+        providerUiState.activeProviderId = providerId;
+        providerUiState.selectedExtIds.clear();
+        const wrap = document.getElementById('smmProvImporterWrap');
+        if (wrap) wrap.style.display = 'block';
+        await window.fetchProviderRemoteServices(false);
+    };
+
+    window.fetchProviderRemoteServices = async function (keepSelection = false) {
+        const id = providerUiState.activeProviderId;
+        if (!id) return;
+        const tbody = document.getElementById('smmProvServicesTbody');
+        const metaEl = document.getElementById('smmProvImporterMeta');
+        const overrideMarkup = document.getElementById('smmProvOverrideMarkup')?.value.trim();
+        if (!keepSelection) providerUiState.selectedExtIds.clear();
+        if (tbody) tbody.innerHTML = '<tr><td colspan="7" style="padding:20px;text-align:center;color:#64748b;">Fetching live services from provider API...</td></tr>';
+
+        try {
+            const qs = overrideMarkup !== '' ? `?markupPercent=${encodeURIComponent(overrideMarkup)}` : '';
+            const res = await fetch(`/api/admin/smm/providers/${encodeURIComponent(id)}/services${qs}`, { credentials: 'include' });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || 'Failed to load remote services');
+            providerUiState.remoteServices = Array.isArray(data.services) ? data.services : [];
+
+            const titleEl = document.getElementById('smmProvImporterTitle');
+            if (titleEl) titleEl.textContent = `3. Browse & Import Services — ${data.provider?.name || ''}`;
+            if (metaEl) metaEl.textContent = `${data.total || 0} services fetched • Currency: ${data.provider?.currency || 'INR'} • Default Markup: +${data.provider?.markupPercent ?? 35}%`;
+
+            const catSelect = document.getElementById('smmProvCatFilter');
+            if (catSelect) {
+                const prev = catSelect.value || 'all';
+                catSelect.innerHTML = '<option value="all">All Categories</option>' +
+                    (data.categories || []).map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+                catSelect.value = (data.categories || []).includes(prev) ? prev : 'all';
+            }
+            window.renderProviderServicesTable();
+        } catch (err) {
+            if (tbody) tbody.innerHTML = `<tr><td colspan="7" style="padding:20px;text-align:center;color:#b91c1c;">${escapeHtml(err.message)}</td></tr>`;
+        }
+    };
+
+    function getFilteredRemoteProviderServices() {
+        const q = String(document.getElementById('smmProvSearchInput')?.value || '').trim().toLowerCase();
+        const cat = document.getElementById('smmProvCatFilter')?.value || 'all';
+        const onlyRefill = Boolean(document.getElementById('smmProvOnlyRefill')?.checked);
+        return providerUiState.remoteServices.filter((s) => {
+            if (cat !== 'all' && s.rawCategory !== cat) return false;
+            if (onlyRefill && !s.supportsRefill) return false;
+            if (q && !`${s.externalServiceId} ${s.name} ${s.platform} ${s.category} ${s.rawCategory}`.toLowerCase().includes(q)) return false;
+            return true;
+        });
+    }
+
+    window.renderProviderServicesTable = function () {
+        const tbody = document.getElementById('smmProvServicesTbody');
+        if (!tbody) return;
+        const list = getFilteredRemoteProviderServices().slice(0, 250);
+        const btn = document.getElementById('smmProvImportBtn');
+        if (btn) btn.textContent = `Import Selected (${providerUiState.selectedExtIds.size})`;
+
+        if (!list.length) {
+            tbody.innerHTML = '<tr><td colspan="7" style="padding:20px;text-align:center;color:#64748b;">No matching remote services found.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = list.map((s) => {
+            const checked = providerUiState.selectedExtIds.has(s.externalServiceId);
+            return `
+                <tr>
+                    <td><input type="checkbox" ${checked ? 'checked' : ''} onchange="window.toggleSelectProviderService('${escapeHtml(s.externalServiceId)}', this.checked)"></td>
+                    <td>
+                        <strong>#${escapeHtml(s.externalServiceId)}</strong> — ${escapeHtml(s.name)}
+                        <div style="font-size:0.74rem;color:#64748b;margin-top:2px;">
+                            ${s.supportsRefill ? '<span style="color:#047857;font-weight:700;">✓ Refill</span>' : '<span style="color:#b45309;">No Refill</span>'}
+                            ${s.supportsDrip ? ' • Drip-Feed' : ''}
+                            ${s.hasDynamicInput ? ' • Custom Input' : ''}
+                        </div>
+                    </td>
+                    <td><strong>${escapeHtml(s.platform)}</strong><br><span style="font-size:0.75rem;color:#64748b;">${escapeHtml(s.category)}</span></td>
+                    <td>₹${Number(s.costInr || 0).toFixed(2)}</td>
+                    <td><strong style="color:#4f46e5;">₹${Number(s.sellPriceInr || 0).toFixed(2)}</strong></td>
+                    <td>${Number(s.minQty || 0)} – ${Number(s.maxQty || 0).toLocaleString()}</td>
+                    <td>${s.alreadyImported ? '<span style="background:#ecfdf5;color:#047857;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:700;">Imported</span>' : '<span style="color:#64748b;font-size:0.75rem;">New</span>'}</td>
+                </tr>
+            `;
+        }).join('');
+    };
+
+    window.toggleSelectProviderService = function (extId, isChecked) {
+        if (isChecked) providerUiState.selectedExtIds.add(extId);
+        else providerUiState.selectedExtIds.delete(extId);
+        const btn = document.getElementById('smmProvImportBtn');
+        if (btn) btn.textContent = `Import Selected (${providerUiState.selectedExtIds.size})`;
+    };
+
+    window.toggleSelectAllProviderServices = function (checked) {
+        const visible = getFilteredRemoteProviderServices().slice(0, 250);
+        visible.forEach((s) => {
+            if (checked) providerUiState.selectedExtIds.add(s.externalServiceId);
+            else providerUiState.selectedExtIds.delete(s.externalServiceId);
+        });
+        window.renderProviderServicesTable();
+    };
+
+    window.importSelectedProviderServices = async function () {
+        const id = providerUiState.activeProviderId;
+        const ids = [...providerUiState.selectedExtIds];
+        if (!id || !ids.length) {
+            alert('Select at least 1 remote service to import.');
+            return;
+        }
+        const btn = document.getElementById('smmProvImportBtn');
+        const overrideMarkup = document.getElementById('smmProvOverrideMarkup')?.value.trim();
+        if (btn) { btn.disabled = true; btn.textContent = 'Importing...'; }
+        try {
+            const res = await fetch(`/api/admin/smm/providers/${encodeURIComponent(id)}/import`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({
+                    externalServiceIds: ids,
+                    markupPercent: overrideMarkup !== '' ? Number(overrideMarkup) : null
+                })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || 'Import failed');
+            alert('✅ ' + data.message);
+            await fetchAdminSmmRates();
+            await refreshAdminSmmOptions();
+            await window.fetchProviderRemoteServices(false);
+        } catch (err) {
+            alert('❌ ' + (err.message || 'Import error'));
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = `Import Selected (${providerUiState.selectedExtIds.size})`; }
+        }
+    };
+
+    window.syncExistingProviderRates = async function () {
+        const id = providerUiState.activeProviderId;
+        if (!id) return;
+        const overrideMarkup = document.getElementById('smmProvOverrideMarkup')?.value.trim();
+        try {
+            const res = await fetch(`/api/admin/smm/providers/${encodeURIComponent(id)}/import`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({
+                    syncExistingOnly: true,
+                    markupPercent: overrideMarkup !== '' ? Number(overrideMarkup) : null
+                })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || 'Sync failed');
+            alert('✅ ' + data.message);
+            await fetchAdminSmmRates();
+            await window.fetchProviderRemoteServices(true);
+        } catch (err) {
+            alert('❌ ' + (err.message || 'Sync error'));
+        }
+    };
 })();

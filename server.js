@@ -3202,6 +3202,8 @@ if (mongoURI) {
         .then(async () => {
             console.log("✅ MongoDB Connected Successfully!");
             startDripFeedWorker();
+            initEnvSmmProvider();
+            startSmmProviderStatusSyncWorker();
             startAutoBlogWorker();
 
             // ==========================================
@@ -4149,6 +4151,18 @@ const orderSchema = new mongoose.Schema({
     couponDiscountAmount: { type: Number, default: 0 },
     couponFinalTotal: { type: Number, default: 0 },
 
+    // 🔌 External SMM API v2 Provider Tracking
+    providerId: { type: mongoose.Schema.Types.ObjectId, ref: 'SmmProvider', default: null },
+    providerName: { type: String, default: '' },
+    providerServiceId: { type: String, default: '' },
+    providerOrderId: { type: String, default: '' },
+    providerStatus: { type: String, default: '' },
+    providerCharge: { type: Number, default: 0 },
+    providerRemains: { type: Number, default: 0 },
+    providerStartCount: { type: Number, default: 0 },
+    providerError: { type: String, default: '' },
+    providerLastCheckedAt: { type: Date, default: null },
+
     // 🟢 NAYA: Commission Engine Fields
     assignedStaff: { type: String, default: '' }, // Staff ka email jisne pitch kiya tha
     assignedAt: { type: Date, default: null },
@@ -4161,6 +4175,9 @@ async function saveOrderDocument(orderData = {}) {
     const order = new Order(orderData);
     if (mongoose.connection.readyState === 1) {
         await order.save();
+        if (order.orderType === 'smm' && /^paid/i.test(String(order.paymentStatus || '')) && typeof tryAutoForwardSmmOrderToProvider === 'function') {
+            tryAutoForwardSmmOrderToProvider(order).catch(() => {});
+        }
     }
     return order;
 }
@@ -7004,8 +7021,31 @@ const smmVariantSchema = new mongoose.Schema({
     price: { type: Number, required: true },
     minQty: { type: Number, required: true },
     maxQty: { type: Number, required: true },
-    legacyServiceIds: { type: [String], default: [] } // Internal compatibility map for legacy links
+    legacyServiceIds: { type: [String], default: [] }, // Internal compatibility map for legacy links
+    providerId: { type: mongoose.Schema.Types.ObjectId, ref: 'SmmProvider', default: null },
+    providerServiceId: { type: String, default: '' },
+    providerRate: { type: Number, default: 0 },
+    providerType: { type: String, default: '' },
+    supportsRefill: { type: Boolean, default: false },
+    supportsCancel: { type: Boolean, default: false }
 }, { _id: false });
+
+const smmProviderSchema = new mongoose.Schema({
+    name: { type: String, required: true, trim: true },
+    apiUrl: { type: String, required: true, trim: true },
+    apiKey: { type: String, required: true },
+    currency: { type: String, enum: ['INR', 'USD'], default: 'INR' },
+    usdToInrRate: { type: Number, default: 85 },
+    markupPercent: { type: Number, default: 35 },
+    minSellPrice: { type: Number, default: 1 },
+    isActive: { type: Boolean, default: true },
+    autoForwardOrders: { type: Boolean, default: true },
+    lastBalance: { type: Number, default: null },
+    lastBalanceCurrency: { type: String, default: '' },
+    lastSyncedAt: { type: Date, default: null },
+    lastError: { type: String, default: '' }
+}, { timestamps: true });
+const SmmProvider = mongoose.models.SmmProvider || mongoose.model('SmmProvider', smmProviderSchema);
 
 const smmServiceSchema = new mongoose.Schema({
     serviceId: { type: Number, required: true, unique: true },
@@ -7274,7 +7314,13 @@ function normalizeSmmVariant(rawVariant = {}, fallback = {}) {
         price: normalizeSmmPrice(rawVariant.price, normalizeSmmPrice(fallback.price, 0)),
         minQty,
         maxQty,
-        legacyServiceIds: uniqueSmmStrings(rawVariant.legacyServiceIds || fallback.legacyServiceIds || [])
+        legacyServiceIds: uniqueSmmStrings(rawVariant.legacyServiceIds || fallback.legacyServiceIds || []),
+        providerId: rawVariant.providerId ?? fallback.providerId ?? null,
+        providerServiceId: trimSmmText(rawVariant.providerServiceId ?? fallback.providerServiceId),
+        providerRate: normalizeSmmPrice(rawVariant.providerRate, normalizeSmmPrice(fallback.providerRate, 0)),
+        providerType: trimSmmText(rawVariant.providerType ?? fallback.providerType),
+        supportsRefill: Boolean(rawVariant.supportsRefill ?? fallback.supportsRefill),
+        supportsCancel: Boolean(rawVariant.supportsCancel ?? fallback.supportsCancel)
     };
 }
 
@@ -7654,12 +7700,19 @@ app.get('/api/admin/smm/options', checkAuth, async (req, res) => {
     }
 });
 
-// GET all SMM rates (Public)
-app.get('/api/smm/rates', async (req, res) => {
+// GET all SMM rates (Public — strips internal provider wholesale costs unless Admin)
+app.get('/api/smm/rates', optionalAuth, async (req, res) => {
     try {
-        const rates = await SmmService.find({}, 'serviceId legacyServiceIds platform category description variants')
+        const isAdminViewer = Boolean(req.user && ['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role));
+        const rawRates = await SmmService.find({}, 'serviceId legacyServiceIds platform category description variants updatedAt')
             .sort({ platform: 1, category: 1 })
             .lean();
+        const rates = isAdminViewer
+            ? rawRates
+            : rawRates.map((doc) => ({
+                ...doc,
+                variants: (doc.variants || []).map(({ providerId, providerServiceId, providerRate, providerType, ...pub }) => pub)
+            }));
         res.json({ success: true, rates });
     } catch (e) {
         console.error("Error in GET /api/smm/rates:", e);
@@ -7867,6 +7920,759 @@ app.delete('/api/admin/smm/rates/:serviceId', checkAuth, async (req, res) => {
         res.status(500).json({ success: false, error: e.message });
     }
 });
+
+// ==========================================
+// 🔌 UNIVERSAL SMM API V2 PROVIDERS & SYNC
+// ==========================================
+function maskProviderApiKey(rawEncryptedOrPlain) {
+    const plain = decryptGatewaySecret(String(rawEncryptedOrPlain || ''));
+    if (!plain || plain.length <= 6) return plain ? '••••••' : '';
+    return `••••••${plain.slice(-4)}`;
+}
+
+function normalizeSmmProviderUrl(rawUrl) {
+    const clean = String(rawUrl || '').trim();
+    if (!clean) return '';
+    let parsed = null;
+    try {
+        parsed = new URL(/^https?:\/\//i.test(clean) ? clean : `https://${clean}`);
+    } catch (_e) {
+        return '';
+    }
+    if (!['http:', 'https:'].includes(parsed.protocol)) return '';
+    const host = parsed.hostname.toLowerCase();
+    if (!host || host === 'localhost' || host === '127.0.0.1' || host === '::1') return '';
+    return parsed.toString();
+}
+
+function serializeSmmProviderForAdmin(doc) {
+    const obj = doc && typeof doc.toObject === 'function' ? doc.toObject() : (doc || {});
+    return {
+        _id: obj._id,
+        name: obj.name || '',
+        apiUrl: obj.apiUrl || '',
+        maskedKey: maskProviderApiKey(obj.apiKey),
+        currency: obj.currency === 'USD' ? 'USD' : 'INR',
+        usdToInrRate: Number(obj.usdToInrRate || 85),
+        markupPercent: Number(obj.markupPercent ?? 35),
+        minSellPrice: Number(obj.minSellPrice ?? 1),
+        isActive: obj.isActive !== false,
+        autoForwardOrders: obj.autoForwardOrders !== false,
+        lastBalance: obj.lastBalance ?? null,
+        lastBalanceCurrency: obj.lastBalanceCurrency || obj.currency || '',
+        lastSyncedAt: obj.lastSyncedAt || null,
+        lastError: obj.lastError || ''
+    };
+}
+
+function detectSmmPlatformFromProvider(categoryText = '', nameText = '') {
+    const hay = `${categoryText} ${nameText}`.toLowerCase();
+    if (/\b(?:ig|insta|instagram|reels?)\b/i.test(hay)) return 'Instagram';
+    if (/\b(?:yt|youtube|shorts?)\b/i.test(hay)) return 'YouTube';
+    if (/\b(?:tg|telegram)\b/i.test(hay)) return 'Telegram';
+    if (/\b(?:fb|facebook)\b/i.test(hay)) return 'Facebook';
+    if (/\b(?:twitter|tweets?|x\.com)\b/i.test(hay)) return 'Twitter (X)';
+    if (/\bthreads\b/i.test(hay)) return 'Threads';
+    if (/\bsnapchat\b/i.test(hay)) return 'Snapchat';
+    if (/\bspotify\b/i.test(hay)) return 'Spotify';
+    if (/\blinkedin\b/i.test(hay)) return 'LinkedIn';
+    if (/\btiktok\b/i.test(hay)) return 'TikTok';
+    if (/\bwebsite|traffic|seo\b/i.test(hay)) return 'Website Traffic';
+    return 'Other';
+}
+
+function cleanProviderCategoryName(rawCategory = '', platform = '') {
+    let clean = trimSmmText(rawCategory, '')
+        .normalize('NFKD')
+        .replace(/[^\x20-\x7E]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    if (platform && platform !== 'Other') {
+        clean = clean.replace(new RegExp(`^${escapeRegex(platform)}\\s*[-|:•/>]*\\s*`, 'i'), '').trim();
+    }
+    clean = clean.replace(/^[\s\-|:•/>[\]()]+|[\s\-|:•/>]+$/g, '').trim();
+    return clean.slice(0, 64) || `${platform || 'General'} Services`;
+}
+
+function computeProviderSellPriceInr(rawProviderRate, provider = {}, overrideMarkupPercent = null) {
+    const numericRate = Number(rawProviderRate || 0);
+    if (!Number.isFinite(numericRate) || numericRate < 0) return { costInr: 0, sellPriceInr: 0 };
+    const isUsd = String(provider.currency || 'INR').toUpperCase() === 'USD';
+    const fx = Math.max(1, Number(provider.usdToInrRate || 85));
+    const costInr = isUsd ? Number((numericRate * fx).toFixed(2)) : Number(numericRate.toFixed(2));
+    const markup = Number.isFinite(Number(overrideMarkupPercent)) && overrideMarkupPercent !== null && overrideMarkupPercent !== ''
+        ? Math.max(0, Number(overrideMarkupPercent))
+        : Math.max(0, Number(provider.markupPercent ?? 35));
+    const floorPrice = Math.max(0, Number(provider.minSellPrice ?? 1));
+    const rawSell = Number((costInr * (1 + markup / 100)).toFixed(2));
+    return {
+        costInr,
+        sellPriceInr: Math.max(floorPrice, rawSell)
+    };
+}
+
+async function callSmmProviderApi(provider, action, params = {}) {
+    if (!provider || !provider.apiUrl || !provider.apiKey) {
+        throw new Error('SMM provider API URL or key missing.');
+    }
+    const apiKeyPlain = decryptGatewaySecret(String(provider.apiKey || '').trim());
+    if (!apiKeyPlain) throw new Error('Provider API key could not be decoded.');
+
+    const body = new URLSearchParams();
+    body.set('key', apiKeyPlain);
+    body.set('action', String(action || '').trim());
+    Object.entries(params || {}).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && String(v).trim() !== '') {
+            body.set(k, String(v));
+        }
+    });
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 14000);
+    try {
+        const res = await fetch(provider.apiUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'User-Agent': 'VibeSphere-SMM-Bridge/1.0'
+            },
+            body: body.toString(),
+            signal: ctrl.signal
+        });
+        const text = await res.text();
+        let data = null;
+        try {
+            data = JSON.parse(text);
+        } catch (_e) {
+            throw new Error(`Provider returned invalid JSON (HTTP ${res.status}): ${text.slice(0, 140)}`);
+        }
+        if (!res.ok) {
+            throw new Error(data?.error || `Provider HTTP ${res.status}`);
+        }
+        if (data && !Array.isArray(data) && data.error) {
+            throw new Error(String(data.error));
+        }
+        return data;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+function mapProviderRemoteService(item = {}, provider = {}, overrideMarkupPercent = null) {
+    const extId = String(item.service ?? item.id ?? '').trim();
+    const rawName = trimSmmText(item.name || item.title, `Service #${extId}`);
+    const descPlain = trimSmmText(String(item.desc || item.description || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' '));
+    const initialCat = trimSmmText(item.category, '');
+    const platform = detectSmmPlatformFromProvider(initialCat, rawName);
+    const rawCategory = initialCat || `${platform} General`;
+    const category = cleanProviderCategoryName(rawCategory, platform);
+    const { costInr, sellPriceInr } = computeProviderSellPriceInr(item.rate, provider, overrideMarkupPercent);
+    const minQty = Math.max(1, parseInt(item.min, 10) || 10);
+    const maxQty = Math.max(minQty, parseInt(item.max, 10) || 10000);
+    const refillHay = `${rawName} ${descPlain}`;
+    const hasExplicitNoRefill = /\bno\s*refill|refill\s*(?:not\s*available|no)\b/i.test(refillHay);
+    const supportsRefill = !hasExplicitNoRefill && (
+        item.refill === true
+        || String(item.refill).toLowerCase() === 'true'
+        || /\b(?:\d+\s*(?:days?|d)\s*refill|refill\s*:?\s*(?:\d+|lifetime)|non[\s-]?drop|r\d{2}|lifetime\s*refill)\b/i.test(refillHay)
+    );
+    const supportsCancel = item.cancel === true || String(item.cancel).toLowerCase() === 'true';
+    const supportsDrip = item.dripfeed === true || String(item.dripfeed).toLowerCase() === 'true';
+    const rawType = trimSmmText(item.type, 'Default');
+    const needsCustomComments = /comment|mention|custom/i.test(rawType) || /custom\s*comment/i.test(rawName);
+
+    let refillLabel = '';
+    const refillDaysMatch = refillHay.match(/\b(\d+\s*(?:days?|d)\s*refill|refill\s*:?\s*(?:\d+\s*(?:days?|d)|lifetime)|r\d{2}|lifetime)\b/i);
+    if (!hasExplicitNoRefill && refillDaysMatch) refillLabel = refillDaysMatch[0].replace(/:\s*/g, ' ').trim();
+    else if (supportsRefill) refillLabel = 'Refill Supported';
+
+    let speedLabel = '';
+    const speedMatch = `${rawName} ${descPlain}`.match(/(?:speed\s*[:\-]\s*([a-zA-Z0-9kKmM+\-\s/]{2,28})|\b\d+[kKmM]\s*\/\s*(?:day|hr|hour)\b)/i);
+    if (speedMatch) speedLabel = trimSmmText(speedMatch[1] || speedMatch[0]).replace(/\s+(?:refill|drop|start|location|quality|guarantee)\b.*$/i, '').slice(0, 28).trim();
+
+    return {
+        externalServiceId: extId,
+        name: rawName,
+        rawCategory,
+        platform,
+        category,
+        providerType: rawType,
+        costInr,
+        sellPriceInr,
+        minQty,
+        maxQty,
+        supportsRefill,
+        supportsCancel,
+        supportsDrip,
+        refill: refillLabel,
+        speed: speedLabel,
+        hasDynamicInput: needsCustomComments,
+        inputType: needsCustomComments ? 'textarea' : 'none',
+        inputLabel: needsCustomComments ? 'Enter Custom Comments / List (1 per line)' : ''
+    };
+}
+
+// List configured SMM Providers
+app.get('/api/admin/smm/providers', checkAuth, async (req, res) => {
+    try {
+        if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+        const providers = await SmmProvider.find().sort({ createdAt: -1 }).lean();
+        res.json({ success: true, providers: providers.map(serializeSmmProviderForAdmin) });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// Create / Update SMM Provider + Optional Live Balance Verification
+app.post('/api/admin/smm/providers', checkAuth, async (req, res) => {
+    try {
+        if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+        const {
+            providerId,
+            name,
+            apiUrl,
+            apiKey,
+            currency,
+            usdToInrRate,
+            markupPercent,
+            minSellPrice,
+            isActive,
+            autoForwardOrders
+        } = req.body || {};
+
+        const cleanName = trimSmmText(name);
+        const cleanUrl = normalizeSmmProviderUrl(apiUrl);
+        if (!cleanName || !cleanUrl) {
+            return res.status(400).json({ success: false, error: 'Valid provider name and https API URL (e.g. https://panel.com/api/v2) are required.' });
+        }
+
+        let provider = providerId && mongoose.Types.ObjectId.isValid(providerId)
+            ? await SmmProvider.findById(providerId)
+            : null;
+
+        const incomingKey = trimSmmText(apiKey);
+        if (!provider && !incomingKey) {
+            return res.status(400).json({ success: false, error: 'Provider API key is required.' });
+        }
+
+        if (!provider) {
+            provider = new SmmProvider({
+                name: cleanName,
+                apiUrl: cleanUrl,
+                apiKey: encryptGatewaySecret(incomingKey)
+            });
+        } else {
+            provider.name = cleanName;
+            provider.apiUrl = cleanUrl;
+            if (incomingKey && !incomingKey.startsWith('••••')) {
+                provider.apiKey = encryptGatewaySecret(incomingKey);
+            }
+        }
+
+        provider.currency = String(currency || 'INR').toUpperCase() === 'USD' ? 'USD' : 'INR';
+        provider.usdToInrRate = Math.max(1, Number(usdToInrRate || 85));
+        provider.markupPercent = Math.max(0, Number(markupPercent ?? 35));
+        provider.minSellPrice = Math.max(0, Number(minSellPrice ?? 1));
+        provider.isActive = isActive !== false;
+        provider.autoForwardOrders = autoForwardOrders !== false;
+
+        // Live balance check via API v2
+        let balanceWarning = '';
+        try {
+            const balRes = await callSmmProviderApi(provider, 'balance');
+            const parsedBal = Number(balRes?.balance);
+            provider.lastBalance = Number.isFinite(parsedBal) ? parsedBal : null;
+            provider.lastBalanceCurrency = trimSmmText(balRes?.currency, provider.currency);
+            provider.lastError = '';
+        } catch (balErr) {
+            balanceWarning = balErr?.message || 'Could not verify balance';
+            provider.lastError = balanceWarning;
+        }
+
+        await provider.save();
+        res.json({
+            success: true,
+            provider: serializeSmmProviderForAdmin(provider),
+            balanceWarning,
+            message: balanceWarning
+                ? `Provider saved, par API balance check failed: ${balanceWarning}`
+                : `Provider "${cleanName}" connected & verified!`
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// Test SMM Provider Balance
+app.post('/api/admin/smm/providers/:id/test', checkAuth, async (req, res) => {
+    try {
+        if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+        const provider = await SmmProvider.findById(req.params.id);
+        if (!provider) return res.status(404).json({ success: false, error: 'Provider not found.' });
+
+        const balRes = await callSmmProviderApi(provider, 'balance');
+        const parsedBal = Number(balRes?.balance);
+        provider.lastBalance = Number.isFinite(parsedBal) ? parsedBal : null;
+        provider.lastBalanceCurrency = trimSmmText(balRes?.currency, provider.currency);
+        provider.lastError = '';
+        await provider.save();
+
+        res.json({
+            success: true,
+            provider: serializeSmmProviderForAdmin(provider),
+            balance: provider.lastBalance,
+            currency: provider.lastBalanceCurrency
+        });
+    } catch (e) {
+        res.status(400).json({ success: false, error: e.message || 'Balance check failed' });
+    }
+});
+
+// Delete SMM Provider
+app.delete('/api/admin/smm/providers/:id', checkAuth, async (req, res) => {
+    try {
+        if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+        await SmmProvider.findByIdAndDelete(req.params.id);
+        res.json({ success: true, message: 'Provider deleted.' });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// Fetch Remote Service List from Provider (with INR markup preview)
+app.get('/api/admin/smm/providers/:id/services', checkAuth, async (req, res) => {
+    try {
+        if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+        const provider = await SmmProvider.findById(req.params.id);
+        if (!provider) return res.status(404).json({ success: false, error: 'Provider not found.' });
+
+        const overrideMarkup = req.query.markupPercent !== undefined ? req.query.markupPercent : null;
+        const remoteList = await callSmmProviderApi(provider, 'services');
+        if (!Array.isArray(remoteList)) {
+            return res.status(400).json({ success: false, error: 'Provider did not return a services array.' });
+        }
+
+        const existingDocs = await SmmService.find({}, 'variants.providerId variants.providerServiceId').lean();
+        const importedKeys = new Set();
+        existingDocs.forEach((doc) => {
+            (doc.variants || []).forEach((v) => {
+                if (String(v.providerId || '') === String(provider._id) && v.providerServiceId) {
+                    importedKeys.add(String(v.providerServiceId));
+                }
+            });
+        });
+
+        const mapped = remoteList
+            .map((item) => {
+                const normalized = mapProviderRemoteService(item, provider, overrideMarkup);
+                return {
+                    ...normalized,
+                    alreadyImported: importedKeys.has(normalized.externalServiceId)
+                };
+            })
+            .filter((s) => s.externalServiceId);
+
+        const categories = [...new Set(mapped.map((s) => s.rawCategory).filter(Boolean))].sort();
+        const platforms = [...new Set(mapped.map((s) => s.platform).filter(Boolean))].sort();
+
+        res.json({
+            success: true,
+            provider: serializeSmmProviderForAdmin(provider),
+            total: mapped.length,
+            platforms,
+            categories,
+            services: mapped
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message || 'Failed to fetch provider services' });
+    }
+});
+
+// Import Selected Provider Services (or Re-Sync Existing Linked Prices) into SmmService
+app.post('/api/admin/smm/providers/:id/import', checkAuth, async (req, res) => {
+    try {
+        if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+        const provider = await SmmProvider.findById(req.params.id);
+        if (!provider) return res.status(404).json({ success: false, error: 'Provider not found.' });
+
+        const {
+            externalServiceIds = [],
+            syncExistingOnly = false,
+            markupPercent = null,
+            onlyRefill = false
+        } = req.body || {};
+
+        const remoteList = await callSmmProviderApi(provider, 'services');
+        if (!Array.isArray(remoteList)) {
+            return res.status(400).json({ success: false, error: 'Provider did not return a services array.' });
+        }
+
+        const selectedIdSet = new Set((Array.isArray(externalServiceIds) ? externalServiceIds : []).map((x) => String(x).trim()).filter(Boolean));
+        let mapped = remoteList.map((item) => mapProviderRemoteService(item, provider, markupPercent)).filter((s) => s.externalServiceId);
+        if (onlyRefill) mapped = mapped.filter((s) => s.supportsRefill);
+
+        const remoteMap = new Map(mapped.map((s) => [s.externalServiceId, s]));
+
+        const allServices = await SmmService.find();
+        let globalMaxId = 1097;
+        allServices.forEach((doc) => {
+            if (Number(doc.serviceId) > globalMaxId) globalMaxId = Number(doc.serviceId);
+            (doc.variants || []).forEach((v) => {
+                if (Number(v.variantId) > globalMaxId) globalMaxId = Number(v.variantId);
+            });
+        });
+
+        let updatedCount = 0;
+        let createdCount = 0;
+
+        // 1. Update prices/limits on any already-imported variants linked to this provider
+        for (const doc of allServices) {
+            let dirty = false;
+            for (const v of (doc.variants || [])) {
+                if (String(v.providerId || '') === String(provider._id) && v.providerServiceId) {
+                    const fresh = remoteMap.get(String(v.providerServiceId));
+                    if (fresh && (syncExistingOnly || selectedIdSet.size === 0 || selectedIdSet.has(fresh.externalServiceId))) {
+                        v.providerRate = fresh.costInr;
+                        v.price = fresh.sellPriceInr;
+                        v.minQty = fresh.minQty;
+                        v.maxQty = fresh.maxQty;
+                        v.supportsRefill = fresh.supportsRefill;
+                        v.supportsCancel = fresh.supportsCancel;
+                        if (fresh.refill) v.refill = fresh.refill;
+                        dirty = true;
+                        updatedCount += 1;
+                    }
+                }
+            }
+            if (dirty) await doc.save();
+        }
+
+        if (!syncExistingOnly) {
+            const toImport = selectedIdSet.size > 0
+                ? mapped.filter((m) => selectedIdSet.has(m.externalServiceId))
+                : [];
+
+            // Group selected remote services by (platform, category)
+            const grouped = new Map();
+            toImport.forEach((item) => {
+                const key = `${item.platform.toLowerCase()}|||${item.category.toLowerCase()}`;
+                if (!grouped.has(key)) grouped.set(key, { platform: item.platform, category: item.category, items: [] });
+                grouped.get(key).items.push(item);
+            });
+
+            for (const group of grouped.values()) {
+                await ensureSmmPlatformExists(group.platform);
+                let targetDoc = await SmmService.findOne({
+                    platform: new RegExp(`^${escapeRegex(group.platform)}$`, 'i'),
+                    category: new RegExp(`^${escapeRegex(group.category)}$`, 'i')
+                });
+
+                const existingVariantExtIds = new Set(
+                    (targetDoc?.variants || [])
+                        .filter((v) => String(v.providerId || '') === String(provider._id))
+                        .map((v) => String(v.providerServiceId || ''))
+                );
+
+                const newVariants = [];
+                for (const item of group.items) {
+                    if (existingVariantExtIds.has(item.externalServiceId)) continue;
+                    globalMaxId += 1;
+                    newVariants.push(normalizeSmmVariant({
+                        variantId: globalMaxId,
+                        name: item.name,
+                        speed: item.speed || '',
+                        refill: item.refill,
+                        hasDynamicInput: item.hasDynamicInput,
+                        inputType: item.inputType,
+                        inputLabel: item.inputLabel,
+                        price: item.sellPriceInr,
+                        minQty: item.minQty,
+                        maxQty: item.maxQty,
+                        providerId: provider._id,
+                        providerServiceId: item.externalServiceId,
+                        providerRate: item.costInr,
+                        providerType: item.providerType,
+                        supportsRefill: item.supportsRefill,
+                        supportsCancel: item.supportsCancel
+                    }));
+                }
+
+                if (!newVariants.length) continue;
+
+                if (targetDoc) {
+                    targetDoc.variants.push(...newVariants);
+                    await targetDoc.save();
+                } else {
+                    globalMaxId += 1;
+                    await SmmService.create({
+                        serviceId: globalMaxId,
+                        legacyServiceIds: [buildSmmServiceId(group.platform, group.category)],
+                        platform: group.platform,
+                        category: group.category,
+                        description: `Synced via ${provider.name} API v2`,
+                        variants: newVariants
+                    });
+                }
+                createdCount += newVariants.length;
+            }
+        }
+
+        provider.lastSyncedAt = new Date();
+        provider.lastError = '';
+        await provider.save();
+
+        res.json({
+            success: true,
+            createdCount,
+            updatedCount,
+            provider: serializeSmmProviderForAdmin(provider),
+            message: `Imported ${createdCount} new service(s) and updated ${updatedCount} existing price(s)!`
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message || 'Service import failed' });
+    }
+});
+
+const activeSmmForwardOrderLocks = new Set();
+
+function mapProviderOrderStatusToVibeWorkStatus(remoteStatus = '') {
+    const low = String(remoteStatus || '').trim().toLowerCase();
+    if (!low) return '';
+    if (low === 'completed') return 'Completed';
+    if (low === 'partial' || low === 'canceled' || low === 'cancelled' || low === 'refunded') return 'Review';
+    if (low === 'in progress' || low === 'processing' || low === 'pending') return 'In Progress';
+    return '';
+}
+
+async function tryAutoForwardSmmOrderToProvider(orderDocOrId, { forceRetry = false } = {}) {
+    const rawOrderId = typeof orderDocOrId === 'string' ? orderDocOrId : orderDocOrId?.orderId;
+    if (!rawOrderId) return { skipped: true, reason: 'missing_order_id' };
+    if (activeSmmForwardOrderLocks.has(rawOrderId)) return { skipped: true, reason: 'locked' };
+    activeSmmForwardOrderLocks.add(rawOrderId);
+
+    try {
+        const order = await Order.findOne({ orderId: rawOrderId });
+        if (!order || order.orderType !== 'smm') return { skipped: true, reason: 'not_smm' };
+        if (order.providerOrderId && !forceRetry) return { skipped: true, reason: 'already_forwarded', providerOrderId: order.providerOrderId };
+
+        let variantDoc = null;
+        if (order.selectedVariantId) {
+            const svc = await SmmService.findOne({ 'variants.variantId': Number(order.selectedVariantId) }).lean();
+            variantDoc = (svc?.variants || []).find((v) => Number(v.variantId) === Number(order.selectedVariantId)) || null;
+        }
+        if (!variantDoc?.providerId || !variantDoc?.providerServiceId) {
+            return { skipped: true, reason: 'manual_service_no_provider' };
+        }
+
+        const provider = await SmmProvider.findById(variantDoc.providerId);
+        if (!provider || (!provider.isActive && !forceRetry)) {
+            return { skipped: true, reason: 'provider_inactive' };
+        }
+        if (!provider.autoForwardOrders && !forceRetry) {
+            return { skipped: true, reason: 'auto_forward_disabled' };
+        }
+
+        const targetLink = trimSmmText(order.targetLink || order.instaLink);
+        const qty = Number(order.quantity || 0);
+        if (!targetLink || qty <= 0) {
+            order.providerError = 'Missing target link or quantity for API forwarding.';
+            await order.save();
+            return { ok: false, error: order.providerError };
+        }
+
+        const params = {
+            service: variantDoc.providerServiceId,
+            link: targetLink,
+            quantity: qty
+        };
+        if (order.extraInput && /comment|mention|custom/i.test(String(variantDoc.providerType || '') + ' ' + String(order.selectedVariantName || ''))) {
+            params.comments = String(order.extraInput).trim();
+        }
+        if (order.isDripFeed && Number(order.runs || 0) > 1) {
+            params.runs = Number(order.runs);
+            params.interval = Math.max(1, Number(order.interval || 60));
+            params.quantity = Number(order.quantityPerRun || Math.floor(qty / Number(order.runs)) || qty);
+        }
+
+        const resData = await callSmmProviderApi(provider, 'add', params);
+        const extOrderId = String(resData?.order || '').trim();
+        if (!extOrderId) {
+            throw new Error(`Provider did not return an order ID: ${JSON.stringify(resData)}`);
+        }
+
+        order.providerId = provider._id;
+        order.providerName = provider.name;
+        order.providerServiceId = String(variantDoc.providerServiceId);
+        order.providerOrderId = extOrderId;
+        order.providerStatus = 'Pending';
+        order.providerError = '';
+        order.providerLastCheckedAt = new Date();
+        order.workStatus = 'In Progress';
+        order.status = 'In Progress';
+        await order.save();
+
+        console.log(`🔌 [SMM Bridge] Forwarded ${order.orderId} -> ${provider.name} (#${extOrderId})`);
+        return { ok: true, providerOrderId: extOrderId, providerName: provider.name };
+    } catch (err) {
+        const errMsg = err?.message || 'Forward failed';
+        try {
+            await Order.updateOne({ orderId: rawOrderId }, { $set: { providerError: errMsg } });
+        } catch (_e) { }
+        console.error(`❌ [SMM Bridge] Auto-forward failed for ${rawOrderId}:`, errMsg);
+        return { ok: false, error: errMsg };
+    } finally {
+        activeSmmForwardOrderLocks.delete(rawOrderId);
+    }
+}
+
+async function syncSmmOrderStatusFromProvider(order) {
+    if (!order || !order.providerId || !order.providerOrderId) {
+        throw new Error('Order has no linked providerOrderId.');
+    }
+    const provider = await SmmProvider.findById(order.providerId);
+    if (!provider) throw new Error('Linked provider not found.');
+
+    const st = await callSmmProviderApi(provider, 'status', { order: order.providerOrderId });
+    order.providerStatus = trimSmmText(st?.status, order.providerStatus || 'In progress');
+    if (st?.charge !== undefined) {
+        const rawCharge = Number(st.charge);
+        if (Number.isFinite(rawCharge)) {
+            order.providerCharge = provider.currency === 'USD'
+                ? Number((rawCharge * Number(provider.usdToInrRate || 85)).toFixed(2))
+                : Number(rawCharge.toFixed(2));
+        }
+    }
+    if (st?.remains !== undefined && Number.isFinite(Number(st.remains))) {
+        order.providerRemains = Number(st.remains);
+    }
+    if (st?.start_count !== undefined && Number.isFinite(Number(st.start_count))) {
+        order.providerStartCount = Number(st.start_count);
+    }
+    order.providerError = '';
+    order.providerLastCheckedAt = new Date();
+
+    const mappedWork = mapProviderOrderStatusToVibeWorkStatus(order.providerStatus);
+    if (mappedWork) {
+        order.workStatus = mappedWork;
+        order.status = mappedWork;
+    }
+    await order.save();
+    return order;
+}
+
+app.post('/api/admin/smm/orders/:orderId/forward', checkAuth, async (req, res) => {
+    try {
+        if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+        const result = await tryAutoForwardSmmOrderToProvider(req.params.orderId, { forceRetry: true });
+        if (!result.ok) {
+            return res.status(400).json({ success: false, error: result.error || result.reason || 'Forward failed' });
+        }
+        res.json({ success: true, ...result, message: `Order forwarded to ${result.providerName} (#${result.providerOrderId})` });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+app.post('/api/admin/smm/orders/:orderId/sync-status', checkAuth, async (req, res) => {
+    try {
+        if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+        const order = await Order.findOne({ orderId: req.params.orderId });
+        if (!order) return res.status(404).json({ success: false, error: 'Order not found.' });
+        const updated = await syncSmmOrderStatusFromProvider(order);
+        res.json({ success: true, providerStatus: updated.providerStatus, workStatus: updated.workStatus, order: updated });
+    } catch (e) {
+        res.status(400).json({ success: false, error: e.message || 'Status sync failed' });
+    }
+});
+
+app.post('/api/admin/smm/orders/:orderId/refill', checkAuth, async (req, res) => {
+    try {
+        if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+        const order = await Order.findOne({ orderId: req.params.orderId });
+        if (!order || !order.providerId || !order.providerOrderId) {
+            return res.status(400).json({ success: false, error: 'Order is not linked to an external provider order.' });
+        }
+        const provider = await SmmProvider.findById(order.providerId);
+        if (!provider) return res.status(404).json({ success: false, error: 'Provider not found.' });
+        const refillRes = await callSmmProviderApi(provider, 'refill', { order: order.providerOrderId });
+        res.json({ success: true, refill: refillRes, message: 'Refill triggered with provider!' });
+    } catch (e) {
+        res.status(400).json({ success: false, error: e.message || 'Refill failed' });
+    }
+});
+
+async function initEnvSmmProvider() {
+    try {
+        const envUrl = normalizeSmmProviderUrl(process.env.SMM_PROVIDER_URL);
+        const envKey = trimSmmText(process.env.SMM_PROVIDER_KEY);
+        if (!envUrl || !envKey) return;
+        const existing = await SmmProvider.findOne({ apiUrl: envUrl });
+        if (existing) return;
+        const prov = new SmmProvider({
+            name: trimSmmText(process.env.SMM_PROVIDER_NAME, 'Smmreseller.in'),
+            apiUrl: envUrl,
+            apiKey: encryptGatewaySecret(envKey),
+            currency: String(process.env.SMM_PROVIDER_CURRENCY || 'INR').toUpperCase() === 'USD' ? 'USD' : 'INR',
+            usdToInrRate: Math.max(1, Number(process.env.SMM_PROVIDER_USD_RATE || 85)),
+            markupPercent: Math.max(0, Number(process.env.SMM_PROVIDER_MARKUP || 35)),
+            minSellPrice: Math.max(0, Number(process.env.SMM_PROVIDER_MIN_PRICE || 1)),
+            isActive: true,
+            autoForwardOrders: true
+        });
+        try {
+            const bal = await callSmmProviderApi(prov, 'balance');
+            if (Number.isFinite(Number(bal?.balance))) {
+                prov.lastBalance = Number(bal.balance);
+                prov.lastBalanceCurrency = trimSmmText(bal?.currency, prov.currency);
+            }
+        } catch (_e) { }
+        await prov.save();
+        console.log(`🔌 Auto-seeded SMM Provider "${prov.name}" from environment config.`);
+    } catch (err) {
+        console.warn('initEnvSmmProvider skipped:', err?.message || err);
+    }
+}
+
+function startSmmProviderStatusSyncWorker() {
+    const runSync = async () => {
+        try {
+            const activeOrders = await Order.find({
+                orderType: 'smm',
+                providerId: { $ne: null },
+                providerOrderId: { $nin: ['', null] },
+                workStatus: { $in: ['Work Pending', 'In Progress', 'Processing'] }
+            }).limit(20);
+
+            for (const order of activeOrders) {
+                try {
+                    await syncSmmOrderStatusFromProvider(order);
+                } catch (_err) { }
+            }
+        } catch (err) {
+            console.error('SMM Provider Status Sync Worker Error:', err?.message || err);
+        }
+    };
+    setTimeout(runSync, 20000);
+    setInterval(runSync, 3 * 60 * 1000);
+}
 
 // 1. Get Reviews
 app.get('/api/reviews', async (req, res) => {
@@ -9230,6 +10036,9 @@ async function getInvoiceBuffer(order) {
 async function dispatchWhatsAppInvoice(existingOrder) {
     try {
         console.log("🚀 WhatsApp Dispatch Triggered for Order:", existingOrder.orderId);
+        if (existingOrder?.orderType === 'smm' && /^paid/i.test(String(existingOrder.paymentStatus || '')) && !existingOrder.providerOrderId) {
+            tryAutoForwardSmmOrderToProvider(existingOrder).catch(() => {});
+        }
 
         if (false) { // waSocket check removed for OpenWA migration
             console.log("⚠️ WhatsApp Socket not active. Skipping invoice dispatch.");
