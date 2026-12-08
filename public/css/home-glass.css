@@ -819,11 +819,12 @@ body.home-glass-v2 .ref-footer-links a:hover {
     body.home-glass-v2 .home {
         grid-template-columns: 1fr;
         text-align: center;
-        padding-top: 38px;
+        padding: 26px 18px 20px !important;
+        gap: 22px;
     }
 
     body.home-glass-v2 .home-content {
-        margin: 0 auto;
+        margin: 0 auto !important;
     }
 
     body.home-glass-v2 .hero-accent-line,
@@ -2444,5 +2445,157 @@ body.home-glass-v2 .quick-brief-btn:hover {
     body.home-glass-v2 .quick-brief-row {
         flex-direction: column;
         align-items: stretch;
+    }
+}
+
+/* ==========================================================================
+   FINAL MOBILE OVERRIDES (Overrides style.css mobile section rules cleanly)
+   ========================================================================== */
+@media (max-width: 768px) {
+    body.home-glass-v2 .platform-trust-strip {
+        padding: 8px 14px 20px !important;
+    }
+
+    body.home-glass-v2 .ref-services-section {
+        padding: 16px 16px 18px !important;
+    }
+
+    body.home-glass-v2 .industries-section {
+        padding: 10px 16px 20px !important;
+    }
+
+    body.home-glass-v2 .why-banner-wrap {
+        padding: 10px 16px 22px !important;
+    }
+
+    body.home-glass-v2 .results-bento-section {
+        padding: 14px 16px 22px !important;
+    }
+
+    body.home-glass-v2 .quick-brief-section {
+        padding: 6px 16px 22px !important;
+    }
+
+    body.home-glass-v2 .reviews {
+        padding: 20px 16px 24px !important;
+    }
+
+    body.home-glass-v2 .home-blogs-section {
+        padding: 14px 16px 24px !important;
+    }
+
+    body.home-glass-v2 .home-faq-section {
+        padding: 10px 16px 24px !important;
+    }
+
+    body.home-glass-v2 .bottom-cta-section {
+        padding: 6px 16px 22px !important;
+    }
+}
+
+@media (max-width: 640px) {
+    body.home-glass-v2 .global-nav {
+        width: calc(100% - 16px);
+        top: 8px;
+        padding: 8px 12px !important;
+    }
+
+    body.home-glass-v2 .global-nav .logo-img {
+        height: 30px;
+    }
+
+    body.home-glass-v2 .global-nav .nav-actions {
+        gap: 10px;
+    }
+
+    body.home-glass-v2 .global-nav .btn-login {
+        padding: 6px 13px;
+        font-size: 0.78rem;
+    }
+
+    body.home-glass-v2 .home {
+        padding: 20px 14px 14px !important;
+        gap: 14px;
+    }
+
+    body.home-glass-v2 .hero-accent-line {
+        margin-bottom: 12px;
+    }
+
+    body.home-glass-v2 .home-content h1 {
+        font-size: clamp(1.88rem, 7.6vw, 2.35rem);
+        margin-bottom: 10px;
+    }
+
+    body.home-glass-v2 .home-content p {
+        font-size: 0.9rem;
+        margin-bottom: 16px;
+    }
+
+    body.home-glass-v2 .buttons {
+        flex-direction: row !important;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 6px;
+    }
+
+    body.home-glass-v2 .home .btn-ref-primary,
+    body.home-glass-v2 .home .btn-ref-glass {
+        padding: 10px 16px;
+        font-size: 0.83rem;
+    }
+
+    body.home-glass-v2 .scroll-down {
+        display: none;
+    }
+
+    body.home-glass-v2 .home-image {
+        overflow: visible;
+    }
+
+    body.home-glass-v2 .hero-analytics-scene {
+        width: 360px;
+        max-width: none;
+        flex-shrink: 0;
+        height: 305px;
+        transform: scale(0.84);
+        transform-origin: top center;
+        margin: 0 auto -36px;
+    }
+
+    body.home-glass-v2 .hero-orbit-svg {
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    body.home-glass-v2 .platform-trust-kicker {
+        margin-bottom: 10px;
+        font-size: 0.66rem;
+        letter-spacing: 0.1em;
+    }
+
+    body.home-glass-v2 .platform-trust-row {
+        gap: 7px;
+    }
+
+    body.home-glass-v2 .platform-chip {
+        padding: 6px 11px;
+        font-size: 0.72rem;
+        gap: 5px;
+    }
+
+    body.home-glass-v2 .platform-chip i {
+        font-size: 0.84rem;
+    }
+
+    body.home-glass-v2 .quick-goal-chips {
+        gap: 7px;
+    }
+
+    body.home-glass-v2 .quick-goal-chip {
+        padding: 7px 12px;
+        font-size: 0.75rem;
     }
 }
