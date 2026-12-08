@@ -4023,10 +4023,24 @@ app.post('/api/client/my-orders', checkAuth, async (req, res) => {
             providerId, providerName, providerServiceId, providerOrderId,
             providerCharge, providerError, ...clientOrder
         }) => {
+            if (String(clientOrder.providerStatus || '').toLowerCase() === 'partial' && String(clientOrder.status || '').toLowerCase() === 'review') {
+                clientOrder.status = 'Partial';
+                clientOrder.workStatus = 'Partial';
+            }
             if (!clientOrder.cancelReason && providerError && isProviderServiceUnavailableError(providerError)) {
                 clientOrder.status = 'Cancelled';
                 clientOrder.workStatus = 'Cancelled';
                 clientOrder.cancelReason = GENERIC_SMM_UNAVAILABLE_REASON;
+            }
+            if (String(clientOrder.status || '').toLowerCase() === 'partial' && !clientOrder.cancelReason) {
+                const qty = Number(clientOrder.quantity || 0);
+                const remains = Math.max(0, Math.min(qty, Number(clientOrder.providerRemains ?? qty)));
+                const delivered = Math.max(0, qty - remains);
+                const paidAmt = Number(clientOrder.finalAmount || clientOrder.orderAmount || 0);
+                const refundAmt = qty > 0 && paidAmt > 0 ? Number(((remains / qty) * paidAmt).toFixed(2)) : 0;
+                clientOrder.deliveredQuantity = delivered;
+                clientOrder.partialRefundAmount = refundAmt;
+                clientOrder.cancelReason = `Partially completed (${delivered.toLocaleString()} of ${qty.toLocaleString()} delivered, ${remains.toLocaleString()} remaining).${clientOrder.partialRefundCredited && refundAmt > 0 ? ` ₹${refundAmt} refunded to your VibeSphere Wallet.` : (refundAmt > 0 ? ` Eligible refund: ₹${refundAmt} — contact support for instant wallet credit.` : '')}`;
             }
             return clientOrder;
         });
@@ -4175,6 +4189,9 @@ const orderSchema = new mongoose.Schema({
     providerError: { type: String, default: '' },
     providerLastCheckedAt: { type: Date, default: null },
     cancelReason: { type: String, default: '' },
+    deliveredQuantity: { type: Number, default: 0 },
+    partialRefundAmount: { type: Number, default: 0 },
+    partialRefundCredited: { type: Boolean, default: false },
 
     // 🟢 NAYA: Commission Engine Fields
     assignedStaff: { type: String, default: '' }, // Staff ka email jisne pitch kiya tha
@@ -8525,9 +8542,64 @@ function mapProviderOrderStatusToVibeWorkStatus(remoteStatus = '') {
     if (!low) return '';
     if (low === 'completed') return 'Completed';
     if (low === 'canceled' || low === 'cancelled' || low === 'refunded') return 'Cancelled';
-    if (low === 'partial') return 'Review';
+    if (low === 'partial') return 'Partial';
     if (low === 'in progress' || low === 'processing' || low === 'pending') return 'In Progress';
     return '';
+}
+
+async function applyPartialOrCancelledSettlement(order, kind = 'Partial') {
+    if (!order || !order._id) return order;
+    const qty = Math.max(0, Number(order.quantity || 0));
+    const rawRemains = kind === 'Cancelled' && (order.providerRemains === undefined || order.providerRemains === null || Number(order.providerRemains) === 0)
+        ? qty
+        : Math.max(0, Math.min(qty, Number(order.providerRemains || 0)));
+    const delivered = Math.max(0, qty - rawRemains);
+    const paidAmt = Number(order.finalAmount || order.orderAmount || 0);
+    const refundAmt = qty > 0 && paidAmt > 0 ? Number(((rawRemains / qty) * paidAmt).toFixed(2)) : 0;
+
+    order.deliveredQuantity = delivered;
+    order.partialRefundAmount = refundAmt;
+
+    // Atomically credit undelivered amount once to logged-in client's VibeSphere Wallet if paid
+    if (order.userId && refundAmt > 0 && /^paid/i.test(String(order.paymentStatus || '')) && !order.partialRefundCredited) {
+        try {
+            const locked = await Order.findOneAndUpdate(
+                { _id: order._id, partialRefundCredited: { $ne: true } },
+                { $set: { partialRefundCredited: true, partialRefundAmount: refundAmt, deliveredQuantity: delivered } },
+                { new: true }
+            );
+            if (locked) {
+                const updatedUser = await User.findByIdAndUpdate(
+                    order.userId,
+                    { $inc: { walletBalance: refundAmt } },
+                    { new: true }
+                );
+                if (updatedUser) {
+                    const refundTxn = new Transaction({
+                        userId: updatedUser._id,
+                        type: 'Credit',
+                        amount: refundAmt,
+                        description: `${kind} Refund for Order ${order.orderId} (${rawRemains} of ${qty} undelivered)`,
+                        status: 'Success'
+                    });
+                    refundTxn.transactionId = `#RFD-${refundTxn._id.toString().slice(-8).toUpperCase()}`;
+                    await refundTxn.save().catch(() => {});
+                    order.partialRefundCredited = true;
+                }
+            }
+        } catch (rfdErr) {
+            console.error(`❌ [SMM Refund] Wallet credit error for ${order.orderId}:`, rfdErr?.message || rfdErr);
+        }
+    }
+
+    if (kind === 'Partial') {
+        order.cancelReason = `Partially completed (${delivered.toLocaleString()} of ${qty.toLocaleString()} delivered, ${rawRemains.toLocaleString()} remaining).${order.partialRefundCredited && refundAmt > 0 ? ` ₹${refundAmt} has been automatically refunded to your VibeSphere Wallet.` : (refundAmt > 0 ? ` Refund of ₹${refundAmt} is eligible — please contact support.` : '')}`;
+    } else {
+        order.cancelReason = order.partialRefundCredited && refundAmt > 0
+            ? `This service is temporarily unavailable due to server maintenance. ₹${refundAmt} has been automatically refunded to your VibeSphere Wallet.`
+            : GENERIC_SMM_UNAVAILABLE_REASON;
+    }
+    return order;
 }
 
 async function tryAutoForwardSmmOrderToProvider(orderDocOrId, { forceRetry = false } = {}) {
@@ -8611,13 +8683,16 @@ async function tryAutoForwardSmmOrderToProvider(orderDocOrId, { forceRetry = fal
     } catch (err) {
         const errMsg = err?.message || 'Forward failed';
         try {
-            const upd = { providerError: errMsg };
-            if (isProviderServiceUnavailableError(errMsg)) {
-                upd.status = 'Cancelled';
-                upd.workStatus = 'Cancelled';
-                upd.cancelReason = GENERIC_SMM_UNAVAILABLE_REASON;
+            const targetOrder = await Order.findOne({ orderId: rawOrderId });
+            if (targetOrder) {
+                targetOrder.providerError = errMsg;
+                if (isProviderServiceUnavailableError(errMsg)) {
+                    targetOrder.status = 'Cancelled';
+                    targetOrder.workStatus = 'Cancelled';
+                    await applyPartialOrCancelledSettlement(targetOrder, 'Cancelled');
+                }
+                await targetOrder.save();
             }
-            await Order.updateOne({ orderId: rawOrderId }, { $set: upd });
         } catch (_e) { }
         console.error(`❌ [SMM Bridge] Auto-forward failed for ${rawOrderId}:`, errMsg);
         return { ok: false, error: errMsg };
@@ -8656,8 +8731,8 @@ async function syncSmmOrderStatusFromProvider(order) {
     if (mappedWork) {
         order.workStatus = mappedWork;
         order.status = mappedWork;
-        if (mappedWork === 'Cancelled' && !order.cancelReason) {
-            order.cancelReason = GENERIC_SMM_UNAVAILABLE_REASON;
+        if (mappedWork === 'Partial' || mappedWork === 'Cancelled') {
+            await applyPartialOrCancelledSettlement(order, mappedWork);
         }
     }
     await order.save();

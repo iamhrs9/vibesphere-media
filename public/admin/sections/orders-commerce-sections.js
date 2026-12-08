@@ -187,6 +187,7 @@
                                     <option value="In Progress" ${isInProgress ? 'selected' : ''}>In Progress</option>
                                     <option value="Completed" ${workStatus === 'Completed' ? 'selected' : ''}>Completed</option>
                                     <option value="Review" ${workStatus === 'Review' ? 'selected' : ''}>Client Review</option>
+                                    <option value="Partial" ${workStatus === 'Partial' ? 'selected' : ''}>Partial</option>
                                     <option value="Cancelled" ${workStatus === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
                                 </select>
                                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -200,6 +201,7 @@
                                         : ''}
                                 </div>
                                 ${order.providerOrderId ? `<div style="font-size:0.74rem;color:#4338ca;background:#eef2ff;padding:4px 8px;border-radius:8px;font-weight:600;">🔌 ${escapeHtml(order.providerName || 'Provider')} #${escapeHtml(order.providerOrderId)} • ${escapeHtml(order.providerStatus || 'Pending')}${order.providerRemains ? ` (Remains: ${order.providerRemains})` : ''}</div>` : ''}
+                                ${order.partialRefundAmount > 0 ? `<div style="font-size:0.74rem;color:#92400e;background:#fef3c7;padding:4px 8px;border-radius:8px;font-weight:600;">💸 Delivered: ${Number(order.deliveredQuantity || 0)}/${Number(order.quantity || 0)} • Refund: ₹${Number(order.partialRefundAmount).toFixed(2)} ${order.partialRefundCredited ? '(Wallet Credited ✅)' : '(Pending)'}</div>` : ''}
                                 ${order.providerError ? `<div style="font-size:0.74rem;color:#b91c1c;background:#fef2f2;padding:4px 8px;border-radius:8px;font-weight:600;">⚠️ API: ${escapeHtml(order.providerError)}</div>` : ''}
                             </div>
                         </td>
@@ -297,6 +299,7 @@
                                     <option value="In Progress" ${isInProgress ? 'selected' : ''}>In Progress</option>
                                     <option value="Completed" ${workStatus === 'Completed' ? 'selected' : ''}>Completed</option>
                                     <option value="Review" ${workStatus === 'Review' ? 'selected' : ''}>Client Review</option>
+                                    <option value="Partial" ${workStatus === 'Partial' ? 'selected' : ''}>Partial</option>
                                     <option value="Cancelled" ${workStatus === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
                                 </select>
                                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -310,6 +313,7 @@
                                         : ''}
                                 </div>
                                 ${order.providerOrderId ? `<div style="font-size:0.74rem;color:#4338ca;background:#eef2ff;padding:4px 8px;border-radius:8px;font-weight:600;">🔌 ${escapeHtml(order.providerName || 'Provider')} #${escapeHtml(order.providerOrderId)} • ${escapeHtml(order.providerStatus || 'Pending')}${order.providerRemains ? ` (Remains: ${order.providerRemains})` : ''}</div>` : ''}
+                                ${order.partialRefundAmount > 0 ? `<div style="font-size:0.74rem;color:#92400e;background:#fef3c7;padding:4px 8px;border-radius:8px;font-weight:600;">💸 Delivered: ${Number(order.deliveredQuantity || 0)}/${Number(order.quantity || 0)} • Refund: ₹${Number(order.partialRefundAmount).toFixed(2)} ${order.partialRefundCredited ? '(Wallet Credited ✅)' : '(Pending)'}</div>` : ''}
                                 ${order.providerError ? `<div style="font-size:0.74rem;color:#b91c1c;background:#fef2f2;padding:4px 8px;border-radius:8px;font-weight:600;">⚠️ API: ${escapeHtml(order.providerError)}</div>` : ''}
                             </div>
                         </td>

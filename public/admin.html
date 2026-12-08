@@ -1819,7 +1819,7 @@
                     const normalized = String(status || '').toLowerCase();
                     if (['approved', 'published', 'active', 'paid', 'done', 'completed'].includes(normalized)) return 'completed';
                     if (['processing', 'in progress', 'review', 'work pending', 'pending'].includes(normalized)) return 'processing';
-                    if (['banned', 'rejected', 'denied', 'inactive'].includes(normalized)) return 'banned';
+                    if (['banned', 'rejected', 'denied', 'inactive', 'cancelled', 'canceled'].includes(normalized)) return 'banned';
                     if (['draft'].includes(normalized)) return 'draft';
                     return 'pending';
                 }
