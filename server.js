@@ -7716,7 +7716,10 @@ app.get('/api/smm/rates', optionalAuth, async (req, res) => {
                 description: /^Synced via .+ API v2$/i.test(String(doc.description || '').trim())
                     ? `Verified ${doc.platform || 'Social Media'} — ${doc.category || 'Growth'} service with automated instant processing.`
                     : (doc.description || ''),
-                variants: (doc.variants || []).map(({ providerId, providerServiceId, providerRate, providerType, ...pub }) => pub)
+                variants: (doc.variants || []).map(({ providerId, providerServiceId, providerRate, providerType, ...pub }) => ({
+                    ...pub,
+                    description: pub.description ? sanitizeProviderServiceDescription(pub.description) : pub.description
+                }))
             }));
         res.json({ success: true, rates });
     } catch (e) {
@@ -8078,9 +8081,17 @@ function sanitizeProviderServiceDescription(rawHtmlOrText = '', providerName = '
         .replace(/&quot;/gi, '"')
         .replace(/&#39;/gi, "'");
 
+    // Replace any third-party supplier WhatsApp links/phone numbers with VibeSphere support WhatsApp (7597028072)
+    text = text
+        .replace(/https?:\/\/(?:api\.whatsapp\.com\/send\?phone=|wa\.me\/)\d{10,15}[^\s<]*/gi, 'https://wa.me/917597028072')
+        .replace(/(?:^|[\s:(\-])(?:\+?91[\s-]?)?[6-9]\d{9}\b/g, (m) => {
+            const lead = /^[\s:(\-]/.test(m) ? m[0] : '';
+            return `${lead}7597028072`;
+        });
+
     // Strip any supplier domains / links / telegram promos so white-label branding stays clean
     text = text
-        .replace(/https?:\/\/(?:www\.)?(?!(?:instagram\.com|youtube\.com|youtu\.be|facebook\.com|fb\.com|x\.com|twitter\.com|t\.me|telegram\.me|tiktok\.com|linkedin\.com|open\.spotify\.com|snapchat\.com|threads\.net)\b)[^\s<]+/gi, '')
+        .replace(/https?:\/\/(?:www\.)?(?!(?:instagram\.com|youtube\.com|youtu\.be|facebook\.com|fb\.com|x\.com|twitter\.com|tiktok\.com|linkedin\.com|open\.spotify\.com|snapchat\.com|threads\.net|wa\.me\/917597028072)\b)[^\s<]+/gi, '')
         .replace(/\b[a-z0-9-]+smm[a-z0-9.-]*\.[a-z]{2,}\b/gi, '')
         .replace(/\bsmmreseller(?:\.in|\.com)?\b/gi, '');
 
