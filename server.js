@@ -30,6 +30,7 @@ const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
 const nodemailer = require('nodemailer');
 const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');
+const zlib = require('zlib');
 const fs = require('fs');
 const bcrypt = require('bcryptjs'); // Using bcryptjs for compatibility
 const multer = require('multer');
@@ -343,6 +344,56 @@ app.use(cors(corsOptions));
 // This is required so browsers get Access-Control-Allow-Credentials: true on preflight
 app.options('*', cors(corsOptions));
 app.use(cookieParser());
+
+// Lightweight built-in Gzip compression for faster HTML / CSS / JS / JSON delivery
+app.use((req, res, next) => {
+    const acceptEnc = String(req.headers['accept-encoding'] || '');
+    if (!/\bgzip\b/i.test(acceptEnc) || req.path.startsWith('/api/download-')) {
+        return next();
+    }
+    const origSend = res.send.bind(res);
+    const origJson = res.json.bind(res);
+    const shouldCompressType = (ct) => /text\/|javascript|json|xml|svg/i.test(String(ct || ''));
+
+    const sendCompressed = (body, isJson) => {
+        if (res.headersSent || res.getHeader('Content-Encoding')) {
+            return isJson ? origJson(body) : origSend(body);
+        }
+        const payload = isJson ? JSON.stringify(body) : body;
+        const buf = Buffer.isBuffer(payload) ? payload : (typeof payload === 'string' ? Buffer.from(payload, 'utf8') : null);
+        if (!buf || buf.length < 1024) {
+            if (isJson && !res.getHeader('Content-Type')) {
+                res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            }
+            return origSend(payload);
+        }
+        if (isJson && !res.getHeader('Content-Type')) {
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        }
+        const ct = res.getHeader('Content-Type');
+        if (ct && !shouldCompressType(ct)) {
+            return origSend(body);
+        }
+        zlib.gzip(buf, (err, zipped) => {
+            if (err || !zipped || zipped.length >= buf.length) {
+                return origSend(buf);
+            }
+            res.setHeader('Content-Encoding', 'gzip');
+            res.setHeader('Vary', 'Accept-Encoding');
+            res.setHeader('Content-Length', zipped.length);
+            res.end(zipped);
+        });
+    };
+
+    res.json = (body) => sendCompressed(body, true);
+    res.send = (body) => {
+        if (typeof body === 'object' && body !== null && !Buffer.isBuffer(body)) {
+            return sendCompressed(body, true);
+        }
+        return sendCompressed(body, false);
+    };
+    next();
+});
 
 function isDummyPhoneNumber(phoneStr) {
     if (!phoneStr) return true;
@@ -2229,7 +2280,7 @@ function buildWelcomeGuideHtml({
         <div class="credentials-strip">
             <div class="credentials-box">
                 <div class="label">Login Portal</div>
-                <div class="value">vibespheremedia.in/staff-login.html</div>
+                <div class="value">vibespheremedia.in/staff-login</div>
             </div>
             <div class="credentials-box">
                 <div class="label">Official Login ID</div>
@@ -2966,6 +3017,28 @@ function sanitizePublicHtmlForOwnerPrivacy(html) {
     return maskOwnerNameText(out);
 }
 
+app.use((req, res, next) => {
+    if ((req.method !== 'GET' && req.method !== 'HEAD') || req.path.startsWith('/api/')) {
+        return next();
+    }
+    if (!/\.html?$/i.test(req.path)) {
+        return next();
+    }
+    const publicDir = path.resolve(__dirname, 'public');
+    const candidate = path.resolve(publicDir, req.path.replace(/^\/+/, ''));
+    const exists = candidate.startsWith(publicDir + path.sep)
+        && fs.existsSync(candidate)
+        && !fs.statSync(candidate).isDirectory();
+    if (!exists) return next();
+
+    const cleanPath = /^\/index\.html?$/i.test(req.path)
+        ? '/'
+        : req.path.replace(/\.html?$/i, '');
+    const qIdx = req.originalUrl.indexOf('?');
+    const qs = qIdx >= 0 ? req.originalUrl.slice(qIdx) : '';
+    return res.redirect(301, `${cleanPath}${qs}`);
+});
+
 app.get(['/about', '/about.html'], async (_req, res) => {
     try {
         const settings = await getOrCreateSiteSettings();
@@ -3185,12 +3258,22 @@ app.get('/rss.xml', async (req, res) => {
     }
 });
 
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html', 'htm'] }));
+app.use(express.static(path.join(__dirname, 'public'), {
+    extensions: ['html', 'htm'],
+    etag: true,
+    setHeaders: (res, filePath) => {
+        if (/\.html?$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'no-cache');
+        } else if (/\.(css|js|webp|png|jpg|jpeg|svg|woff2?)$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'public, max-age=3600');
+        }
+    }
+}));
 
 // Dynamic page routes (serve HTML shell, JS fetches data from API)
 const serveAdminDashboard = (_req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 app.get(['/admin', '/admin/'], serveAdminDashboard);
-app.get('/service/:id', (req, res) => res.sendFile(path.join(__dirname, 'public', 'service-detail.html')));
+app.get('/service/:id', (req, res) => res.sendFile(path.join(__dirname, 'public', 'service-details.html')));
 app.get('/package/:id', (req, res) => res.sendFile(path.join(__dirname, 'public', 'package-detail.html')));
 app.get('/cart', (req, res) => res.sendFile(path.join(__dirname, 'public', 'cart.html')));
 
@@ -3204,6 +3287,7 @@ if (mongoURI) {
             startDripFeedWorker();
             initEnvSmmProvider();
             startSmmProviderStatusSyncWorker();
+            startStalePendingOrderCleanupWorker();
             startAutoBlogWorker();
 
             // ==========================================
@@ -3284,6 +3368,8 @@ userSchema.pre('save', function (next) {
     next();
 });
 
+userSchema.index({ phone: 1 });
+userSchema.index({ date: -1 });
 const User = mongoose.model('User', userSchema);
 
 // ==========================================
@@ -3758,7 +3844,7 @@ app.post('/api/auth/send-magic-link', async (req, res) => {
 
         // 3. Magic Link URL (Yeh frontend ka page hoga jo hum banayenge)
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-        const magicLink = `${baseUrl}/magic-login.html?email=${email}&token=${rawToken}`;
+        const magicLink = `${baseUrl}/magic-login?email=${email}&token=${rawToken}`;
 
         // 4. Premium Slack-style Email Design
         let mailOptions = {
@@ -3967,6 +4053,42 @@ app.post('/api/auth/change-password', loginLimiter, async (req, res) => {
     } catch (e) { res.status(500).json({ success: false, message: "Error changing password." }); }
 });
 
+function isOrderPaymentPaid(paymentStatus = '') {
+    return /^(?:paid(?:\b.*)?|completed)$/i.test(String(paymentStatus || '').trim());
+}
+
+function isSmmOrderRefillEligible(order) {
+    if (!order || order.orderType !== 'smm') return false;
+    if (!isOrderPaymentPaid(order.paymentStatus)) return false;
+    const statusLower = String(order.workStatus || order.status || '').trim().toLowerCase();
+    if (!['completed', 'done'].includes(statusLower)) return false;
+    const refillText = String(order.selectedRefill || order.refill || '').trim();
+    if (!refillText) return false;
+    if (/^(?:no|none|n\/a|nil|no\s*refill|0|0\s*days?|-)$/i.test(refillText)) return false;
+    return true;
+}
+
+function getSmmRefillAvailability(order) {
+    const windowMs = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const completedAnchorRaw = order?.completedAt || order?.updatedAt || order?.createdAt;
+    const completedAnchorTs = completedAnchorRaw ? new Date(completedAnchorRaw).getTime() : 0;
+    const initialUnlockTs = Number.isFinite(completedAnchorTs) && completedAnchorTs > 0 ? completedAnchorTs + windowMs : 0;
+
+    const lastRefillTs = order?.lastRefillAt ? new Date(order.lastRefillAt).getTime() : 0;
+    const cooldownUnlockTs = Number.isFinite(lastRefillTs) && lastRefillTs > 0 ? lastRefillTs + windowMs : 0;
+
+    const unlockTs = Math.max(initialUnlockTs, cooldownUnlockTs);
+    const remainingMs = Math.max(0, unlockTs - now);
+    const waitType = cooldownUnlockTs >= initialUnlockTs && cooldownUnlockTs > now ? 'cooldown' : 'initial_wait';
+    return {
+        available: remainingMs <= 0,
+        unlockAt: unlockTs > 0 ? new Date(unlockTs).toISOString() : null,
+        remainingMs,
+        waitType
+    };
+}
+
 // 3. Get Client Orders (Dashboard)
 app.post('/api/client/my-orders', checkAuth, async (req, res) => {
     try {
@@ -4019,36 +4141,184 @@ app.post('/api/client/my-orders', checkAuth, async (req, res) => {
             }
         }
 
-        const myOrders = myOrdersRaw.map(({
-            providerId, providerName, providerServiceId, providerOrderId,
-            providerCharge, providerError, ...clientOrder
-        }) => {
-            if (String(clientOrder.providerStatus || '').toLowerCase() === 'partial' && String(clientOrder.status || '').toLowerCase() === 'review') {
-                clientOrder.status = 'Partial';
-                clientOrder.workStatus = 'Partial';
-            }
-            if (!clientOrder.cancelReason && providerError && isProviderServiceUnavailableError(providerError)) {
-                clientOrder.status = 'Cancelled';
-                clientOrder.workStatus = 'Cancelled';
-                clientOrder.cancelReason = GENERIC_SMM_UNAVAILABLE_REASON;
-            }
-            if (String(clientOrder.status || '').toLowerCase() === 'partial' && !clientOrder.cancelReason) {
-                const qty = Number(clientOrder.quantity || 0);
-                const remains = Math.max(0, Math.min(qty, Number(clientOrder.providerRemains ?? qty)));
-                const delivered = Math.max(0, qty - remains);
-                const paidAmt = Number(clientOrder.finalAmount || clientOrder.orderAmount || 0);
-                const refundAmt = qty > 0 && paidAmt > 0 ? Number(((remains / qty) * paidAmt).toFixed(2)) : 0;
-                clientOrder.deliveredQuantity = delivered;
-                clientOrder.partialRefundAmount = refundAmt;
-                clientOrder.cancelReason = `Partially completed (${delivered.toLocaleString()} of ${qty.toLocaleString()} delivered, ${remains.toLocaleString()} remaining).${clientOrder.partialRefundCredited && refundAmt > 0 ? ` ₹${refundAmt} refunded to your VibeSphere Wallet.` : (refundAmt > 0 ? ` Eligible refund: ₹${refundAmt} — contact support for instant wallet credit.` : '')}`;
-            }
-            return clientOrder;
-        });
+        const myOrders = myOrdersRaw.map((rawOrder) => sanitizeOrderForClient(rawOrder));
 
         res.json({ success: true, orders: myOrders });
     } catch (e) {
         console.error("Fetch Error in /api/client/my-orders:", e);
         res.status(500).json({ success: false, error: "Fetch Error" });
+    }
+});
+
+function doesUserOwnOrder(reqUser, order) {
+    if (!reqUser || !order) return false;
+    const reqUserId = reqUser._id ? String(reqUser._id) : '';
+    const reqEmail = String(reqUser.email || '').trim().toLowerCase();
+    const reqPhone = String(reqUser.phone || '').replace(/\D/g, '').slice(-10);
+    const ordUserId = order.userId ? String(order.userId) : '';
+    const ordEmail = String(order.email || '').trim().toLowerCase();
+    const ordPhone = String(order.phone || '').replace(/\D/g, '').slice(-10);
+    return Boolean(
+        (reqUserId && ordUserId && reqUserId === ordUserId)
+        || (reqEmail && ordEmail && reqEmail === ordEmail)
+        || (reqPhone && ordPhone && reqPhone.length === 10 && !isDummyPhoneNumber(reqPhone) && reqPhone === ordPhone)
+    );
+}
+
+function sanitizeOrderForClient(rawOrder) {
+    const plain = (rawOrder && typeof rawOrder.toObject === 'function') ? rawOrder.toObject() : { ...rawOrder };
+    const {
+        providerId, providerName, providerServiceId, providerOrderId,
+        providerCharge, providerError, ...clientOrder
+    } = plain;
+    clientOrder.canLiveSync = Boolean(providerId && providerOrderId);
+    clientOrder.refillEligible = isSmmOrderRefillEligible(plain);
+    if (clientOrder.refillEligible) {
+        const avail = getSmmRefillAvailability(plain);
+        clientOrder.refillAvailableAt = avail.unlockAt;
+        clientOrder.refillWaitType = avail.waitType;
+    }
+    if (!clientOrder.cancelReason && /^(?:failed|rejected)$/i.test(String(clientOrder.paymentStatus || ''))) {
+        clientOrder.cancelReason = 'Payment verification failed. Your payment proof could not be verified — please pay again or contact support with your UTR.';
+    }
+    if (String(clientOrder.providerStatus || '').toLowerCase() === 'partial' && String(clientOrder.status || '').toLowerCase() === 'review') {
+        clientOrder.status = 'Partial';
+        clientOrder.workStatus = 'Partial';
+    }
+    if (!clientOrder.cancelReason && providerError && isProviderServiceUnavailableError(providerError)) {
+        clientOrder.status = 'Cancelled';
+        clientOrder.workStatus = 'Cancelled';
+        clientOrder.cancelReason = GENERIC_SMM_UNAVAILABLE_REASON;
+    }
+    const qty = Number(clientOrder.quantity || 0);
+    if (qty > 0 && clientOrder.orderType === 'smm') {
+        const hasRemains = clientOrder.providerRemains !== undefined && clientOrder.providerRemains !== null;
+        if (hasRemains) {
+            const clampedRemains = Math.max(0, Math.min(qty, Number(clientOrder.providerRemains)));
+            if (!clientOrder.deliveredQuantity && clampedRemains < qty) {
+                clientOrder.deliveredQuantity = Math.max(0, qty - clampedRemains);
+            }
+        }
+        if (/^(?:done|completed)$/i.test(String(clientOrder.workStatus || clientOrder.status || ''))) {
+            clientOrder.deliveredQuantity = qty;
+        }
+    }
+    if (String(clientOrder.status || '').toLowerCase() === 'partial' && !clientOrder.cancelReason) {
+        const remains = Math.max(0, Math.min(qty, Number(clientOrder.providerRemains ?? qty)));
+        const delivered = Math.max(0, qty - remains);
+        const paidAmt = Number(clientOrder.finalAmount || clientOrder.orderAmount || 0);
+        const refundAmt = qty > 0 && paidAmt > 0 ? Number(((remains / qty) * paidAmt).toFixed(2)) : 0;
+        clientOrder.deliveredQuantity = delivered;
+        clientOrder.partialRefundAmount = refundAmt;
+        if (!clientOrder.refundStatus || clientOrder.refundStatus === 'None') {
+            clientOrder.refundStatus = refundAmt > 0 ? 'Pending' : 'None';
+        }
+        clientOrder.cancelReason = `Partially completed (${delivered.toLocaleString()} of ${qty.toLocaleString()} delivered, ${remains.toLocaleString()} remaining).${clientOrder.refundStatus === 'Refunded' && refundAmt > 0 ? ` ✅ ₹${refundAmt} refunded (${clientOrder.refundMethod === 'original_source' ? 'Original Source' : 'VibeSphere Wallet'}).` : (refundAmt > 0 ? ` Refund of ₹${refundAmt} is pending — our team will process it shortly.` : '')}`;
+    }
+    return clientOrder;
+}
+
+// 3b. Client-Initiated Live Delivery Status Sync (60s cooldown)
+app.post('/api/client/orders/:orderId/sync-status', checkAuth, async (req, res) => {
+    try {
+        const order = await Order.findOne({ orderId: req.params.orderId });
+        if (!order) return res.status(404).json({ success: false, error: 'Order not found.' });
+        if (!doesUserOwnOrder(req.user, order)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized order access.' });
+        }
+        if (order.orderType !== 'smm') {
+            return res.json({ success: true, order: sanitizeOrderForClient(order), message: 'Status refreshed.' });
+        }
+
+        const lastCheckedTs = order.providerLastCheckedAt ? new Date(order.providerLastCheckedAt).getTime() : 0;
+        const cooldownMs = 60 * 1000;
+        if (lastCheckedTs > 0 && (Date.now() - lastCheckedTs) < cooldownMs) {
+            const waitSecs = Math.max(1, Math.ceil((cooldownMs - (Date.now() - lastCheckedTs)) / 1000));
+            return res.json({
+                success: true,
+                order: sanitizeOrderForClient(order),
+                cooldownSeconds: waitSecs,
+                message: `Progress is already up to date (next live check in ${waitSecs}s).`
+            });
+        }
+
+        if (order.providerId && order.providerOrderId && isOrderPaymentPaid(order.paymentStatus)) {
+            try {
+                await syncSmmOrderStatusFromProvider(order);
+            } catch (_syncErr) {
+                order.providerLastCheckedAt = new Date();
+                await order.save().catch(() => {});
+            }
+        }
+        return res.json({
+            success: true,
+            order: sanitizeOrderForClient(order),
+            message: 'Live order progress synced!'
+        });
+    } catch (e) {
+        console.error('Client Order Sync Error:', e?.message || e);
+        res.status(500).json({ success: false, error: 'Unable to refresh order progress right now.' });
+    }
+});
+
+// 3c. Client-Initiated Refill for Refill-Guaranteed SMM Orders
+app.post('/api/client/orders/:orderId/refill', checkAuth, async (req, res) => {
+    try {
+        const order = await Order.findOne({ orderId: req.params.orderId });
+        if (!order) return res.status(404).json({ success: false, error: 'Order not found.' });
+
+        if (!doesUserOwnOrder(req.user, order)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized order access.' });
+        }
+
+        if (!isSmmOrderRefillEligible(order)) {
+            return res.status(400).json({ success: false, error: 'Refill is only available on completed SMM orders covered by a refill guarantee.' });
+        }
+
+        const avail = getSmmRefillAvailability(order);
+        if (!avail.available) {
+            const totalMins = Math.max(1, Math.ceil(avail.remainingMs / 60000));
+            const hrsLeft = Math.floor(totalMins / 60);
+            const minsLeft = totalMins % 60;
+            const timeLabel = `${hrsLeft}h ${minsLeft}m`;
+            const errMsg = avail.waitType === 'cooldown'
+                ? `Refill already requested recently. Next refill will be available in ${timeLabel}.`
+                : `Refill unlocks 24 hours after completion. Available in ${timeLabel}.`;
+            return res.status(429).json({
+                success: false,
+                refillAvailableAt: avail.unlockAt,
+                error: errMsg
+            });
+        }
+
+        if (order.providerId && order.providerOrderId) {
+            const provider = await SmmProvider.findById(order.providerId);
+            if (provider) {
+                try {
+                    await callSmmProviderApi(provider, 'refill', { order: order.providerOrderId });
+                } catch (provErr) {
+                    console.error(`❌ [Client Refill] Order ${order.orderId} refill error:`, provErr?.message || provErr);
+                    return res.status(400).json({
+                        success: false,
+                        error: 'Refill could not be triggered automatically right now (it may be within the initial wait window or no drop detected). Please contact support if drops persist.'
+                    });
+                }
+            }
+        }
+
+        order.lastRefillAt = new Date();
+        order.refillStatus = 'Requested';
+        await order.save();
+
+        res.json({
+            success: true,
+            refillStatus: order.refillStatus,
+            lastRefillAt: order.lastRefillAt,
+            message: '♻️ Refill request submitted! Drop recovery is now in progress.'
+        });
+    } catch (e) {
+        console.error('Client Refill Error:', e);
+        res.status(500).json({ success: false, error: 'Unable to submit refill request right now.' });
     }
 });
 // ==========================================
@@ -4192,6 +4462,13 @@ const orderSchema = new mongoose.Schema({
     deliveredQuantity: { type: Number, default: 0 },
     partialRefundAmount: { type: Number, default: 0 },
     partialRefundCredited: { type: Boolean, default: false },
+    refundStatus: { type: String, enum: ['None', 'Pending', 'Refunded'], default: 'None' },
+    refundMethod: { type: String, default: '' }, // 'wallet' | 'original_source'
+    refundReferenceId: { type: String, default: '' },
+    refundedAt: { type: Date, default: null },
+    lastRefillAt: { type: Date, default: null },
+    refillStatus: { type: String, default: '' },
+    completedAt: { type: Date, default: null },
 
     // 🟢 NAYA: Commission Engine Fields
     assignedStaff: { type: String, default: '' }, // Staff ka email jisne pitch kiya tha
@@ -4199,6 +4476,13 @@ const orderSchema = new mongoose.Schema({
     commissionValue: { type: Number, default: 0 }, // 20% cut kitna bana
     payoutStatus: { type: String, default: 'Unpaid' } // Unpaid ya Paid
 }, { timestamps: true });
+orderSchema.index({ orderId: 1 });
+orderSchema.index({ paymentId: 1 });
+orderSchema.index({ orderType: 1, _id: -1 });
+orderSchema.index({ paymentStatus: 1, orderType: 1, _id: -1 });
+orderSchema.index({ userId: 1, _id: -1 });
+orderSchema.index({ email: 1, _id: -1 });
+orderSchema.index({ createdAt: -1 });
 const Order = mongoose.model('Order', orderSchema);
 
 async function saveOrderDocument(orderData = {}) {
@@ -4206,7 +4490,7 @@ async function saveOrderDocument(orderData = {}) {
     if (mongoose.connection.readyState === 1) {
         await order.save();
         if (order.orderType === 'smm' && /^paid/i.test(String(order.paymentStatus || '')) && typeof tryAutoForwardSmmOrderToProvider === 'function') {
-            tryAutoForwardSmmOrderToProvider(order).catch(() => {});
+            tryAutoForwardSmmOrderToProvider(order).catch(() => { });
         }
     }
     return order;
@@ -4870,6 +5154,8 @@ const transactionSchema = new mongoose.Schema({
 }, {
     timestamps: true
 });
+transactionSchema.index({ userId: 1, createdAt: -1 });
+transactionSchema.index({ transactionId: 1 });
 const Transaction = mongoose.model('Transaction', transactionSchema);
 
 // ==========================================
@@ -6990,10 +7276,13 @@ const SmmPlatform = mongoose.model('SmmPlatform', smmPlatformSchema);
 const paymentGatewaySchema = new mongoose.Schema({
     gatewayId: { type: String, required: true, unique: true },
     isActive: { type: Boolean, default: false },
-    apiKey: { type: String, required: true },
-    apiSecret: { type: String, required: true },
+    apiKey: { type: String, default: '' },
+    apiSecret: { type: String, default: '' },
     minOrder: { type: Number, default: 0 },
-    maxOrder: { type: Number, default: 0 }
+    maxOrder: { type: Number, default: 0 },
+    upiId: { type: String, default: '' },
+    payeeName: { type: String, default: 'VibeSphere' },
+    qrImageUrl: { type: String, default: '' }
 }, { timestamps: true });
 const PaymentGateway = mongoose.models.PaymentGateway || mongoose.model('PaymentGateway', paymentGatewaySchema);
 
@@ -8559,47 +8848,40 @@ async function applyPartialOrCancelledSettlement(order, kind = 'Partial') {
 
     order.deliveredQuantity = delivered;
     order.partialRefundAmount = refundAmt;
-
-    // Atomically credit undelivered amount once to logged-in client's VibeSphere Wallet if paid
-    if (order.userId && refundAmt > 0 && /^paid/i.test(String(order.paymentStatus || '')) && !order.partialRefundCredited) {
-        try {
-            const locked = await Order.findOneAndUpdate(
-                { _id: order._id, partialRefundCredited: { $ne: true } },
-                { $set: { partialRefundCredited: true, partialRefundAmount: refundAmt, deliveredQuantity: delivered } },
-                { new: true }
-            );
-            if (locked) {
-                const updatedUser = await User.findByIdAndUpdate(
-                    order.userId,
-                    { $inc: { walletBalance: refundAmt } },
-                    { new: true }
-                );
-                if (updatedUser) {
-                    const refundTxn = new Transaction({
-                        userId: updatedUser._id,
-                        type: 'Credit',
-                        amount: refundAmt,
-                        description: `${kind} Refund for Order ${order.orderId} (${rawRemains} of ${qty} undelivered)`,
-                        status: 'Success'
-                    });
-                    refundTxn.transactionId = `#RFD-${refundTxn._id.toString().slice(-8).toUpperCase()}`;
-                    await refundTxn.save().catch(() => {});
-                    order.partialRefundCredited = true;
-                }
-            }
-        } catch (rfdErr) {
-            console.error(`❌ [SMM Refund] Wallet credit error for ${order.orderId}:`, rfdErr?.message || rfdErr);
-        }
+    if (order.refundStatus !== 'Refunded' && !order.partialRefundCredited) {
+        order.refundStatus = (refundAmt > 0 && /^paid/i.test(String(order.paymentStatus || ''))) ? 'Pending' : 'None';
     }
 
     if (kind === 'Partial') {
-        order.cancelReason = `Partially completed (${delivered.toLocaleString()} of ${qty.toLocaleString()} delivered, ${rawRemains.toLocaleString()} remaining).${order.partialRefundCredited && refundAmt > 0 ? ` ₹${refundAmt} has been automatically refunded to your VibeSphere Wallet.` : (refundAmt > 0 ? ` Refund of ₹${refundAmt} is eligible — please contact support.` : '')}`;
-    } else {
-        order.cancelReason = order.partialRefundCredited && refundAmt > 0
-            ? `This service is temporarily unavailable due to server maintenance. ₹${refundAmt} has been automatically refunded to your VibeSphere Wallet.`
+        order.cancelReason = `Partially completed (${delivered.toLocaleString()} of ${qty.toLocaleString()} delivered, ${rawRemains.toLocaleString()} remaining).${order.refundStatus === 'Refunded' && refundAmt > 0 ? ` ✅ ₹${refundAmt} refunded to your ${order.refundMethod === 'original_source' ? 'original payment source' : 'VibeSphere Wallet'}.` : (refundAmt > 0 ? ` Refund of ₹${refundAmt} is pending — our team will process it shortly.` : '')}`;
+    } else if (order.refundStatus !== 'Refunded') {
+        order.cancelReason = refundAmt > 0 && /^paid/i.test(String(order.paymentStatus || ''))
+            ? `This service is temporarily unavailable due to server maintenance. Refund of ₹${refundAmt} is pending — our team will process it shortly.`
             : GENERIC_SMM_UNAVAILABLE_REASON;
     }
     return order;
+}
+
+function canForwardSmmOrderToProvider(order) {
+    if (!order || order.orderType !== 'smm') {
+        return { allowed: false, reason: 'not_smm', error: 'Only SMM orders can be forwarded to a provider.' };
+    }
+    if (order.providerOrderId) {
+        return { allowed: false, reason: 'already_forwarded', error: `Order is already forwarded (#${order.providerOrderId}).` };
+    }
+    if (!isOrderPaymentPaid(order.paymentStatus)) {
+        return { allowed: false, reason: 'payment_not_paid', error: `Cannot send to provider: payment status is "${order.paymentStatus || 'Unpaid'}". Only paid orders can be forwarded.` };
+    }
+    if (String(order.refundStatus || '').trim().toLowerCase() === 'refunded' || order.partialRefundCredited) {
+        return { allowed: false, reason: 'order_refunded', error: 'Cannot send a refunded order to provider.' };
+    }
+    const blockedStates = ['cancelled', 'canceled', 'refunded', 'completed', 'done', 'partial'];
+    const workLower = String(order.workStatus || '').trim().toLowerCase();
+    const statusLower = String(order.status || '').trim().toLowerCase();
+    if (blockedStates.includes(workLower) || blockedStates.includes(statusLower)) {
+        return { allowed: false, reason: 'order_closed_or_cancelled', error: `Cannot send order to provider because status is "${order.workStatus || order.status}".` };
+    }
+    return { allowed: true };
 }
 
 async function tryAutoForwardSmmOrderToProvider(orderDocOrId, { forceRetry = false } = {}) {
@@ -8610,8 +8892,10 @@ async function tryAutoForwardSmmOrderToProvider(orderDocOrId, { forceRetry = fal
 
     try {
         const order = await Order.findOne({ orderId: rawOrderId });
-        if (!order || order.orderType !== 'smm') return { skipped: true, reason: 'not_smm' };
-        if (order.providerOrderId && !forceRetry) return { skipped: true, reason: 'already_forwarded', providerOrderId: order.providerOrderId };
+        const guard = canForwardSmmOrderToProvider(order);
+        if (!guard.allowed) {
+            return { skipped: true, ok: false, reason: guard.reason, error: guard.error, providerOrderId: order?.providerOrderId };
+        }
 
         let variantDoc = null;
         const lookupVariantId = Number(order.selectedVariantId || 0) || Number(order.serviceId || 0);
@@ -8731,6 +9015,9 @@ async function syncSmmOrderStatusFromProvider(order) {
     if (mappedWork) {
         order.workStatus = mappedWork;
         order.status = mappedWork;
+        if (mappedWork === 'Completed' && !order.completedAt) {
+            order.completedAt = new Date();
+        }
         if (mappedWork === 'Partial' || mappedWork === 'Cancelled') {
             await applyPartialOrCancelledSettlement(order, mappedWork);
         }
@@ -8743,6 +9030,14 @@ app.post('/api/admin/smm/orders/:orderId/forward', checkAuth, async (req, res) =
     try {
         if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
             return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+        const existingOrder = await Order.findOne({ orderId: req.params.orderId });
+        if (!existingOrder) {
+            return res.status(404).json({ success: false, error: 'Order not found.' });
+        }
+        const guard = canForwardSmmOrderToProvider(existingOrder);
+        if (!guard.allowed) {
+            return res.status(400).json({ success: false, error: guard.error });
         }
         const result = await tryAutoForwardSmmOrderToProvider(req.params.orderId, { forceRetry: true });
         if (!result.ok) {
@@ -8783,6 +9078,157 @@ app.post('/api/admin/smm/orders/:orderId/refill', checkAuth, async (req, res) =>
         res.json({ success: true, refill: refillRes, message: 'Refill triggered with provider!' });
     } catch (e) {
         res.status(400).json({ success: false, error: e.message || 'Refill failed' });
+    }
+});
+
+// Admin-Initiated Partial or Full Order Refund (Wallet Credit OR Original Source)
+app.post('/api/admin/orders/:orderId/refund', checkAuth, async (req, res) => {
+    try {
+        if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+
+        const order = await Order.findOne({ orderId: req.params.orderId });
+        if (!order) return res.status(404).json({ success: false, error: 'Order not found.' });
+        if (order.refundStatus === 'Refunded' || order.partialRefundCredited) {
+            return res.status(400).json({ success: false, error: 'Refund has already been processed for this order.' });
+        }
+        if (!/^paid/i.test(String(order.paymentStatus || ''))) {
+            return res.status(400).json({ success: false, error: `Cannot refund unpaid order (status: ${order.paymentStatus || 'Pending'}).` });
+        }
+
+        const paidAmt = Number(order.finalAmount || order.orderAmount || 0);
+        if (!Number.isFinite(paidAmt) || paidAmt <= 0) {
+            return res.status(400).json({ success: false, error: 'Order paid amount is 0 — nothing to refund.' });
+        }
+
+        const destination = String(req.body?.destination || 'wallet').trim().toLowerCase() === 'original_source'
+            ? 'original_source'
+            : 'wallet';
+
+        const qty = Math.max(0, Number(order.quantity || 0));
+        const remains = Math.max(0, Math.min(qty, Number(order.providerRemains || 0)));
+        const delivered = Math.max(0, qty - remains);
+        const autoCalcAmt = String(order.status || order.workStatus || '').toLowerCase() === 'partial' && qty > 0 && remains > 0
+            ? Number(((remains / qty) * paidAmt).toFixed(2))
+            : paidAmt;
+
+        const requestedAmt = req.body?.amount !== undefined && req.body?.amount !== ''
+            ? Number(req.body.amount)
+            : autoCalcAmt;
+
+        if (!Number.isFinite(requestedAmt) || requestedAmt <= 0 || requestedAmt > paidAmt) {
+            return res.status(400).json({ success: false, error: `Refund amount must be between ₹0.01 and ₹${paidAmt.toFixed(2)}.` });
+        }
+        const refundAmt = Number(requestedAmt.toFixed(2));
+        const isPartialRefund = String(order.status || order.workStatus || '').toLowerCase() === 'partial' || refundAmt < paidAmt;
+        const nextOrderStatus = isPartialRefund ? 'Partial' : 'Cancelled';
+        const customNote = trimSmmText(req.body?.reason, '');
+        let refundRefId = trimSmmText(req.body?.referenceId, '');
+        let gatewayModeNote = '';
+
+        if (destination === 'wallet') {
+            let targetUser = order.userId ? await User.findById(order.userId) : null;
+            if (!targetUser && order.email) {
+                targetUser = await User.findOne({ email: String(order.email).toLowerCase().trim() });
+            }
+            if (!targetUser) {
+                return res.status(400).json({ success: false, error: 'No registered user wallet found for this order — choose Original Payment Source refund instead.' });
+            }
+
+            const locked = await Order.findOneAndUpdate(
+                { _id: order._id, refundStatus: { $ne: 'Refunded' }, partialRefundCredited: { $ne: true } },
+                { $set: { refundStatus: 'Refunded', partialRefundCredited: true } },
+                { new: true }
+            );
+            if (!locked) {
+                return res.status(409).json({ success: false, error: 'Refund already initiated concurrently.' });
+            }
+
+            await User.findByIdAndUpdate(targetUser._id, { $inc: { walletBalance: refundAmt } });
+            const refundTxn = new Transaction({
+                userId: targetUser._id,
+                type: 'Credit',
+                amount: refundAmt,
+                description: `${nextOrderStatus} Refund for Order ${order.orderId}${customNote ? ` — ${customNote}` : ''}`,
+                status: 'Success'
+            });
+            refundTxn.transactionId = `#RFD-${refundTxn._id.toString().slice(-8).toUpperCase()}`;
+            await refundTxn.save();
+            refundRefId = refundTxn.transactionId;
+            gatewayModeNote = 'User VibeSphere Wallet';
+        } else {
+            const locked = await Order.findOneAndUpdate(
+                { _id: order._id, refundStatus: { $ne: 'Refunded' } },
+                { $set: { refundStatus: 'Refunded' } },
+                { new: true }
+            );
+            if (!locked) {
+                return res.status(409).json({ success: false, error: 'Refund already initiated concurrently.' });
+            }
+
+            const payId = String(order.paymentId || '').trim();
+            if (/^pay_/i.test(payId) && process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
+                try {
+                    const rzpRefund = await razorpay.payments.refund(payId, {
+                        amount: Math.round(refundAmt * 100),
+                        speed: 'normal',
+                        notes: { orderId: order.orderId, reason: customNote || `${nextOrderStatus} refund` }
+                    });
+                    refundRefId = String(rzpRefund?.id || refundRefId || payId);
+                    gatewayModeNote = 'Original Source (Razorpay Auto-Refund)';
+                } catch (rzpErr) {
+                    await Order.updateOne({ _id: order._id }, { $set: { refundStatus: 'Pending' } }).catch(() => { });
+                    return res.status(400).json({ success: false, error: `Razorpay refund API error: ${rzpErr?.error?.description || rzpErr?.message || 'Failed'}` });
+                }
+            } else {
+                refundRefId = refundRefId || `#ORIG-${String(order.orderId || '').replace(/[^A-Z0-9]/gi, '')}`;
+                gatewayModeNote = 'Original Payment Source';
+            }
+        }
+
+        const baseReason = customNote
+            || (isPartialRefund
+                ? `Partially completed (${delivered.toLocaleString()} of ${qty.toLocaleString()} delivered, ${remains.toLocaleString()} remaining).`
+                : 'This service is temporarily unavailable due to server maintenance.');
+        const destSentence = destination === 'wallet'
+            ? `✅ ₹${refundAmt.toFixed(2)} has been refunded to your VibeSphere Wallet (Ref: ${refundRefId}).`
+            : `✅ ₹${refundAmt.toFixed(2)} refund has been initiated to your Original Payment Source (Ref: ${refundRefId}).`;
+
+        const savedOrder = await Order.findByIdAndUpdate(
+            order._id,
+            {
+                $set: {
+                    status: nextOrderStatus,
+                    workStatus: nextOrderStatus,
+                    paymentStatus: refundAmt >= paidAmt ? 'Refunded' : 'Partially Refunded',
+                    deliveredQuantity: isPartialRefund ? delivered : 0,
+                    partialRefundAmount: refundAmt,
+                    partialRefundCredited: destination === 'wallet',
+                    refundStatus: 'Refunded',
+                    refundMethod: destination,
+                    refundReferenceId: refundRefId,
+                    refundedAt: new Date(),
+                    cancelReason: `${baseReason} ${destSentence}`.trim()
+                }
+            },
+            { new: true }
+        );
+
+        if (order.phone && whatsappApi) {
+            let cleanNum = String(order.phone).replace(/\D/g, '');
+            if (cleanNum.length === 10) cleanNum = '91' + cleanNum;
+            const waMsg = `💸 *Order Refund Processed*\n\nHi ${order.customerName || 'User'},\nA refund of *₹${refundAmt.toFixed(2)}* for Order *${order.orderId}* has been processed to your *${gatewayModeNote}*.\n\n*Reference:* ${refundRefId}\n*Note:* ${baseReason}`;
+            whatsappApi.sendTextMessage(`${cleanNum}@s.whatsapp.net`, waMsg).catch(() => { });
+        }
+
+        res.json({
+            success: true,
+            order: savedOrder,
+            message: `Refund of ₹${refundAmt.toFixed(2)} processed to ${gatewayModeNote} (${refundRefId})!`
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message || 'Refund failed' });
     }
 });
 
@@ -8839,6 +9285,37 @@ function startSmmProviderStatusSyncWorker() {
     };
     setTimeout(runSync, 20000);
     setInterval(runSync, 3 * 60 * 1000);
+}
+
+function startStalePendingOrderCleanupWorker() {
+    const cleanup = async () => {
+        try {
+            const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+            const res = await Order.updateMany(
+                {
+                    paymentStatus: 'Pending',
+                    status: { $in: ['Pending', 'Waiting'] },
+                    manualPaymentProof: { $in: ['', null] },
+                    createdAt: { $lt: cutoff }
+                },
+                {
+                    $set: {
+                        paymentStatus: 'Failed',
+                        workStatus: 'Cancelled',
+                        status: 'Cancelled',
+                        cancelReason: 'Payment session expired (not completed within 24 hours). Please place a fresh order.'
+                    }
+                }
+            );
+            if (res?.modifiedCount > 0) {
+                console.log(`🧹 Expired ${res.modifiedCount} stale unpaid order(s) older than 24h.`);
+            }
+        } catch (err) {
+            console.warn('Stale pending order cleanup note:', err?.message || err);
+        }
+    };
+    setTimeout(cleanup, 60 * 1000);
+    setInterval(cleanup, 60 * 60 * 1000);
 }
 
 // 1. Get Reviews
@@ -9175,7 +9652,7 @@ function selectPrice(pkg, countryCode) {
 // GET all active services
 app.get('/api/services', async (req, res) => {
     try {
-        const services = await Service.find({ isActive: true }).sort({ createdAt: -1 });
+        const services = await Service.find({ isActive: true }).sort({ createdAt: -1 }).lean();
         res.json({ success: true, services });
     } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
@@ -9183,13 +9660,13 @@ app.get('/api/services', async (req, res) => {
 // GET single service + its packages (with geo-price)
 app.get('/api/services/:id', async (req, res) => {
     try {
-        const service = await Service.findById(req.params.id);
+        const service = await Service.findById(req.params.id).lean();
         if (!service) return res.status(404).json({ success: false, error: 'Service not found' });
-        const rawPkgs = await Package.find({ serviceId: req.params.id, isActive: true });
+        const rawPkgs = await Package.find({ serviceId: req.params.id, isActive: true }).lean();
         const countryCode = await detectCountry(req);
         const packages = rawPkgs.map(pkg => {
             const geo = selectPrice(pkg, countryCode);
-            return { ...pkg.toObject(), geo };
+            return { ...pkg, geo };
         });
         res.json({ success: true, service, packages, countryCode });
     } catch (e) { res.status(500).json({ success: false, error: e.message }); }
@@ -9198,11 +9675,11 @@ app.get('/api/services/:id', async (req, res) => {
 // GET specific packages for a service (requested by user)
 app.get('/api/services/:id/packages', async (req, res) => {
     try {
-        const rawPkgs = await Package.find({ serviceId: req.params.id, isActive: true });
+        const rawPkgs = await Package.find({ serviceId: req.params.id, isActive: true }).lean();
         const countryCode = await detectCountry(req);
         const packages = rawPkgs.map(pkg => {
             const geo = selectPrice(pkg, countryCode);
-            return { ...pkg.toObject(), geo };
+            return { ...pkg, geo };
         });
         res.json({ success: true, packages, countryCode });
     } catch (e) { res.status(500).json({ success: false, error: e.message }); }
@@ -9217,11 +9694,11 @@ app.get('/api/packages', async (req, res) => {
     try {
         const filter = { isActive: true };
         if (req.query.serviceId) filter.serviceId = req.query.serviceId;
-        const rawPkgs = await Package.find(filter).populate('serviceId', 'title slug').sort({ createdAt: -1 });
+        const rawPkgs = await Package.find(filter).populate('serviceId', 'title slug').sort({ createdAt: -1 }).lean();
         const countryCode = await detectCountry(req);
         const packages = rawPkgs.map(pkg => {
             const geo = selectPrice(pkg, countryCode);
-            return { ...pkg.toObject(), geo };
+            return { ...pkg, geo };
         });
         res.json({ success: true, packages, countryCode });
     } catch (e) { res.status(500).json({ success: false, error: e.message }); }
@@ -9500,35 +9977,73 @@ app.delete('/api/cart', checkAuth, async (req, res) => {
 // ==========================================
 
 // ✅ FETCH MANUAL PAYMENT CONFIG
-app.get('/api/config/manual-payment', (req, res) => {
-    res.json({
-        success: true,
-        upiId: process.env.MANUAL_UPI_ID || 'yourname@upi' // Fallback
-    });
+app.get('/api/config/manual-payment', async (req, res) => {
+    try {
+        const manualGw = await PaymentGateway.findOne({ gatewayId: 'manual-upi' }).lean();
+        const upiId = String(manualGw?.upiId || process.env.MANUAL_UPI_ID || '').trim();
+        const payeeName = String(manualGw?.payeeName || 'VibeSphere').trim() || 'VibeSphere';
+        const qrImageUrl = String(manualGw?.qrImageUrl || '').trim();
+        const isActive = manualGw ? manualGw.isActive !== false : Boolean(upiId || qrImageUrl);
+        res.json({
+            success: true,
+            isActive,
+            upiId,
+            payeeName,
+            qrImageUrl,
+            minOrder: Number(manualGw?.minOrder || 0),
+            maxOrder: Number(manualGw?.maxOrder || 0)
+        });
+    } catch (e) {
+        res.json({
+            success: true,
+            isActive: Boolean(process.env.MANUAL_UPI_ID),
+            upiId: String(process.env.MANUAL_UPI_ID || '').trim(),
+            payeeName: 'VibeSphere',
+            qrImageUrl: ''
+        });
+    }
 });
 
 // ✅ MANUAL PAYMENT SCREENSHOT UPLOAD & VERIFY
 app.post('/api/checkout/manual/verify', upload.single('screenshot'), async (req, res) => {
     try {
         const { orderId, utr } = req.body;
-        if (!orderId || !utr || !req.file) {
+        const cleanUtr = String(utr || '').trim();
+        if (!orderId || !cleanUtr || !req.file) {
             return res.status(400).json({ success: false, error: 'Order ID, UTR, and Screenshot are required' });
         }
 
         const existingOrder = await Order.findOne({ orderId });
         if (!existingOrder) return res.status(404).json({ success: false, error: 'Order not found' });
 
-        // Upload screenshot
-        let screenshotUrl = '';
-        if (process.env.CLOUDINARY_CLOUD_NAME) {
-            screenshotUrl = await uploadToCloudinary(req.file.buffer, req.file.originalname, req.file.mimetype);
-        } else if (process.env.IMGBB_API_KEY) {
-            screenshotUrl = await uploadToImgBB(req.file.buffer.toString('base64'));
+        if (isOrderPaymentPaid(existingOrder.paymentStatus)) {
+            return res.status(400).json({ success: false, error: 'This order is already paid.' });
         }
+        if (!/^image\/(jpeg|jpg|png|webp|gif)$/i.test(String(req.file.mimetype || ''))) {
+            return res.status(400).json({ success: false, error: 'Only image screenshots (JPG, PNG, WEBP, GIF) are allowed.' });
+        }
+
+        const dupUtr = await Order.findOne({
+            paymentId: cleanUtr,
+            orderId: { $ne: orderId },
+            paymentStatus: { $in: ['Paid', 'Paid via Wallet', 'Completed', 'Pending Verification'] }
+        }).lean();
+        if (dupUtr) {
+            return res.status(400).json({ success: false, error: 'This UTR / Reference ID has already been submitted on another order.' });
+        }
+
+        // Upload screenshot with automatic Cloudinary -> ImgBB fallback
+        const screenshotUrl = await uploadImageToCloudOrImgBB(
+            req.file.buffer,
+            req.file.originalname,
+            req.file.mimetype,
+            { folder: 'vibesphere-payment-proofs' }
+        );
 
         if (!screenshotUrl) return res.status(500).json({ success: false, error: 'Failed to upload screenshot' });
 
-        existingOrder.paymentId = utr;
+        existingOrder.paymentId = cleanUtr;
+        existingOrder.paymentMethod = existingOrder.paymentMethod || 'Manual UPI';
         existingOrder.manualPaymentProof = screenshotUrl;
         existingOrder.paymentStatus = 'Pending Verification';
         existingOrder.status = 'Pending Verification';
@@ -9553,7 +10068,14 @@ app.post('/api/checkout/manual/verify', upload.single('screenshot'), async (req,
 // ✅ FETCH PENDING MANUAL PAYMENTS (ADMIN)
 app.get('/api/admin/manual-payments', checkAuth, checkAdmin, async (req, res) => {
     try {
-        const orders = await Order.find({ paymentStatus: 'Pending Verification' }).sort({ _id: -1 }).lean();
+        const query = { paymentStatus: 'Pending Verification' };
+        const filterType = String(req.query.type || '').trim();
+        if (filterType === 'wallet_topup' || filterType === 'smm' || filterType === 'agency') {
+            query.orderType = filterType;
+        } else if (filterType === 'orders') {
+            query.orderType = { $ne: 'wallet_topup' };
+        }
+        const orders = await Order.find(query).sort({ _id: -1 }).lean();
         res.json({ success: true, orders });
     } catch (e) {
         res.status(500).json({ success: false, error: e.message });
@@ -9573,6 +10095,9 @@ app.post('/api/admin/manual-payments/:orderId/approve', checkAuth, checkAdmin, a
         order.paymentStatus = 'Paid';
         if (order.orderType === 'smm') {
             order.status = 'Active';
+            if (!order.workStatus || order.workStatus === 'Waiting') {
+                order.workStatus = 'Pending';
+            }
         } else if (order.orderType === 'wallet_topup') {
             order.status = 'Success';
             const user = await User.findById(order.userId);
@@ -9601,8 +10126,17 @@ app.post('/api/admin/manual-payments/:orderId/approve', checkAuth, checkAdmin, a
             }
         } else {
             order.status = 'Pending';
+            if (!order.workStatus || order.workStatus === 'Waiting') {
+                order.workStatus = 'Pending';
+            }
         }
         await order.save();
+
+        if (order.orderType === 'smm') {
+            await tryAutoForwardSmmOrderToProvider(order.orderId).catch((err) => {
+                console.warn('Manual approve SMM auto-forward note:', err?.message || err);
+            });
+        }
 
         if (order.orderType !== 'wallet_topup') {
             dispatchWhatsAppInvoice(order);
@@ -9627,7 +10161,9 @@ app.post('/api/admin/manual-payments/:orderId/reject', checkAuth, checkAdmin, as
         }
 
         order.paymentStatus = 'Failed';
+        order.workStatus = 'Cancelled';
         order.status = 'Cancelled';
+        order.cancelReason = trimSmmText(reason, 'Payment verification failed. Your payment proof could not be verified — please pay again or contact support with your UTR.');
         await order.save();
 
         // 📱 WhatsApp Notification to Customer
@@ -9823,7 +10359,7 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
         let selectedGateway = null;
 
         if (!providerId) {
-            const activeGateways = await PaymentGateway.find({ isActive: true }).lean();
+            const activeGateways = await PaymentGateway.find({ isActive: true, gatewayId: { $nin: ['manual-upi', 'manual'] } }).lean();
             selectedGateway = activeGateways.find(g => finalPrice >= g.minOrder && finalPrice <= g.maxOrder);
 
             if (!selectedGateway) {
@@ -10207,7 +10743,7 @@ async function dispatchWhatsAppInvoice(existingOrder) {
     try {
         console.log("🚀 WhatsApp Dispatch Triggered for Order:", existingOrder.orderId);
         if (existingOrder?.orderType === 'smm' && /^paid/i.test(String(existingOrder.paymentStatus || '')) && !existingOrder.providerOrderId) {
-            tryAutoForwardSmmOrderToProvider(existingOrder).catch(() => {});
+            tryAutoForwardSmmOrderToProvider(existingOrder).catch(() => { });
         }
 
         if (false) { // waSocket check removed for OpenWA migration
@@ -10338,7 +10874,7 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
         case 'phonepe': {
             const phonepeConfig = await PaymentGateway.findOne({ gatewayId: 'phonepe', isActive: true });
             if (!phonepeConfig) {
-                return res.redirect('/checkout.html?status=failed&reason=phonepe_gateway_disabled');
+                return res.redirect('/checkout?status=failed&reason=phonepe_gateway_disabled');
             }
 
             const envClientId = process.env.PHONEPE_CLIENT_ID;
@@ -10346,7 +10882,7 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
             const envPhonePeEnv = (process.env.PHONEPE_ENV || 'sandbox').toLowerCase();
 
             if (!envClientId || !envClientSecret) {
-                return res.redirect('/checkout.html?status=failed&reason=phonepe_credentials_missing');
+                return res.redirect('/checkout?status=failed&reason=phonepe_credentials_missing');
             }
 
             const clientId = envClientId.trim();
@@ -10375,7 +10911,7 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
 
             if (!merchantOrderId) {
                 if (req.isPhonePeWebhook) return res.status(400).send('Missing Order ID');
-                return res.redirect('/checkout.html?status=failed&reason=phonepe_missing_order_id');
+                return res.redirect('/checkout?status=failed&reason=phonepe_missing_order_id');
             }
 
             const axios = require('axios');
@@ -10399,11 +10935,11 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
                 if (tokenResponse.data && tokenResponse.data.access_token) {
                     accessToken = tokenResponse.data.access_token;
                 } else {
-                    return res.redirect('/checkout.html?status=failed&reason=phonepe_auth_failed');
+                    return res.redirect('/checkout?status=failed&reason=phonepe_auth_failed');
                 }
             } catch (err) {
                 console.error("PhonePe Auth Request Error in Verify:", err.response ? err.response.data : err.message);
-                return res.redirect('/checkout.html?status=failed&reason=phonepe_auth_failed');
+                return res.redirect('/checkout?status=failed&reason=phonepe_auth_failed');
             }
 
             try {
@@ -10461,36 +10997,36 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
                                 await transaction.save();
                             }
                             if (req.isPhonePeWebhook) return res.status(200).send('OK');
-                            return res.redirect('/dashboard.html?tab=wallet&topup_success=true');
+                            return res.redirect('/dashboard?tab=wallet&topup_success=true');
                         }
 
                         if (req.isPhonePeWebhook) return res.status(200).send('OK');
-                        return res.redirect(`/checkout.html?step=3&status=success&orderId=${encodeURIComponent(existingOrder.orderId)}&paymentId=${encodeURIComponent(existingOrder.paymentId || '')}&amount=${encodeURIComponent(existingOrder.finalAmount || existingOrder.price || '')}&method=phonepe`);
+                        return res.redirect(`/checkout?step=3&status=success&orderId=${encodeURIComponent(existingOrder.orderId)}&paymentId=${encodeURIComponent(existingOrder.paymentId || '')}&amount=${encodeURIComponent(existingOrder.finalAmount || existingOrder.price || '')}&method=phonepe`);
                     } else {
                         if (req.isPhonePeWebhook) return res.status(404).send('Order not found');
-                        return res.redirect('/checkout.html?status=failed&reason=phonepe_order_not_found');
+                        return res.redirect('/checkout?status=failed&reason=phonepe_order_not_found');
                     }
                 } else {
                     if (req.isPhonePeWebhook) return res.status(200).send('OK');
-                    return res.redirect('/checkout.html?status=failed&reason=phonepe_v2_failed');
+                    return res.redirect('/checkout?status=failed&reason=phonepe_v2_failed');
                 }
 
             } catch (err) {
                 console.error("PhonePe Status Verification Error:", err.response ? err.response.data : err.message);
                 if (req.isPhonePeWebhook) return res.status(500).send('Verification Error');
-                return res.redirect('/checkout.html?status=failed&reason=phonepe_v2_failed');
+                return res.redirect('/checkout?status=failed&reason=phonepe_v2_failed');
             }
         }
 
         case 'payu': {
             const payuConfig = await PaymentGateway.findOne({ gatewayId: 'payu', isActive: true });
             if (!payuConfig) {
-                return res.redirect('/checkout.html?status=failed&reason=payu_gateway_disabled');
+                return res.redirect('/checkout?status=failed&reason=payu_gateway_disabled');
             }
 
             const envPayuSalt = process.env.PAYU_SALT;
             if (!envPayuSalt) {
-                return res.redirect('/checkout.html?status=failed&reason=payu_salt_missing');
+                return res.redirect('/checkout?status=failed&reason=payu_salt_missing');
             }
             const decryptedSalt = envPayuSalt.trim();
 
@@ -10523,15 +11059,15 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
                             });
                             await transaction.save();
                         }
-                        return res.redirect('/dashboard.html?tab=wallet&topup_success=true');
+                        return res.redirect('/dashboard?tab=wallet&topup_success=true');
                     }
 
-                    return res.redirect(`/checkout.html?step=3&status=success&orderId=${encodeURIComponent(existingOrder.orderId)}&paymentId=${encodeURIComponent(existingOrder.paymentId || '')}&amount=${encodeURIComponent(existingOrder.finalAmount || existingOrder.price || '')}&method=payu`);
+                    return res.redirect(`/checkout?step=3&status=success&orderId=${encodeURIComponent(existingOrder.orderId)}&paymentId=${encodeURIComponent(existingOrder.paymentId || '')}&amount=${encodeURIComponent(existingOrder.finalAmount || existingOrder.price || '')}&method=payu`);
                 } else {
-                    return res.redirect('/checkout.html?status=failed&reason=payu_order_not_found');
+                    return res.redirect('/checkout?status=failed&reason=payu_order_not_found');
                 }
             } else {
-                return res.redirect('/checkout.html?status=failed&reason=payu_invalid_signature');
+                return res.redirect('/checkout?status=failed&reason=payu_invalid_signature');
             }
         }
 
@@ -10768,7 +11304,7 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
                 }
 
                 // IMPORTANT: res.json MUST be here so it waits for PDF generating
-                if (activeProvider === 'payu') return res.redirect('/checkout.html?step=3&status=success&orderId=' + encodeURIComponent(newOrder.orderId) + '&paymentId=' + encodeURIComponent(newOrder.paymentId || '') + '&amount=' + encodeURIComponent(newOrder.finalAmount || newOrder.price || '') + '&method=payu');
+                if (activeProvider === 'payu') return res.redirect('/checkout?step=3&status=success&orderId=' + encodeURIComponent(newOrder.orderId) + '&paymentId=' + encodeURIComponent(newOrder.paymentId || '') + '&amount=' + encodeURIComponent(newOrder.finalAmount || newOrder.price || '') + '&method=payu');
                 res.json({ success: true, orderId: newOrder.orderId });
             });
 
@@ -10777,7 +11313,7 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
 
         } catch (emailErr) {
             console.log("Failed to process email", emailErr);
-            if (activeProvider === 'payu') return res.redirect('/checkout.html?step=3&status=success&orderId=' + encodeURIComponent(newOrder.orderId) + '&paymentId=' + encodeURIComponent(newOrder.paymentId || '') + '&amount=' + encodeURIComponent(newOrder.finalAmount || newOrder.price || '') + '&method=payu');
+            if (activeProvider === 'payu') return res.redirect('/checkout?step=3&status=success&orderId=' + encodeURIComponent(newOrder.orderId) + '&paymentId=' + encodeURIComponent(newOrder.paymentId || '') + '&amount=' + encodeURIComponent(newOrder.finalAmount || newOrder.price || '') + '&method=payu');
             res.json({ success: true, orderId: newOrder.orderId }); // Fallback response if PDF generation completely fails
         }
     } else {
@@ -11478,6 +12014,20 @@ app.get('/api/admin/gateways', checkAuth, async (req, res) => {
         if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
             return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
         }
+        let existingManual = await PaymentGateway.findOne({ gatewayId: 'manual-upi' }).lean();
+        if (!existingManual) {
+            existingManual = await PaymentGateway.create({
+                gatewayId: 'manual-upi',
+                isActive: true,
+                apiKey: 'manual-upi',
+                apiSecret: 'manual-upi',
+                minOrder: 1,
+                maxOrder: 100000,
+                upiId: String(process.env.MANUAL_UPI_ID || '').trim(),
+                payeeName: 'VibeSphere',
+                qrImageUrl: ''
+            });
+        }
         const gateways = await PaymentGateway.find().lean();
 
         // Mask the apiSecret before sending to frontend
@@ -11499,24 +12049,78 @@ app.post('/api/admin/gateways', checkAuth, async (req, res) => {
             return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
         }
 
-        const { gatewayId, isActive, minOrder, maxOrder } = req.body;
+        const { gatewayId, isActive, minOrder, maxOrder, upiId, payeeName, qrImageUrl } = req.body;
+        const cleanGatewayId = String(gatewayId || '').trim().toLowerCase();
 
-        if (!gatewayId) return res.status(400).json({ success: false, error: 'gatewayId is required' });
+        if (!cleanGatewayId) return res.status(400).json({ success: false, error: 'gatewayId is required' });
+
+        const updateFields = {
+            isActive: !!isActive,
+            minOrder: Number(minOrder) || 0,
+            maxOrder: Number(maxOrder) || 0
+        };
+        if (upiId !== undefined) updateFields.upiId = String(upiId || '').trim();
+        if (payeeName !== undefined) updateFields.payeeName = String(payeeName || 'VibeSphere').trim() || 'VibeSphere';
+        if (qrImageUrl !== undefined) updateFields.qrImageUrl = String(qrImageUrl || '').trim();
 
         const updated = await PaymentGateway.findOneAndUpdate(
-            { gatewayId },
+            { gatewayId: cleanGatewayId },
             {
-                isActive: !!isActive,
-                minOrder: Number(minOrder) || 0,
-                maxOrder: Number(maxOrder) || 0
+                $set: updateFields,
+                $setOnInsert: { apiKey: cleanGatewayId, apiSecret: cleanGatewayId }
             },
             { new: true, upsert: true }
         ).lean();
 
-        res.json({ success: true, gateway: updated });
+        res.json({
+            success: true,
+            gateway: {
+                ...updated,
+                apiSecret: updated?.apiSecret ? 'sk_live_********' : ''
+            }
+        });
     } catch (error) {
         console.error('Error saving gateway:', error);
         res.status(500).json({ success: false, error: 'Failed to save gateway' });
+    }
+});
+
+app.post('/api/admin/gateways/manual-upi/upload-qr', checkAuth, upload.single('qrImage'), async (req, res) => {
+    try {
+        if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+        if (!req.file) {
+            return res.status(400).json({ success: false, error: 'Please select a QR image file to upload.' });
+        }
+
+        let qrImageUrl = '';
+        if (process.env.CLOUDINARY_CLOUD_NAME) {
+            qrImageUrl = await uploadToCloudinary(req.file.buffer, req.file.originalname, req.file.mimetype, {
+                folder: 'vibesphere-payments',
+                preserveTransparentLogo: true
+            });
+        } else if (process.env.IMGBB_API_KEY) {
+            qrImageUrl = await uploadToImgBB(req.file.buffer.toString('base64'));
+        }
+        if (!qrImageUrl) {
+            const mime = req.file.mimetype || 'image/png';
+            qrImageUrl = `data:${mime};base64,${req.file.buffer.toString('base64')}`;
+        }
+
+        await PaymentGateway.findOneAndUpdate(
+            { gatewayId: 'manual-upi' },
+            {
+                $set: { qrImageUrl },
+                $setOnInsert: { isActive: true, apiKey: 'manual-upi', apiSecret: 'manual-upi', minOrder: 1, maxOrder: 100000, payeeName: 'VibeSphere' }
+            },
+            { new: true, upsert: true }
+        );
+
+        res.json({ success: true, qrImageUrl, message: 'Manual UPI QR uploaded successfully!' });
+    } catch (error) {
+        console.error('Manual QR upload error:', error);
+        res.status(500).json({ success: false, error: error.message || 'Failed to upload QR image.' });
     }
 });
 
@@ -11669,7 +12273,18 @@ app.get('/api/admin/orders', checkAuth, async (req, res) => {
                 ]
             };
         }
-        let orders = await Order.find(query).sort({ _id: -1 });
+        const limitNum = parseInt(req.query.limit, 10);
+        const pageNum = Math.max(1, parseInt(req.query.page, 10) || 1);
+        if (Number.isFinite(limitNum) && limitNum > 0) {
+            const safeLimit = Math.min(limitNum, 500);
+            const skip = (pageNum - 1) * safeLimit;
+            const [orders, total] = await Promise.all([
+                Order.find(query).sort({ _id: -1 }).skip(skip).limit(safeLimit).lean(),
+                Order.countDocuments(query)
+            ]);
+            return res.json({ success: true, orders, total, page: pageNum, limit: safeLimit });
+        }
+        const orders = await Order.find(query).sort({ _id: -1 }).lean();
         res.json(orders);
     } catch (err) { res.status(500).json({ error: "Fetch Failed" }); }
 });
@@ -11726,6 +12341,9 @@ app.post('/api/admin/update-status', checkAuth, async (req, res) => {
 
         order.workStatus = nextWorkStatus;
         order.status = nextWorkStatus; // compatibility alias for legacy UI/code paths
+        if (nextWorkStatus === 'Completed' && !order.completedAt) {
+            order.completedAt = new Date();
+        }
         const updatedOrder = await order.save();
 
         // Client dashboard live signal
@@ -11745,6 +12363,92 @@ app.post('/api/admin/update-status', checkAuth, async (req, res) => {
     } catch (error) {
         console.error("Update Status Error:", error);
         res.status(500).json({ success: false });
+    }
+});
+
+// Admin Update Payment Status / Method / Reference
+app.post('/api/admin/orders/:orderId/payment', checkAuth, async (req, res) => {
+    try {
+        if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+
+        const rawOrderId = req.params.orderId;
+        const order = await Order.findOne({ orderId: rawOrderId });
+        if (!order) {
+            return res.status(404).json({ success: false, error: 'Order not found.' });
+        }
+
+        const ALLOWED_PAYMENT_STATUSES = ['Paid', 'Paid via Wallet', 'Pending', 'Failed', 'Rejected', 'Refunded'];
+        const rawPayStatus = String(req.body?.paymentStatus || '').trim();
+        const matchedStatus = ALLOWED_PAYMENT_STATUSES.find((s) => s.toLowerCase() === rawPayStatus.toLowerCase());
+        if (!matchedStatus) {
+            return res.status(400).json({ success: false, error: 'Invalid paymentStatus. Allowed: ' + ALLOWED_PAYMENT_STATUSES.join(', ') });
+        }
+
+        const nextMethod = String(req.body?.paymentMethod ?? '').trim();
+        const nextPaymentId = String(req.body?.paymentId ?? '').trim();
+        const autoForward = req.body?.autoForward === true;
+
+        order.paymentStatus = matchedStatus;
+        if (nextMethod) order.paymentMethod = nextMethod;
+        if (req.body?.paymentId !== undefined) order.paymentId = nextPaymentId;
+
+        const currWork = String(order.workStatus || order.status || '').trim();
+        const currWorkLower = currWork.toLowerCase();
+
+        if (['Failed', 'Rejected'].includes(matchedStatus)) {
+            if (!currWork || ['pending', 'work pending', 'in progress', 'processing'].includes(currWorkLower)) {
+                order.workStatus = 'Cancelled';
+                order.status = 'Cancelled';
+            }
+            if (!order.cancelReason || /unavailable|maintenance/i.test(order.cancelReason)) {
+                order.cancelReason = 'Payment verification failed. Your payment proof could not be verified — please pay again or contact support with your UTR.';
+            }
+        } else if (isOrderPaymentPaid(matchedStatus)) {
+            if (['cancelled', 'canceled'].includes(currWorkLower) && /payment\s*verification\s*failed/i.test(String(order.cancelReason || ''))) {
+                order.workStatus = 'Work Pending';
+                order.status = 'Work Pending';
+                order.cancelReason = '';
+            } else if (!currWork || currWorkLower === 'pending') {
+                order.workStatus = 'Work Pending';
+                order.status = 'Work Pending';
+            }
+        } else if (matchedStatus === 'Refunded') {
+            order.refundStatus = 'Refunded';
+            if (!order.refundedAt) order.refundedAt = new Date();
+        }
+
+        let updatedOrder = await order.save();
+        let forwardResult = null;
+        if (autoForward && updatedOrder.orderType === 'smm' && isOrderPaymentPaid(updatedOrder.paymentStatus) && !updatedOrder.providerOrderId) {
+            forwardResult = await tryAutoForwardSmmOrderToProvider(updatedOrder.orderId, { forceRetry: true }).catch((e) => ({ ok: false, error: e.message }));
+            updatedOrder = await Order.findOne({ orderId: rawOrderId }) || updatedOrder;
+        }
+
+        if (updatedOrder && updatedOrder.email) {
+            io.to(updatedOrder.email).emit('status_updated', {
+                orderId: updatedOrder.orderId,
+                status: updatedOrder.workStatus,
+                paymentStatus: updatedOrder.paymentStatus,
+                package: updatedOrder.package
+            });
+        }
+        io.emit('order_updated', updatedOrder);
+
+        const fwdMsg = forwardResult?.ok
+            ? ` & forwarded to ${forwardResult.providerName} (#${forwardResult.providerOrderId})`
+            : (forwardResult && forwardResult.ok === false ? ` (Provider forward skipped/failed: ${forwardResult.error || forwardResult.reason})` : '');
+
+        res.json({
+            success: true,
+            order: updatedOrder,
+            forwardResult,
+            message: `Payment updated to ${matchedStatus} for ${updatedOrder.orderId}${fwdMsg}`
+        });
+    } catch (error) {
+        console.error('Admin Payment Update Error:', error);
+        res.status(500).json({ success: false, error: error.message || 'Failed to update payment.' });
     }
 });
 
@@ -15844,6 +16548,31 @@ function parseFinanceMoney(value) {
     return Number.isFinite(numeric) ? numeric : 0;
 }
 
+function resolveFinanceOrderAmount(order) {
+    if (!order) return 0;
+    const candidates = [order.finalAmount, order.orderAmount, order.amount, order.value, order.price];
+    for (const c of candidates) {
+        const num = parseFinanceMoney(c);
+        if (num > 0) return num;
+    }
+    return 0;
+}
+
+function getFinanceNetOrderRevenue(order) {
+    if (!order || !isOrderPaymentPaid(order.paymentStatus)) return 0;
+    const workLower = String(order.workStatus || order.status || '').trim().toLowerCase();
+    if (['cancelled', 'canceled', 'refunded'].includes(workLower)) return 0;
+    const gross = resolveFinanceOrderAmount(order);
+    if (gross <= 0) return 0;
+    if (String(order.refundStatus || '').toLowerCase() === 'refunded' || order.partialRefundCredited) {
+        if (workLower === 'partial' && Number(order.partialRefundAmount || 0) > 0) {
+            return Math.max(0, Number((gross - Number(order.partialRefundAmount || 0)).toFixed(2)));
+        }
+        return 0;
+    }
+    return gross;
+}
+
 async function buildFinanceDashboardPayload({ year, month }) {
     const now = new Date();
     const selectedYear = parsePositiveInt(year, now.getFullYear());
@@ -15851,7 +16580,7 @@ async function buildFinanceDashboardPayload({ year, month }) {
     const selectedMonth = selectedMonthRaw === 'all' ? 0 : parsePositiveInt(selectedMonthRaw, 0);
 
     const [orders, staffRows, paidPayouts, expenses, financeTransactions] = await Promise.all([
-        Order.find({ orderType: { $ne: 'wallet_topup' } }).lean(),
+        Order.find({ orderType: { $ne: 'wallet_topup' } }, 'orderId orderType customerName package orderAmount finalAmount amount value price paymentStatus workStatus status refundStatus partialRefundAmount partialRefundCredited createdAt date').lean(),
         Staff.find({}, 'pendingPayout').lean(),
         Payout.find({ status: 'Paid' }).lean(),
         Expense.find().lean(),
@@ -15910,45 +16639,83 @@ async function buildFinanceDashboardPayload({ year, month }) {
     });
 
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const months = [];
-    const monthMap = new Map();
-    const monthIndexes = selectedMonth ? [selectedMonth - 1] : Array.from({ length: 12 }, (_, index) => index);
+    const chartBuckets = [];
+    const bucketMap = new Map();
 
-    monthIndexes.forEach((monthIndex) => {
-        const key = `${selectedYear}-${String(monthIndex + 1).padStart(2, '0')}`;
-        const bucket = {
-            key,
-            label: `${monthNames[monthIndex]} ${String(selectedYear).slice(-2)}`,
-            revenue: 0,
-            expenses: 0,
-            salaryPayouts: 0
-        };
-        months.push(bucket);
-        monthMap.set(key, bucket);
-    });
+    const getOrderRecordDate = (order) => {
+        const d = order?.createdAt ? new Date(order.createdAt) : (order?.date ? new Date(order.date) : null);
+        return (d && !Number.isNaN(d.getTime())) ? d : null;
+    };
+    const getLedgerRecordDate = (tx) => {
+        const d = tx?.date ? new Date(tx.date) : null;
+        return (d && !Number.isNaN(d.getTime())) ? d : null;
+    };
+    const matchesSelectedPeriod = (dateObj) => {
+        if (!dateObj) return false;
+        if (dateObj.getFullYear() !== selectedYear) return false;
+        if (selectedMonth > 0 && (dateObj.getMonth() + 1) !== selectedMonth) return false;
+        return true;
+    };
 
-    const totalRevenue = orders.reduce((sum, order) => sum + parseFinanceMoney(order.price), 0);
-    const totalSalaryPaid = ledgerTransactions
+    if (selectedMonth > 0 && selectedMonth <= 12) {
+        const shortMonth = monthNames[selectedMonth - 1];
+        const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
+        const weekRanges = [
+            { key: 'W1', label: `1-7 ${shortMonth}` },
+            { key: 'W2', label: `8-14 ${shortMonth}` },
+            { key: 'W3', label: `15-21 ${shortMonth}` },
+            { key: 'W4', label: `22-${daysInMonth} ${shortMonth}` }
+        ];
+        weekRanges.forEach((w) => {
+            const bucket = { key: `${selectedYear}-${selectedMonth}-${w.key}`, label: w.label, revenue: 0, expenses: 0, salaryPayouts: 0 };
+            chartBuckets.push(bucket);
+            bucketMap.set(w.key, bucket);
+        });
+    } else {
+        Array.from({ length: 12 }, (_, index) => index).forEach((monthIndex) => {
+            const key = `${selectedYear}-${String(monthIndex + 1).padStart(2, '0')}`;
+            const bucket = {
+                key,
+                label: `${monthNames[monthIndex]} ${String(selectedYear).slice(-2)}`,
+                revenue: 0,
+                expenses: 0,
+                salaryPayouts: 0
+            };
+            chartBuckets.push(bucket);
+            bucketMap.set(key, bucket);
+        });
+    }
+
+    const resolveChartBucket = (dateObj) => {
+        if (!matchesSelectedPeriod(dateObj)) return null;
+        if (selectedMonth > 0 && selectedMonth <= 12) {
+            const day = dateObj.getDate();
+            const wKey = day <= 7 ? 'W1' : (day <= 14 ? 'W2' : (day <= 21 ? 'W3' : 'W4'));
+            return bucketMap.get(wKey) || null;
+        }
+        const mKey = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}`;
+        return bucketMap.get(mKey) || null;
+    };
+
+    const paidOrders = orders.filter((order) => getFinanceNetOrderRevenue(order) > 0 && matchesSelectedPeriod(getOrderRecordDate(order)));
+    const filteredLedgerTransactions = ledgerTransactions.filter((tx) => matchesSelectedPeriod(getLedgerRecordDate(tx)));
+
+    const totalRevenue = paidOrders.reduce((sum, order) => sum + getFinanceNetOrderRevenue(order), 0);
+    const totalSalaryPaid = filteredLedgerTransactions
         .filter((transaction) => transaction.type === 'SALARY')
         .reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0);
-    const totalExpenses = ledgerTransactions
+    const totalExpenses = filteredLedgerTransactions
         .filter((transaction) => transaction.type === 'EXPENSE')
         .reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0);
     const pendingSalary = staffRows.reduce((sum, staff) => sum + (Number(staff.pendingPayout) || 0), 0);
 
-    orders.forEach((order) => {
-        const date = order.date ? new Date(order.date) : null;
-        if (!date || Number.isNaN(date.getTime())) return;
-        const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-        const bucket = monthMap.get(key);
-        if (bucket) bucket.revenue += parseFinanceMoney(order.price);
+    paidOrders.forEach((order) => {
+        const bucket = resolveChartBucket(getOrderRecordDate(order));
+        if (bucket) bucket.revenue += getFinanceNetOrderRevenue(order);
     });
 
-    ledgerTransactions.forEach((transaction) => {
-        const date = transaction.date ? new Date(transaction.date) : null;
-        if (!date || Number.isNaN(date.getTime())) return;
-        const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-        const bucket = monthMap.get(key);
+    filteredLedgerTransactions.forEach((transaction) => {
+        const bucket = resolveChartBucket(getLedgerRecordDate(transaction));
         if (!bucket) return;
         const amount = Number(transaction.amount || 0);
         if (transaction.type === 'SALARY') {
@@ -15959,18 +16726,18 @@ async function buildFinanceDashboardPayload({ year, month }) {
     });
 
     const transactions = [
-        ...orders.map((order) => ({
+        ...paidOrders.map((order) => ({
             id: `order-${order._id}`,
             kind: 'credit',
             type: 'INCOME',
             expenseId: '',
             title: order.package || order.orderId || 'Order Revenue',
             subtitle: `${order.customerName || 'Client'}${order.orderId ? ` • ${order.orderId}` : ''}`,
-            amount: parseFinanceMoney(order.price),
-            date: order.date ? new Date(order.date) : null,
-            meta: order.status || 'Pending'
+            amount: getFinanceNetOrderRevenue(order),
+            date: getOrderRecordDate(order),
+            meta: `${order.paymentStatus || 'Paid'} • ${order.workStatus || order.status || 'Active'}`
         })),
-        ...ledgerTransactions.map((transaction) => ({
+        ...filteredLedgerTransactions.map((transaction) => ({
             id: `finance-${transaction._id}`,
             kind: transaction.kind || 'debit',
             type: transaction.type,
@@ -15980,7 +16747,7 @@ async function buildFinanceDashboardPayload({ year, month }) {
                 ? `${transaction.staffName}${transaction.staffEmpId ? ` • ${transaction.staffEmpId}` : ''}`
                 : (transaction.category || transaction.notes || ''),
             amount: Number(transaction.amount || 0),
-            date: transaction.date ? new Date(transaction.date) : null,
+            date: getLedgerRecordDate(transaction),
             meta: transaction.type === 'SALARY'
                 ? `Salary • ${transaction.meta || 'Payout Approved'}`
                 : (transaction.category || transaction.meta || 'Expense')
@@ -15988,7 +16755,7 @@ async function buildFinanceDashboardPayload({ year, month }) {
     ]
         .filter((item) => item.date && !Number.isNaN(item.date.getTime()))
         .sort((a, b) => b.date - a.date)
-        .slice(0, 25)
+        .slice(0, 40)
         .map((item) => ({
             ...item,
             date: item.date.toISOString()
@@ -16004,7 +16771,7 @@ async function buildFinanceDashboardPayload({ year, month }) {
             pendingSalary,
             netProfit: totalRevenue - totalExpenses - totalSalaryPaid
         },
-        chart: months,
+        chart: chartBuckets,
         transactions
     };
 }
@@ -16218,7 +16985,7 @@ app.post('/api/admin/add-staff', checkAuth, async (req, res) => {
                 const safeStaffEmpId = escapeHtml(staffEmpId);
                 const safeJoinDate = escapeHtml(joinDate);
                 const safeEnteredPassword = escapeHtml(rawEnteredPassword);
-                const loginPortal = 'https://vibespheremedia.in/staff-login.html';
+                const loginPortal = 'https://vibespheremedia.in/staff-login';
 
                 const mailOptions = {
                     from: process.env.EMAIL_USER,
@@ -17404,7 +18171,7 @@ app.get('/api/admin/download-saved-handover/:id', async (req, res) => {
         if (!cert) return res.status(404).send("Certificate Not Found");
 
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-        const verifyLink = `${baseUrl}/verify.html?cert=${cert.certId}`;
+        const verifyLink = `${baseUrl}/verify?cert=${cert.certId}`;
         const qrImage = await QRCode.toDataURL(verifyLink);
 
         const doc = new PDFDocument({ margin: 50, size: 'A4' });
@@ -17577,7 +18344,7 @@ app.post('/api/admin/generate-handover', checkAuth, async (req, res) => {
         }
 
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-        const qrImage = await QRCode.toDataURL(`${baseUrl}/verify.html?cert=${cert.certId}`);
+        const qrImage = await QRCode.toDataURL(`${baseUrl}/verify?cert=${cert.certId}`);
 
         const doc = new PDFDocument({ margin: 50, size: 'A4' });
         res.setHeader('Content-disposition', `attachment; filename=Handover_${orderNumber}.pdf`);
@@ -17614,7 +18381,7 @@ app.post('/api/admin/email-handover', checkAuth, async (req, res) => {
         }
 
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-        const qrImage = await QRCode.toDataURL(`${baseUrl}/verify.html?cert=${cert.certId}`);
+        const qrImage = await QRCode.toDataURL(`${baseUrl}/verify?cert=${cert.certId}`);
 
         const doc = new PDFDocument({ margin: 50, size: 'A4' });
         let buffers = [];
@@ -17659,7 +18426,7 @@ app.get('/api/admin/download-saved-handover/:id', async (req, res) => {
         if (!cert) return res.status(404).send("Certificate Not Found");
 
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-        const qrImage = await QRCode.toDataURL(`${baseUrl}/verify.html?cert=${cert.certId}`);
+        const qrImage = await QRCode.toDataURL(`${baseUrl}/verify?cert=${cert.certId}`);
 
         const doc = new PDFDocument({ margin: 50, size: 'A4' });
         res.setHeader('Content-disposition', `attachment; filename=Handover_${cert.orderNumber}.pdf`);
@@ -17684,7 +18451,7 @@ app.post('/api/admin/re-email-handover/:id', checkAuth, async (req, res) => {
         if (!order || !order.email) return res.json({ success: false, message: "Client email not found in Orders!" });
 
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-        const qrImage = await QRCode.toDataURL(`${baseUrl}/verify.html?cert=${cert.certId}`);
+        const qrImage = await QRCode.toDataURL(`${baseUrl}/verify?cert=${cert.certId}`);
 
         const doc = new PDFDocument({ margin: 50, size: 'A4' });
         let buffers = [];
@@ -17850,7 +18617,7 @@ app.get('/api/download-handover/:orderId', async (req, res) => {
         }
 
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-        const qrImage = await QRCode.toDataURL(`${baseUrl}/verify.html?cert=${cert.certId}`);
+        const qrImage = await QRCode.toDataURL(`${baseUrl}/verify?cert=${cert.certId}`);
 
         const doc = new PDFDocument({ margin: 50, size: 'A4' });
         res.setHeader('Content-disposition', `attachment; filename=VibeSphere_Handover_${cert.orderNumber}.pdf`);

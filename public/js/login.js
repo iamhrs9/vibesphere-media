@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const data = await response.json();
                 if (response.ok && data.success) {
                     console.log('Login successful, redirecting...');
-                    window.location.href = '/index.html'; // Redirect to home on success
+                    window.location.href = '/'; // Redirect to home on success
                 } else {
                     alert(data.message || 'Login failed');
                     btn.innerText = originalText;

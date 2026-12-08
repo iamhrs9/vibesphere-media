@@ -3635,7 +3635,7 @@
             try {
                 const res = await fetch('/api/staff/me', { credentials: 'include' });
                 if (res.status === 401 || res.status === 403) {
-                    window.location.href = 'staff-login.html';
+                    window.location.href = '/staff-login';
                     return;
                 }
                 const data = await res.json();
@@ -3705,17 +3705,17 @@
                         console.log("🚀 Real-Time Room Joined:", staffData.email);
                     }
                 } else {
-                    window.location.href = 'staff-login.html';
+                    window.location.href = '/staff-login';
                 }
             } catch (e) {
-                window.location.href = 'staff-login.html';
+                window.location.href = '/staff-login';
             }
         }
         checkAuthAndLoadData();
 
         async function staffLogout() {
             try { await fetch('/api/logout', { method: 'POST', credentials: 'include' }); } catch (e) { }
-            window.location.href = 'staff-login.html';
+            window.location.href = '/staff-login';
         }
 
         // ==========================================

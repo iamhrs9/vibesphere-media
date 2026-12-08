@@ -5,10 +5,10 @@
         "reviews": "<div id=\"reviews\" class=\"section\" data-module-mounted=\"true\">\n                <h3>Manage General Reviews</h3>\n                <div class=\"table-responsive\" style=\"overflow-x: auto; width: 100%; -webkit-overflow-scrolling: touch;\">\n                    <table>\n                        <thead>\n                            <tr>\n                                <th>Date</th>\n                                <th>User</th>\n                                <th>Rating</th>\n                                <th>Message</th>\n                                <th>Action</th>\n                            </tr>\n                        </thead>\n                        <tbody id=\"reviewsTable\"></tbody>\n                    </table>\n                </div>\n            </div>",
         "review-moderation": "<div id=\"review-moderation\" class=\"section\" data-module-mounted=\"true\">\n                <h3>🛡️ Package Review Moderation</h3>\n                <p style=\"color:#64748b; font-size:0.9rem; margin-bottom:15px;\">Approve or reject customer reviews for\n                    specific packages.</p>\n                <div class=\"table-responsive\" style=\"overflow-x: auto; width: 100%; -webkit-overflow-scrolling: touch;\">\n                    <table>\n                        <thead>\n                            <tr>\n                                <th>Package</th>\n                                <th>User</th>\n                                <th>Rating</th>\n                                <th>Comment</th>\n                                <th>Actions</th>\n                            </tr>\n                        </thead>\n                        <tbody id=\"pendingReviewsTable\">\n                            <tr>\n                                <td colspan=\"5\" style=\"text-align:center;\">Loading pending reviews...</td>\n                            </tr>\n                        </tbody>\n                    </table>\n                </div>\n            </div>",
         "handover-doc": "<div id=\"handover-doc\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section\">\n                    <div class=\"section-header\">\n                        <div>\n                            <h2 class=\"section-title\">Delivered Projects</h2>\n                            <p class=\"section-subtitle\">Generate verified handover documents and manage already delivered project certificates from one clean workspace.</p>\n                        </div>\n                        <div class=\"section-actions\">\n                            <button onclick=\"fetchHandovers()\" class=\"section-refresh-btn\"><i class=\"ri-refresh-line\"></i> Refresh</button>\n                        </div>\n                    </div>\n                    <div class=\"staff-card\" style=\"padding: 30px;\">\n                        <form id=\"secureHandoverForm\" onsubmit=\"generateHandover(event)\">\n                            <div style=\"display: flex; gap: 15px; margin-bottom: 15px;\">\n                                <input type=\"text\" id=\"hOrder\" placeholder=\"Order No (e.g. #ORD-123)\" required style=\"flex:1; padding: 10px; border: 1px solid #ddd; border-radius: 5px;\">\n                                <input type=\"text\" id=\"hClient\" placeholder=\"Client Name\" required style=\"flex:1; padding: 10px; border: 1px solid #ddd; border-radius: 5px;\">\n                            </div>\n                            <div style=\"display: flex; gap: 15px; margin-bottom: 15px;\">\n                                <input type=\"text\" id=\"hProject\" placeholder=\"Project Title\" required style=\"flex:1; padding: 10px; border: 1px solid #ddd; border-radius: 5px;\">\n                                <input type=\"date\" id=\"hDelDate\" required style=\"flex:1; padding: 10px; border: 1px solid #ddd; border-radius: 5px;\" title=\"Delivery Date\">\n                                <input type=\"date\" id=\"hSupDate\" required style=\"flex:1; padding: 10px; border: 1px solid #ddd; border-radius: 5px;\" title=\"Support Valid Till\">\n                            </div>\n                            <input type=\"text\" id=\"hLink\" placeholder=\"Live Link / Proof URL\" required style=\"width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 5px;\">\n                            <textarea id=\"hNotes\" rows=\"2\" placeholder=\"Admin Notes (Optional)\" style=\"width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 5px;\"></textarea>\n                            <div style=\"display: flex; gap: 15px;\">\n                                <button type=\"submit\" id=\"btnHandover\" class=\"btn-publish\" style=\"flex: 1; background: #6c63ff;\">📥 Download PDF</button>\n                                <button type=\"button\" id=\"btnEmailHandover\" class=\"btn-publish\" style=\"flex: 1; background: #10b981;\" onclick=\"emailHandover(event)\">📧 Email to Client</button>\n                            </div>\n                        </form>\n                    </div>\n                    <div class=\"modern-table-shell\">\n                        <div class=\"table-head\">\n                            <div>\n                                <h3 style=\"margin:0;font-size:1.02rem;color:var(--text);\">Delivery Archive</h3>\n                                <p class=\"section-subtitle\" style=\"margin-top:6px;\">Previously generated certificates and resend/download controls.</p>\n                            </div>\n                        </div>\n                        <div class=\"table-responsive\" style=\"overflow-x:auto;width:100%;\">\n                            <table class=\"modern-list-table\">\n                                <thead>\n                                    <tr>\n                                        <th>Date</th>\n                                        <th>Certificate</th>\n                                        <th>Order No</th>\n                                        <th>Client &amp; Project</th>\n                                        <th>Actions</th>\n                                    </tr>\n                                </thead>\n                                <tbody id=\"certificatesTableBody\"></tbody>\n                            </table>\n                        </div>\n                    </div>\n                </div>\n            </div>",
-        "orders": "<div id=\"orders\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section\">\n                    <div class=\"section-header\">\n                        <div>\n                            <h2 class=\"section-title\">Orders</h2>\n                            <p class=\"section-subtitle\">Track transactions, delivery progress, invoice actions, and staff assignment from a cleaner order desk.</p>\n                        </div>\n                        <div class=\"section-actions\">\n                            <div class=\"approvals-search\" style=\"min-width: 280px;\">\n                                <i class=\"ri-search-line\"></i>\n                                <input id=\"orderSearch\" type=\"text\" placeholder=\"Search by Order ID...\" oninput=\"fetchOrders()\">\n                            </div>\n                            <button onclick=\"fetchOrders()\" class=\"section-refresh-btn\"><i class=\"ri-refresh-line\"></i> Refresh</button>\n                        </div>\n                    </div>\n                    <div class=\"modern-table-shell\">\n                        <div class=\"table-responsive\" style=\"overflow-x:auto;width:100%;\">\n                            <table class=\"modern-list-table\">\n                                <thead>\n                                    <tr>\n                                        <th>Order</th>\n                                        <th>Date</th>\n                                        <th>Payment</th>\n                                        <th>Target Link</th>\n                                        <th>Customer</th>\n                                        <th>Package</th>\n                                        <th>Value &amp; Staff</th>\n                                        <th>Status</th>\n                                    </tr>\n                                </thead>\n                                <tbody id=\"ordersTable\"></tbody>\n                            </table>\n                        </div>\n                    </div>\n                </div>\n            </div>",
+        "orders": "<div id=\"orders\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section\">\n                    <div class=\"smm-glass-hero\">\n                        <div class=\"section-header\" style=\"position:relative;z-index:1;\">\n                            <div>\n                                <span class=\"smm-hero-eyebrow\"><i class=\"ri-briefcase-4-line\"></i> Agency &amp; Project Desk</span>\n                                <h2 class=\"section-title\">Orders</h2>\n                                <p class=\"section-subtitle\">Track client projects, transactions, staff assignments, invoices, and refunds from a clear glass workspace.</p>\n                            </div>\n                            <div class=\"section-actions\">\n                                <div class=\"smm-search-glass\">\n                                    <i class=\"ri-search-line\"></i>\n                                    <input id=\"orderSearch\" type=\"text\" placeholder=\"Search ID, customer, package, staff...\" oninput=\"renderAgencyOrdersFromCache()\">\n                                </div>\n                                <button onclick=\"fetchOrders()\" class=\"section-refresh-btn\" style=\"background:rgba(255,255,255,0.85);backdrop-filter:blur(10px);\"><i class=\"ri-refresh-line\"></i> Refresh</button>\n                            </div>\n                        </div>\n                        <div class=\"smm-kpi-grid\" style=\"position:relative;z-index:1;\">\n                            <button type=\"button\" class=\"smm-kpi-card is-active\" data-agency-filter=\"all\" onclick=\"setAgencyOrderFilter('all')\">\n                                <div class=\"smm-kpi-label\"><span>Total Orders</span><i class=\"ri-stack-line\" style=\"color:#4f46e5;\"></i></div>\n                                <div class=\"smm-kpi-value\" id=\"agencyKpiTotalCount\">0</div>\n                                <div class=\"smm-kpi-sub\" id=\"agencyKpiPaidRevenue\">Paid Revenue: ₹0.00</div>\n                            </button>\n                            <button type=\"button\" class=\"smm-kpi-card\" data-agency-filter=\"active\" onclick=\"setAgencyOrderFilter('active')\">\n                                <div class=\"smm-kpi-label\"><span>Active Projects</span><i class=\"ri-loader-4-line\" style=\"color:#0284c7;\"></i></div>\n                                <div class=\"smm-kpi-value\" id=\"agencyKpiActiveCount\">0</div>\n                                <div class=\"smm-kpi-sub\">Pending / In Progress / Review</div>\n                            </button>\n                            <button type=\"button\" class=\"smm-kpi-card\" data-agency-filter=\"completed\" onclick=\"setAgencyOrderFilter('completed')\">\n                                <div class=\"smm-kpi-label\"><span>Completed</span><i class=\"ri-checkbox-circle-line\" style=\"color:#059669;\"></i></div>\n                                <div class=\"smm-kpi-value\" id=\"agencyKpiCompletedCount\">0</div>\n                                <div class=\"smm-kpi-sub\">Delivered client orders</div>\n                            </button>\n                            <button type=\"button\" class=\"smm-kpi-card\" data-agency-filter=\"attention\" onclick=\"setAgencyOrderFilter('attention')\">\n                                <div class=\"smm-kpi-label\"><span>Needs Action</span><i class=\"ri-user-add-line\" style=\"color:#d97706;\"></i></div>\n                                <div class=\"smm-kpi-value\" id=\"agencyKpiAttentionCount\">0</div>\n                                <div class=\"smm-kpi-sub\">Verify / Unassigned / Cancelled / Refund</div>\n                            </button>\n                        </div>\n                    </div>\n\n                    <div class=\"smm-glass-table-shell\">\n                        <div class=\"smm-filter-bar\">\n                            <div class=\"smm-filter-pills\">\n                                <button type=\"button\" class=\"smm-filter-pill active\" data-agency-filter=\"all\" onclick=\"setAgencyOrderFilter('all')\">All <span class=\"pill-count\" id=\"agencyPillAll\">0</span></button>\n                                <button type=\"button\" class=\"smm-filter-pill\" data-agency-filter=\"pending_verify\" onclick=\"setAgencyOrderFilter('pending_verify')\">⏳ Verify Payment <span class=\"pill-count\" id=\"agencyPillPendingVerify\">0</span></button>\n                                <button type=\"button\" class=\"smm-filter-pill\" data-agency-filter=\"active\" onclick=\"setAgencyOrderFilter('active')\">Active <span class=\"pill-count\" id=\"agencyPillActive\">0</span></button>\n                                <button type=\"button\" class=\"smm-filter-pill\" data-agency-filter=\"completed\" onclick=\"setAgencyOrderFilter('completed')\">Completed <span class=\"pill-count\" id=\"agencyPillCompleted\">0</span></button>\n                                <button type=\"button\" class=\"smm-filter-pill\" data-agency-filter=\"unassigned\" onclick=\"setAgencyOrderFilter('unassigned')\">Unassigned <span class=\"pill-count\" id=\"agencyPillUnassigned\">0</span></button>\n                                <button type=\"button\" class=\"smm-filter-pill\" data-agency-filter=\"cancelled\" onclick=\"setAgencyOrderFilter('cancelled')\">Cancelled <span class=\"pill-count\" id=\"agencyPillCancelled\">0</span></button>\n                                <button type=\"button\" class=\"smm-filter-pill\" data-agency-filter=\"refund_pending\" onclick=\"setAgencyOrderFilter('refund_pending')\">Refund Pending <span class=\"pill-count\" id=\"agencyPillRefundPending\">0</span></button>\n                            </div>\n                            <div id=\"agencyVisibleCountLabel\" style=\"font-size:0.78rem;font-weight:700;color:#64748b;\">Showing 0 orders</div>\n                        </div>\n                        <div class=\"table-responsive\" style=\"overflow-x:auto;width:100%;\">\n                            <table class=\"modern-list-table smm-glass-table\">\n                                <thead>\n                                    <tr>\n                                        <th>Order &amp; Payment</th>\n                                        <th>Customer &amp; Link</th>\n                                        <th>Packages &amp; Specs</th>\n                                        <th>Value &amp; Staff</th>\n                                        <th>Status &amp; Actions</th>\n                                    </tr>\n                                </thead>\n                                <tbody id=\"ordersTable\"></tbody>\n                            </table>\n                        </div>\n                    </div>\n                </div>\n\n                <div id=\"agencyOrderDetailModal\" class=\"smm-glass-modal-backdrop\" onclick=\"if(event.target===this) closeAgencyOrderDetailModal()\">\n                    <div class=\"smm-glass-modal-card\">\n                        <div style=\"display:flex;justify-content:space-between;align-items:flex-start;gap:12px;\">\n                            <div>\n                                <div style=\"display:flex;align-items:center;gap:8px;flex-wrap:wrap;\">\n                                    <span id=\"agencyDetailOrderIdBadge\" class=\"smm-order-id-pill\">#ORD</span>\n                                    <span id=\"agencyDetailBadgesWrap\" style=\"display:inline-flex;gap:6px;flex-wrap:wrap;\"></span>\n                                </div>\n                                <p id=\"agencyDetailSubMeta\" style=\"margin:6px 0 0;font-size:0.82rem;color:#64748b;font-weight:600;\"></p>\n                            </div>\n                            <button type=\"button\" onclick=\"closeAgencyOrderDetailModal()\" style=\"border:1px solid rgba(203,213,225,0.8);background:rgba(255,255,255,0.85);width:34px;height:34px;min-height:34px;border-radius:50%;font-size:1.15rem;cursor:pointer;color:#475569;\">×</button>\n                        </div>\n                        <div id=\"agencyDetailPanels\" class=\"smm-detail-grid\"></div>\n                        <div id=\"agencyDetailFooterActions\" style=\"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid rgba(203,213,225,0.6);\"></div>\n                    </div>\n                </div>\n            </div>",
         "services-section": "<div id=\"services-section\" class=\"section\" data-module-mounted=\"true\">\n                <h2 style=\"margin-bottom:20px;\">🏢 Manage Services</h2>\n\n                <div class=\"staff-card\" style=\"padding:24px;margin-bottom:24px;\">\n                    <h3 id=\"svc-form-title\" style=\"margin-bottom:16px;\">➕ Add New Service</h3>\n                    <input type=\"hidden\" id=\"svcEditId\">\n                    <div style=\"display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;\">\n                        <div><label class=\"form-group\"\n                                style=\"display:block;margin-bottom:4px;font-size:12px;color:#555\">Title *</label>\n                            <input type=\"text\" id=\"svcTitle\" placeholder=\"e.g. Instagram Growth\"\n                                style=\"width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;\">\n                        </div>\n                        <div><label style=\"display:block;margin-bottom:4px;font-size:12px;color:#555\">Slug *\n                                (URL-safe)</label>\n                            <input type=\"text\" id=\"svcSlug\" placeholder=\"e.g. instagram-growth\"\n                                style=\"width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;\">\n                        </div>\n                    </div>\n\n                    <div style=\"display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;\">\n                        <div><label style=\"display:block;margin-bottom:4px;font-size:12px;color:#555\">Icon (emoji or\n                                class)</label>\n                            <input type=\"text\" id=\"svcIcon\" placeholder=\"🚀\"\n                                style=\"width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;\">\n                        </div>\n                        <div><label style=\"display:block;margin-bottom:4px;font-size:12px;color:#555\">Short Description\n                                (Cards)</label>\n                            <input type=\"text\" id=\"svcDesc\" placeholder=\"One-line description\"\n                                style=\"width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;\">\n                        </div>\n                    </div>\n\n                    <div style=\"margin-bottom:12px;\">\n                        <label style=\"display:block;margin-bottom:4px;font-size:12px;color:#555\">Full\n                            Description</label>\n                        <textarea id=\"svcFullDesc\" rows=\"4\" placeholder=\"Detailed description for the service page...\"\n                            style=\"width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;resize:vertical;\"></textarea>\n                    </div>\n\n                    <div style=\"margin-bottom:12px;\">\n                        <label style=\"display:block;margin-bottom:4px;font-size:12px;color:#555\">Tagline (Hero\n                            Section)</label>\n                        <input type=\"text\" id=\"svcTagline\" placeholder=\"e.g. Master Your Online Narrative\"\n                            style=\"width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;\">\n                    </div>\n\n                    <div style=\"margin-bottom:12px;\">\n                        <label style=\"display:block;margin-bottom:4px;font-size:12px;color:#555\">About Text (Detail\n                            Page)</label>\n                        <textarea id=\"svcAboutText\" rows=\"3\" placeholder=\"Explain your approach...\"\n                            style=\"width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;resize:vertical;\"></textarea>\n                    </div>\n\n                    <!-- Rich Content Arrays -->\n                    <div\n                        style=\"background:#f9f9f9; padding:15px; border-radius:8px; margin-bottom:15px; border:1px solid #eee;\">\n                        <h4 style=\"margin-bottom:10px;font-size:14px;color:#333;\">✨ Benefits</h4>\n                        <div id=\"benefits-container\"\n                            style=\"display:flex; flex-direction:column; gap:10px; margin-bottom:10px;\"></div>\n                        <button onclick=\"addBenefitField()\"\n                            style=\"padding:6px 12px;font-size:12px;background:#ddd;border:none;border-radius:4px;cursor:pointer;\">+\n                            Add Benefit</button>\n                    </div>\n\n                    <div\n                        style=\"background:#f9f9f9; padding:15px; border-radius:8px; margin-bottom:15px; border:1px solid #eee;\">\n                        <h4 style=\"margin-bottom:10px;font-size:14px;color:#333;\">⚙️ Process Steps</h4>\n                        <div id=\"process-container\"\n                            style=\"display:flex; flex-direction:column; gap:10px; margin-bottom:10px;\"></div>\n                        <button onclick=\"addProcessField()\"\n                            style=\"padding:6px 12px;font-size:12px;background:#ddd;border:none;border-radius:4px;cursor:pointer;\">+\n                            Add Process Step</button>\n                    </div>\n\n                    <div\n                        style=\"background:#f9f9f9; padding:15px; border-radius:8px; margin-bottom:15px; border:1px solid #eee;\">\n                        <h4 style=\"margin-bottom:10px;font-size:14px;color:#333;\">❓ FAQs</h4>\n                        <div id=\"faq-container\"\n                            style=\"display:flex; flex-direction:column; gap:10px; margin-bottom:10px;\">\n                        </div>\n                        <button onclick=\"addFaqField()\"\n                            style=\"padding:6px 12px;font-size:12px;background:#ddd;border:none;border-radius:4px;cursor:pointer;\">+\n                            Add FAQ</button>\n                    </div>\n\n                    <div style=\"display:flex;gap:10px;\">\n                        <button onclick=\"saveService()\" class=\"btn-publish\">💾 Save Service</button>\n                        <button id=\"svc-cancel-btn\" onclick=\"resetServiceForm()\" class=\"btn-cancel\"\n                            style=\"display:none;\">Cancel</button>\n                    </div>\n                </div>\n\n                <div class=\"table-responsive\" style=\"overflow-x:auto;\">\n                    <table>\n                        <thead>\n                            <tr>\n                                <th>Icon</th>\n                                <th>Title</th>\n                                <th>Slug</th>\n                                <th>Description</th>\n                                <th>Actions</th>\n                            </tr>\n                        </thead>\n                        <tbody id=\"servicesTable\">\n                            <tr>\n                                <td colspan=\"5\" style=\"text-align:center;color:#888\">Loading...</td>\n                            </tr>\n                        </tbody>\n                    </table>\n                </div>\n            </div>",
         "packages-section": "<div id=\"packages-section\" class=\"section\" data-module-mounted=\"true\">\n                <h2 style=\"margin-bottom:20px;\">📦 Manage Packages</h2>\n\n                <div class=\"staff-card\" style=\"padding:24px;margin-bottom:24px;\">\n                    <h3 id=\"pkg-form-title\" style=\"margin-bottom:16px;\">➕ Add New Package</h3>\n                    <input type=\"hidden\" id=\"pkgEditId\">\n\n                    <div style=\"display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;\">\n                        <div><label style=\"display:block;margin-bottom:4px;font-size:12px;color:#555\">Title *</label>\n                            <input type=\"text\" id=\"pkgTitle\" placeholder=\"e.g. Growth Package\"\n                                style=\"width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;\">\n                        </div>\n                        <div><label style=\"display:block;margin-bottom:4px;font-size:12px;color:#555\">Service *\n                                (parent)</label>\n                            <select id=\"pkgServiceId\"\n                                style=\"width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;\">\n                                <option value=\"\">-- Select Service --</option>\n                            </select>\n                        </div>\n                        <div><label style=\"display:block;margin-bottom:4px;font-size:12px;color:#555\">Rating\n                                (1-5)</label>\n                            <input type=\"number\" id=\"pkgRating\" value=\"4.9\" min=\"1\" max=\"5\" step=\"0.1\"\n                                style=\"width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;\">\n                        </div>\n                        <div style=\"display:flex;align-items:center;gap:10px;padding-top:20px;\">\n                            <input type=\"checkbox\" id=\"pkgFeatured\" style=\"width:20px;height:20px;\">\n                            <label style=\"font-size:14px;font-weight:600;\">Mark as Featured ⭐</label>\n                        </div>\n                    </div>\n\n                    <!-- Pricing — 3 separate fields -->\n                    <div\n                        style=\"background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:16px;margin-bottom:12px;\">\n                        <h4 style=\"margin-bottom:12px;color:#15803d\">💰 Manual Geo-Pricing</h4>\n                        <div style=\"display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;\">\n                            <div>\n                                <label style=\"display:block;margin-bottom:4px;font-size:12px;color:#555\">🇮🇳 India\n                                    Price\n                                    (₹) *</label>\n                                <input type=\"number\" id=\"pkgPriceIN\" placeholder=\"5999\"\n                                    style=\"width:100%;padding:10px;border:2px solid #6B46C1;border-radius:8px;font-weight:600;\">\n                            </div>\n                            <div>\n                                <label style=\"display:block;margin-bottom:4px;font-size:12px;color:#555\">🇺🇸 USA Price\n                                    ($)\n                                    *</label>\n                                <input type=\"number\" id=\"pkgPriceUS\" placeholder=\"79\"\n                                    style=\"width:100%;padding:10px;border:2px solid #0284c7;border-radius:8px;font-weight:600;\">\n                            </div>\n                            <div>\n                                <label style=\"display:block;margin-bottom:4px;font-size:12px;color:#555\">🌍 Global Price\n                                    ($)\n                                    *</label>\n                                <input type=\"number\" id=\"pkgPriceGlobal\" placeholder=\"69\"\n                                    style=\"width:100%;padding:10px;border:2px solid #0891b2;border-radius:8px;font-weight:600;\">\n                            </div>\n                        </div>\n                    </div>\n\n                    <div style=\"margin-bottom:12px;\">\n                        <label style=\"display:block;margin-bottom:4px;font-size:12px;color:#555\">Description</label>\n                        <textarea id=\"pkgDesc\" rows=\"3\" placeholder=\"Package description...\"\n                            style=\"width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;resize:vertical;\"></textarea>\n                    </div>\n                    <div style=\"margin-bottom:12px;\">\n                        <label style=\"display:block;margin-bottom:4px;font-size:12px;color:#555\">Features (one per\n                            line)</label>\n                        <textarea id=\"pkgFeatures\" rows=\"4\"\n                            placeholder=\"15 Posts per month&#10;5-6 Pro Reels&#10;Story Updates\"\n                            style=\"width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;resize:vertical;\"></textarea>\n                    </div>\n\n                    <div\n                        style=\"background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px; margin-bottom:16px;\">\n                        <div\n                            style=\"display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;\">\n                            <h4 style=\"color:#1e293b; margin:0;\">📝 Package FAQs</h4>\n                            <button type=\"button\" onclick=\"addPkgFaq()\" class=\"btn-publish\"\n                                style=\"background:#0f172a; padding:6px 14px; font-size:12px;\">+ Add FAQ</button>\n                        </div>\n                        <div id=\"pkgFaqsContainer\"></div>\n                    </div>\n\n                    <div style=\"display:flex;gap:10px;\">\n                        <button onclick=\"savePackage()\" class=\"btn-publish\">💾 Save Package</button>\n                        <button id=\"pkg-cancel-btn\" onclick=\"resetPackageForm()\" class=\"btn-cancel\"\n                            style=\"display:none;\">Cancel</button>\n                    </div>\n                </div>\n\n                <div class=\"table-responsive\" style=\"overflow-x:auto;\">\n                    <table>\n                        <thead>\n                            <tr>\n                                <th>Title</th>\n                                <th>Service</th>\n                                <th>₹ IN</th>\n                                <th>$ US</th>\n                                <th>$ ROW</th>\n                                <th>Rating</th>\n                                <th>Actions</th>\n                            </tr>\n                        </thead>\n                        <tbody id=\"packagesTable\">\n                            <tr>\n                                <td colspan=\"7\" style=\"text-align:center;color:#888\">Loading...</td>\n                            </tr>\n                        </tbody>\n                    </table>\n                </div>\n            </div>",
-        "smm-orders-section": "<div id=\"smm-orders-section\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section\">\n                    <div class=\"section-header\">\n                        <div>\n                            <h2 class=\"section-title\">SMM Orders</h2>\n                            <p class=\"section-subtitle\">Track SMM orders, quantities, profile/post links, and work fulfillment status.</p>\n                        </div>\n                        <div class=\"section-actions\">\n                            <div class=\"approvals-search\" style=\"min-width: 280px;\">\n                                <i class=\"ri-search-line\"></i>\n                                <input id=\"smmOrderSearch\" type=\"text\" placeholder=\"Search by Order ID...\" oninput=\"fetchSmmOrders()\">\n                            </div>\n                            <button onclick=\"fetchSmmOrders()\" class=\"section-refresh-btn\"><i class=\"ri-refresh-line\"></i> Refresh</button>\n                        </div>\n                    </div>\n                    <div class=\"modern-table-shell\">\n                        <div class=\"table-responsive\" style=\"overflow-x:auto;width:100%;\">\n                            <table class=\"modern-list-table\">\n                                <thead>\n                                    <tr>\n                                        <th>Order ID</th>\n                                        <th>Date</th>\n                                        <th>Customer Name</th>\n                                        <th>Service Bought</th>\n                                        <th>Quantity</th>\n                                        <th>Target Profile/Post Link</th>\n                                        <th>Status</th>\n                                    </tr>\n                                </thead>\n                                <tbody id=\"smmOrdersTable\"></tbody>\n                            </table>\n                        </div>\n                    </div>\n                </div>\n            </div>"
+        "smm-orders-section": "<div id=\"smm-orders-section\" class=\"section\" data-module-mounted=\"true\">\n                <div class=\"premium-section\">\n                    <div class=\"smm-glass-hero\">\n                        <div class=\"section-header\" style=\"position:relative;z-index:1;\">\n                            <div>\n                                <span class=\"smm-hero-eyebrow\"><i class=\"ri-sparkling-2-fill\"></i> VibeSMM Live Operations</span>\n                                <h2 class=\"section-title\">SMM Orders</h2>\n                                <p class=\"section-subtitle\">Monitor fulfillment, reseller API sync, client links, and refunds from a clear glass workspace.</p>\n                            </div>\n                            <div class=\"section-actions\">\n                                <div class=\"smm-search-glass\">\n                                    <i class=\"ri-search-line\"></i>\n                                    <input id=\"smmOrderSearch\" type=\"text\" placeholder=\"Search ID, customer, service, link...\" oninput=\"renderSmmOrdersFromCache()\">\n                                </div>\n                                <button onclick=\"fetchSmmOrders()\" class=\"section-refresh-btn\" style=\"background:rgba(255,255,255,0.85);backdrop-filter:blur(10px);\"><i class=\"ri-refresh-line\"></i> Refresh</button>\n                            </div>\n                        </div>\n                        <div id=\"smmKpiGrid\" class=\"smm-kpi-grid\" style=\"position:relative;z-index:1;\">\n                            <button type=\"button\" class=\"smm-kpi-card is-active\" data-smm-filter=\"all\" onclick=\"setSmmOrderFilter('all')\">\n                                <div class=\"smm-kpi-label\"><span>Total Orders</span><i class=\"ri-stack-line\" style=\"color:#4f46e5;\"></i></div>\n                                <div class=\"smm-kpi-value\" id=\"smmKpiTotalCount\">0</div>\n                                <div class=\"smm-kpi-sub\" id=\"smmKpiTotalVolume\">Paid Volume: ₹0.00</div>\n                            </button>\n                            <button type=\"button\" class=\"smm-kpi-card\" data-smm-filter=\"active\" onclick=\"setSmmOrderFilter('active')\">\n                                <div class=\"smm-kpi-label\"><span>Active Queue</span><i class=\"ri-loader-4-line\" style=\"color:#0284c7;\"></i></div>\n                                <div class=\"smm-kpi-value\" id=\"smmKpiActiveCount\">0</div>\n                                <div class=\"smm-kpi-sub\">Pending / In Progress / Review</div>\n                            </button>\n                            <button type=\"button\" class=\"smm-kpi-card\" data-smm-filter=\"completed\" onclick=\"setSmmOrderFilter('completed')\">\n                                <div class=\"smm-kpi-label\"><span>Completed</span><i class=\"ri-checkbox-circle-line\" style=\"color:#059669;\"></i></div>\n                                <div class=\"smm-kpi-value\" id=\"smmKpiCompletedCount\">0</div>\n                                <div class=\"smm-kpi-sub\">Fulfilled orders</div>\n                            </button>\n                            <button type=\"button\" class=\"smm-kpi-card\" data-smm-filter=\"attention\" onclick=\"setSmmOrderFilter('attention')\">\n                                <div class=\"smm-kpi-label\"><span>Needs Attention</span><i class=\"ri-error-warning-line\" style=\"color:#dc2626;\"></i></div>\n                                <div class=\"smm-kpi-value\" id=\"smmKpiAttentionCount\">0</div>\n                                <div class=\"smm-kpi-sub\">Verify / Partial / Cancelled / API issue</div>\n                            </button>\n                        </div>\n                    </div>\n\n                    <div class=\"smm-glass-table-shell\">\n                        <div class=\"smm-filter-bar\" id=\"smmFilterBar\">\n                            <div class=\"smm-filter-pills\">\n                                <button type=\"button\" class=\"smm-filter-pill active\" data-smm-filter=\"all\" onclick=\"setSmmOrderFilter('all')\">All <span class=\"pill-count\" id=\"smmPillAll\">0</span></button>\n                                <button type=\"button\" class=\"smm-filter-pill\" data-smm-filter=\"pending_verify\" onclick=\"setSmmOrderFilter('pending_verify')\">⏳ Verify Payment <span class=\"pill-count\" id=\"smmPillPendingVerify\">0</span></button>\n                                <button type=\"button\" class=\"smm-filter-pill\" data-smm-filter=\"active\" onclick=\"setSmmOrderFilter('active')\">Active <span class=\"pill-count\" id=\"smmPillActive\">0</span></button>\n                                <button type=\"button\" class=\"smm-filter-pill\" data-smm-filter=\"completed\" onclick=\"setSmmOrderFilter('completed')\">Completed <span class=\"pill-count\" id=\"smmPillCompleted\">0</span></button>\n                                <button type=\"button\" class=\"smm-filter-pill\" data-smm-filter=\"partial\" onclick=\"setSmmOrderFilter('partial')\">Partial <span class=\"pill-count\" id=\"smmPillPartial\">0</span></button>\n                                <button type=\"button\" class=\"smm-filter-pill\" data-smm-filter=\"cancelled\" onclick=\"setSmmOrderFilter('cancelled')\">Cancelled <span class=\"pill-count\" id=\"smmPillCancelled\">0</span></button>\n                                <button type=\"button\" class=\"smm-filter-pill\" data-smm-filter=\"refund_pending\" onclick=\"setSmmOrderFilter('refund_pending')\">Refund Pending <span class=\"pill-count\" id=\"smmPillRefundPending\">0</span></button>\n                                <button type=\"button\" class=\"smm-filter-pill\" data-smm-filter=\"api_issue\" onclick=\"setSmmOrderFilter('api_issue')\">API Issue / Unsent <span class=\"pill-count\" id=\"smmPillApiIssue\">0</span></button>\n                            </div>\n                            <div id=\"smmVisibleCountLabel\" style=\"font-size:0.78rem;font-weight:700;color:#64748b;\">Showing 0 orders</div>\n                        </div>\n                        <div class=\"table-responsive\" style=\"overflow-x:auto;width:100%;\">\n                            <table class=\"modern-list-table smm-glass-table\">\n                                <thead>\n                                    <tr>\n                                        <th>Order &amp; Amount</th>\n                                        <th>Customer</th>\n                                        <th>Service &amp; Target</th>\n                                        <th>Status &amp; Sync</th>\n                                        <th>Quick Actions</th>\n                                    </tr>\n                                </thead>\n                                <tbody id=\"smmOrdersTable\"></tbody>\n                            </table>\n                        </div>\n                    </div>\n                </div>\n\n                <div id=\"smmOrderDetailModal\" class=\"smm-glass-modal-backdrop\" onclick=\"if(event.target===this) closeSmmOrderDetailModal()\">\n                    <div class=\"smm-glass-modal-card\">\n                        <div style=\"display:flex;justify-content:space-between;align-items:flex-start;gap:12px;\">\n                            <div>\n                                <div style=\"display:flex;align-items:center;gap:8px;flex-wrap:wrap;\">\n                                    <span id=\"smmDetailOrderIdBadge\" class=\"smm-order-id-pill\">#ORD</span>\n                                    <span id=\"smmDetailBadgesWrap\" style=\"display:inline-flex;gap:6px;flex-wrap:wrap;\"></span>\n                                </div>\n                                <p id=\"smmDetailSubMeta\" style=\"margin:6px 0 0;font-size:0.82rem;color:#64748b;font-weight:600;\"></p>\n                            </div>\n                            <button type=\"button\" onclick=\"closeSmmOrderDetailModal()\" style=\"border:1px solid rgba(203,213,225,0.8);background:rgba(255,255,255,0.85);width:34px;height:34px;border-radius:50%;font-size:1.15rem;cursor:pointer;color:#475569;\">×</button>\n                        </div>\n                        <div id=\"smmDetailProgressWrap\" style=\"margin-top:14px;display:none;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,0.78);border:1px solid rgba(226,232,240,0.9);\"></div>\n                        <div id=\"smmDetailPanels\" class=\"smm-detail-grid\"></div>\n                        <div id=\"smmDetailAlertBox\" style=\"margin-top:14px;display:none;\"></div>\n                        <div id=\"smmDetailFooterActions\" style=\"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid rgba(203,213,225,0.6);\"></div>\n                    </div>\n                </div>\n\n                <div id=\"smmRefundModal\" class=\"smm-glass-modal-backdrop\" onclick=\"if(event.target===this) closeSmmRefundModal()\">\n                    <div class=\"smm-glass-modal-card\" style=\"max-width:520px;\">\n                        <div style=\"display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;\">\n                            <div>\n                                <h3 style=\"margin:0;font-size:1.12rem;color:#0f172a;font-weight:800;\">💸 Initiate Order Refund</h3>\n                                <p id=\"smmRefundOrderMeta\" style=\"margin:4px 0 0;font-size:0.82rem;color:#64748b;\"></p>\n                            </div>\n                            <button type=\"button\" onclick=\"closeSmmRefundModal()\" style=\"border:1px solid rgba(203,213,225,0.8);background:rgba(255,255,255,0.85);width:32px;height:32px;border-radius:50%;font-size:1.1rem;cursor:pointer;color:#475569;\">×</button>\n                        </div>\n                        <input type=\"hidden\" id=\"smmRefundOrderId\">\n                        <div id=\"smmRefundBreakdownBox\" style=\"background:rgba(255,251,235,0.92);border:1px solid #fde68a;color:#92400e;border-radius:12px;padding:10px 12px;font-size:0.8rem;font-weight:600;margin-bottom:14px;display:none;\"></div>\n                        <div style=\"display:flex;flex-direction:column;gap:12px;\">\n                            <div>\n                                <label for=\"smmRefundAmountInput\" style=\"display:block;font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:4px;\">Refund Amount (₹ INR) — Auto-Calculated</label>\n                                <input type=\"number\" id=\"smmRefundAmountInput\" step=\"0.01\" min=\"0.01\" style=\"width:100%;padding:10px 12px;border:1px solid rgba(203,213,225,0.9);border-radius:10px;background:rgba(255,255,255,0.9);font-size:0.95rem;font-weight:700;\">\n                            </div>\n                            <div>\n                                <label style=\"display:block;font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:6px;\">Where to Refund?</label>\n                                <div style=\"display:grid;grid-template-columns:1fr 1fr;gap:10px;\">\n                                    <label style=\"display:flex;align-items:flex-start;gap:8px;padding:10px;border:1.5px solid rgba(203,213,225,0.9);border-radius:12px;cursor:pointer;background:rgba(255,255,255,0.78);\">\n                                        <input type=\"radio\" name=\"smmRefundDest\" value=\"wallet\" checked onchange=\"toggleSmmRefundDestFields()\" style=\"margin-top:3px;accent-color:#4f46e5;\">\n                                        <span style=\"font-size:0.8rem;line-height:1.35;\"><strong>💳 User Wallet</strong><br><span style=\"color:#64748b;font-size:0.72rem;\">Instant VibeSphere wallet credit</span></span>\n                                    </label>\n                                    <label style=\"display:flex;align-items:flex-start;gap:8px;padding:10px;border:1.5px solid rgba(203,213,225,0.9);border-radius:12px;cursor:pointer;background:rgba(255,255,255,0.78);\">\n                                        <input type=\"radio\" name=\"smmRefundDest\" value=\"original_source\" onchange=\"toggleSmmRefundDestFields()\" style=\"margin-top:3px;accent-color:#4f46e5;\">\n                                        <span style=\"font-size:0.8rem;line-height:1.35;\"><strong>🏦 Original Source</strong><br><span id=\"smmRefundOrigHint\" style=\"color:#64748b;font-size:0.72rem;\">Razorpay API / UPI Ref</span></span>\n                                    </label>\n                                </div>\n                            </div>\n                            <div id=\"smmRefundRefWrap\" style=\"display:none;\">\n                                <label for=\"smmRefundRefInput\" style=\"display:block;font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:4px;\">Gateway / UPI Reference ID (Optional for non-Razorpay)</label>\n                                <input type=\"text\" id=\"smmRefundRefInput\" placeholder=\"e.g. UPI Ref / UTR / Gateway Refund ID\" style=\"width:100%;padding:9px 12px;border:1px solid rgba(203,213,225,0.9);border-radius:10px;background:rgba(255,255,255,0.9);font-size:0.86rem;\">\n                            </div>\n                            <div>\n                                <label for=\"smmRefundReasonInput\" style=\"display:block;font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:4px;\">Message / Reason for User</label>\n                                <textarea id=\"smmRefundReasonInput\" rows=\"2\" placeholder=\"Reason shown to user (no supplier details)...\" style=\"width:100%;padding:9px 12px;border:1px solid rgba(203,213,225,0.9);border-radius:10px;background:rgba(255,255,255,0.9);font-size:0.84rem;\"></textarea>\n                            </div>\n                        </div>\n                        <div style=\"display:flex;justify-content:flex-end;gap:10px;margin-top:16px;\">\n                            <button type=\"button\" onclick=\"closeSmmRefundModal()\" class=\"smm-glass-btn\" style=\"padding:9px 16px;\">Cancel</button>\n                            <button type=\"button\" id=\"smmRefundSubmitBtn\" onclick=\"submitSmmOrderRefund()\" class=\"smm-glass-btn primary\" style=\"padding:9px 18px;\">Confirm Refund</button>\n                        </div>\n                    </div>\n                </div>\n\n                <div id=\"smmPaymentModal\" class=\"smm-glass-modal-backdrop\" onclick=\"if(event.target===this) closeOrderPaymentModal()\">\n                    <div class=\"smm-glass-modal-card\" style=\"max-width:480px;\">\n                        <div style=\"display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;\">\n                            <div>\n                                <h3 style=\"margin:0;font-size:1.12rem;color:#0f172a;font-weight:800;\">💳 Update Order Payment</h3>\n                                <p id=\"smmPayOrderMeta\" style=\"margin:4px 0 0;font-size:0.82rem;color:#64748b;\"></p>\n                            </div>\n                            <button type=\"button\" onclick=\"closeOrderPaymentModal()\" style=\"border:1px solid rgba(203,213,225,0.8);background:rgba(255,255,255,0.85);width:32px;height:32px;border-radius:50%;font-size:1.1rem;cursor:pointer;color:#475569;min-height:32px;\">×</button>\n                        </div>\n                        <input type=\"hidden\" id=\"smmPayOrderId\">\n                        <div style=\"display:flex;flex-direction:column;gap:12px;\">\n                            <div>\n                                <label for=\"smmPayStatusSelect\" style=\"display:block;font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:4px;\">Payment Status *</label>\n                                <select id=\"smmPayStatusSelect\" class=\"smm-status-select\" style=\"width:100%;height:40px;min-height:40px;font-size:0.88rem;\">\n                                    <option value=\"Paid\">Paid</option>\n                                    <option value=\"Paid via Wallet\">Paid via Wallet</option>\n                                    <option value=\"Pending\">Pending</option>\n                                    <option value=\"Failed\">Failed</option>\n                                    <option value=\"Rejected\">Rejected</option>\n                                    <option value=\"Refunded\">Refunded</option>\n                                </select>\n                            </div>\n                            <div>\n                                <label for=\"smmPayMethodInput\" style=\"display:block;font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:4px;\">Payment Method</label>\n                                <input type=\"text\" id=\"smmPayMethodInput\" list=\"smmPayMethodSuggestions\" placeholder=\"e.g. Manual UPI, Razorpay, Wallet\" style=\"width:100%;padding:9px 12px;min-height:38px;border:1px solid rgba(203,213,225,0.9);border-radius:10px;background:rgba(255,255,255,0.9);font-size:0.86rem;font-weight:600;\">\n                                <datalist id=\"smmPayMethodSuggestions\">\n                                    <option value=\"Manual UPI\">\n                                    <option value=\"Razorpay\">\n                                    <option value=\"Wallet\">\n                                    <option value=\"Bank Transfer\">\n                                </datalist>\n                            </div>\n                            <div>\n                                <label for=\"smmPayIdInput\" style=\"display:block;font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:4px;\">Payment ID / UTR / Ref (Optional)</label>\n                                <input type=\"text\" id=\"smmPayIdInput\" placeholder=\"e.g. UTR4298... or pay_...\" style=\"width:100%;padding:9px 12px;min-height:38px;border:1px solid rgba(203,213,225,0.9);border-radius:10px;background:rgba(255,255,255,0.9);font-size:0.86rem;\">\n                            </div>\n                            <label id=\"smmPayAutoFwdWrap\" style=\"display:none;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(238,242,255,0.75);border:1px solid rgba(199,210,254,0.85);cursor:pointer;font-size:0.8rem;font-weight:700;color:#312e81;\">\n                                <input type=\"checkbox\" id=\"smmPayAutoFwdCheck\" style=\"width:16px;height:16px;min-height:16px;accent-color:#4f46e5;\">\n                                <span>🔌 Also forward this SMM order to connected Reseller API if Paid</span>\n                            </label>\n                        </div>\n                        <div style=\"display:flex;justify-content:flex-end;gap:10px;margin-top:16px;\">\n                            <button type=\"button\" onclick=\"closeOrderPaymentModal()\" class=\"smm-glass-btn\">Cancel</button>\n                            <button type=\"button\" id=\"smmPaySubmitBtn\" onclick=\"submitOrderPaymentUpdate()\" class=\"smm-glass-btn primary\">Save Payment</button>\n                        </div>\n                    </div>\n                </div>\n            </div>"
     };
 
     function mountSections(sectionIds) {
@@ -17,6 +17,12 @@
             const markup = SECTION_HTML[sectionId];
             if (!target || !markup || target.dataset.moduleMounted === 'true') return;
             target.outerHTML = markup;
+        });
+        ['agencyOrderDetailModal', 'smmOrderDetailModal', 'smmRefundModal', 'smmPaymentModal'].forEach((modalId) => {
+            const modalEl = document.getElementById(modalId);
+            if (modalEl && modalEl.parentElement !== document.body) {
+                document.body.appendChild(modalEl);
+            }
         });
     }
 
@@ -48,15 +54,17 @@
         const buttonLabel = order.assignedStaff ? 'Reassign' : 'Assign Staff';
 
         return `
-            ${order.assignedStaff
-                ? `<div style="margin-top:8px;font-size:0.78rem;color:#0f766e;font-weight:700;">Assigned to ${escapeHtml(resolveOrderStaffName(order.assignedStaff))}</div>`
-                : '<div style="margin-top:8px;font-size:0.78rem;color:#94a3b8;">Not assigned yet</div>'}
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;">
-                <select id="${selectId}" style="min-width:220px;padding:7px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;color:#0f172a;font-weight:600;" ${orderStaffOptionsCache.length ? '' : 'disabled'}>
-                    <option value="">Select staff member</option>
-                    ${buildOrderStaffOptions(order.assignedStaff || '')}
-                </select>
-                <button onclick="assignStaffFromDropdown('${order.orderId}', '${selectId}')" class="modern-action-btn" ${orderStaffOptionsCache.length ? '' : 'disabled'}>${buttonLabel}</button>
+            <div class="smm-staff-box">
+                ${order.assignedStaff
+                    ? `<div style="font-size:0.75rem;color:#0f766e;font-weight:700;">👤 Assigned: ${escapeHtml(resolveOrderStaffName(order.assignedStaff))}</div>`
+                    : '<div style="font-size:0.75rem;color:#94a3b8;font-weight:600;">👤 Not assigned yet</div>'}
+                <div style="display:flex;gap:6px;align-items:center;">
+                    <select id="${selectId}" class="smm-status-select" style="flex:1;min-width:130px;height:30px;min-height:30px;" ${orderStaffOptionsCache.length ? '' : 'disabled'}>
+                        <option value="">Select staff member</option>
+                        ${buildOrderStaffOptions(order.assignedStaff || '')}
+                    </select>
+                    <button type="button" onclick="assignStaffFromDropdown('${escHtml(order.orderId)}', '${selectId}')" class="smm-glass-btn compact" ${orderStaffOptionsCache.length ? '' : 'disabled'}>${buttonLabel}</button>
+                </div>
             </div>
         `;
     }
@@ -100,7 +108,425 @@
         return pkgMarkup;
     }
 
+    let latestAgencyOrdersList = [];
+    let currentAgencyOrderFilter = 'all';
+    const ORDERS_PAGE_SIZE = 40;
+    let agencyRenderLimit = ORDERS_PAGE_SIZE;
+    let smmRenderLimit = ORDERS_PAGE_SIZE;
+
+    function classifyAgencyOrderFlags(order) {
+        const workStatus = String(order?.workStatus || order?.status || 'Work Pending');
+        const workLower = workStatus.toLowerCase();
+        const paymentStatus = String(order?.paymentStatus || (String(order?.status || '').toLowerCase() === 'pending' ? 'Pending' : 'Paid'));
+        const isPaid = /^(?:paid(?:\b.*)?|completed)$/i.test(paymentStatus.trim());
+        const isPendingVerification = /^pending\s*verification$/i.test(paymentStatus.trim());
+        const isCompleted = workLower === 'completed' || workLower === 'done';
+        const isPartial = workLower === 'partial';
+        const isCancelled = workLower === 'cancelled' || workLower === 'canceled' || workLower === 'refunded';
+        const isActive = !isCompleted && !isPartial && !isCancelled;
+        const isUnassigned = !order?.assignedStaff && !isCancelled && !isCompleted;
+        const isRefundPending = isPaid && order?.refundStatus !== 'Refunded' && (isPartial || isCancelled || Number(order?.partialRefundAmount || 0) > 0);
+        return {
+            workStatus,
+            workLower,
+            paymentStatus,
+            isPaid,
+            isPendingVerification,
+            isCompleted,
+            isPartial,
+            isCancelled,
+            isActive,
+            isUnassigned,
+            isRefundPending,
+            needsAttention: isPendingVerification || isUnassigned || isCancelled || isPartial || isRefundPending
+        };
+    }
+
+    function buildManualVerifyCardMarkup(order, flags) {
+        if (!flags?.isPendingVerification) return '';
+        const jsOrderId = escHtml(order?.orderId || '');
+        const proofUrl = String(order?.manualPaymentProof || '').trim();
+        const utr = String(order?.paymentId || '').trim();
+        return `
+            <div style="width:100%;padding:8px 10px;border-radius:12px;background:rgba(255,251,235,0.92);border:1px solid rgba(251,191,36,0.55);display:flex;flex-direction:column;gap:6px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:0.74rem;font-weight:800;color:#92400e;">
+                    <span>⏳ Manual Payment Verify</span>
+                    ${proofUrl
+                        ? `<a href="${escapeHtml(proofUrl)}" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:none;font-weight:800;">View Proof ↗</a>`
+                        : '<span style="color:#b45309;font-weight:600;">No screenshot</span>'}
+                </div>
+                ${utr ? `<div style="font-size:0.72rem;color:#78350f;font-weight:700;word-break:break-all;">UTR: <code>${escapeHtml(utr)}</code></div>` : ''}
+                <div class="smm-actions-row" style="margin-top:2px;">
+                    <button type="button" onclick="verifyOrderManualPayment('${jsOrderId}', 'approve', this)" class="smm-glass-btn compact" style="flex:1;background:rgba(220,252,231,0.95);border-color:rgba(134,239,172,0.9);color:#15803d;font-weight:800;">✅ Approve</button>
+                    <button type="button" onclick="verifyOrderManualPayment('${jsOrderId}', 'reject', this)" class="smm-glass-btn compact danger" style="flex:1;font-weight:800;">❌ Reject</button>
+                </div>
+            </div>
+        `;
+    }
+
+    window.verifyOrderManualPayment = async function (orderId, decision, btnEl) {
+        const isApprove = decision === 'approve';
+        let rejectReason = '';
+        if (isApprove) {
+            if (typeof window.showConfirm === 'function') {
+                const confirmed = await window.showConfirm(
+                    `Approve manual UPI payment for Order ${orderId}? Payment status will be marked Paid.`,
+                    { title: 'Verify Manual Payment', confirmText: 'Approve Payment', type: 'warning' }
+                );
+                if (!confirmed) return;
+            } else if (!window.confirm(`Approve manual payment for ${orderId}?`)) {
+                return;
+            }
+        } else {
+            const promptRes = window.prompt(
+                `Enter reason for rejecting manual payment for Order ${orderId}:`,
+                'UTR / Payment screenshot could not be verified'
+            );
+            if (promptRes === null) return;
+            rejectReason = String(promptRes || '').trim() || 'Screenshot / UTR verification failed';
+        }
+
+        const prevHtml = btnEl ? btnEl.innerHTML : '';
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.innerHTML = isApprove ? '⏳ Approving...' : '⏳ Rejecting...';
+        }
+
+        try {
+            const endpoint = isApprove
+                ? `/api/admin/manual-payments/${encodeURIComponent(orderId)}/approve`
+                : `/api/admin/manual-payments/${encodeURIComponent(orderId)}/reject`;
+            const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: isApprove ? undefined : JSON.stringify({ reason: rejectReason })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                if (typeof window.showToast === 'function') window.showToast('error', data.error || 'Failed to verify manual payment');
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.innerHTML = prevHtml;
+                }
+                return;
+            }
+
+            if (typeof window.showToast === 'function') {
+                window.showToast('success', data.message || (isApprove ? 'Payment approved!' : 'Payment rejected!'));
+            }
+            window.closeAgencyOrderDetailModal?.();
+            window.closeSmmOrderDetailModal?.();
+
+            await Promise.all([
+                typeof fetchOrders === 'function' ? fetchOrders() : Promise.resolve(),
+                typeof fetchSmmOrders === 'function' ? fetchSmmOrders() : Promise.resolve(),
+                typeof window.fetchPendingManualPayments === 'function' ? window.fetchPendingManualPayments() : Promise.resolve(),
+                typeof window.fetchFinanceData === 'function' ? window.fetchFinanceData() : Promise.resolve()
+            ]);
+        } catch (err) {
+            console.error('Manual order verify error:', err);
+            if (typeof window.showToast === 'function') window.showToast('error', 'Server error while verifying payment');
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.innerHTML = prevHtml;
+            }
+        }
+    };
+
+    function parseNumericOrderAmount(val) {
+        if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+        if (typeof val === 'string') {
+            const parsed = parseFloat(val.replace(/[^\d.]/g, ''));
+            return Number.isFinite(parsed) ? parsed : 0;
+        }
+        return 0;
+    }
+
+    function resolveAdminOrderRawAmount(order) {
+        if (!order) return 0;
+        const candidates = [order.finalAmount, order.orderAmount, order.price, order.amount, order.value, order.orderDetails?.price];
+        for (const c of candidates) {
+            if (parseNumericOrderAmount(c) > 0) return c;
+        }
+        return order.price ?? order.finalAmount ?? order.orderAmount ?? 0;
+    }
+
+    function updateAgencyDashboardMetrics(allOrders = []) {
+        let activeCount = 0;
+        let completedCount = 0;
+        let unassignedCount = 0;
+        let cancelledCount = 0;
+        let refundPendingCount = 0;
+        let pendingVerifyCount = 0;
+        let attentionCount = 0;
+        let paidRevenue = 0;
+
+        allOrders.forEach((order) => {
+            const flags = classifyAgencyOrderFlags(order);
+            const amt = parseNumericOrderAmount(resolveAdminOrderRawAmount(order));
+            if (flags.isPaid && Number.isFinite(amt)) paidRevenue += amt;
+            if (flags.isPendingVerification) pendingVerifyCount++;
+            if (flags.isActive) activeCount++;
+            if (flags.isCompleted) completedCount++;
+            if (flags.isUnassigned) unassignedCount++;
+            if (flags.isCancelled) cancelledCount++;
+            if (flags.isRefundPending) refundPendingCount++;
+            if (flags.needsAttention) attentionCount++;
+        });
+
+        const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+        setText('agencyKpiTotalCount', allOrders.length);
+        setText('agencyKpiPaidRevenue', `Paid Revenue: ₹${paidRevenue.toFixed(2)}`);
+        setText('agencyKpiActiveCount', activeCount);
+        setText('agencyKpiCompletedCount', completedCount);
+        setText('agencyKpiAttentionCount', attentionCount);
+
+        setText('agencyPillAll', allOrders.length);
+        setText('agencyPillPendingVerify', pendingVerifyCount);
+        setText('agencyPillActive', activeCount);
+        setText('agencyPillCompleted', completedCount);
+        setText('agencyPillUnassigned', unassignedCount);
+        setText('agencyPillCancelled', cancelledCount);
+        setText('agencyPillRefundPending', refundPendingCount);
+    }
+
+    function setAgencyOrderFilter(filterKey = 'all') {
+        currentAgencyOrderFilter = filterKey || 'all';
+        agencyRenderLimit = ORDERS_PAGE_SIZE;
+        document.querySelectorAll('#orders [data-agency-filter]').forEach((el) => {
+            const match = el.getAttribute('data-agency-filter') === currentAgencyOrderFilter;
+            if (el.classList.contains('smm-kpi-card')) el.classList.toggle('is-active', match);
+            else el.classList.toggle('active', match);
+        });
+        renderAgencyOrdersFromCache();
+    }
+
+    function renderAgencyOrdersFromCache() {
+        const tbody = document.getElementById('ordersTable');
+        if (!tbody) return;
+
+        const searchTerm = String(document.getElementById('orderSearch')?.value || '').trim().toLowerCase();
+        document.querySelectorAll('#orders [data-agency-filter]').forEach((el) => {
+            const match = el.getAttribute('data-agency-filter') === currentAgencyOrderFilter;
+            if (el.classList.contains('smm-kpi-card')) el.classList.toggle('is-active', match);
+            else el.classList.toggle('active', match);
+        });
+        updateAgencyDashboardMetrics(latestAgencyOrdersList);
+
+        const filtered = latestAgencyOrdersList.filter((order) => {
+            const flags = classifyAgencyOrderFlags(order);
+            if (currentAgencyOrderFilter === 'pending_verify' && !flags.isPendingVerification) return false;
+            if (currentAgencyOrderFilter === 'active' && !flags.isActive) return false;
+            if (currentAgencyOrderFilter === 'completed' && !flags.isCompleted) return false;
+            if (currentAgencyOrderFilter === 'unassigned' && !flags.isUnassigned) return false;
+            if (currentAgencyOrderFilter === 'cancelled' && !flags.isCancelled) return false;
+            if (currentAgencyOrderFilter === 'refund_pending' && !flags.isRefundPending) return false;
+            if (currentAgencyOrderFilter === 'attention' && !flags.needsAttention) return false;
+
+            if (!searchTerm) return true;
+            const hay = [
+                order.orderId,
+                order.customerName,
+                order.email,
+                order.phone,
+                order.package,
+                order.paymentId,
+                order.assignedStaff,
+                order.instaLink,
+                order.targetLink
+            ].filter(Boolean).join(' ').toLowerCase();
+            return hay.includes(searchTerm);
+        });
+
+        const countLabel = document.getElementById('agencyVisibleCountLabel');
+
+        if (!filtered.length) {
+            if (countLabel) countLabel.textContent = `Showing 0 of ${latestAgencyOrdersList.length} orders`;
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#64748b;padding:34px;font-weight:600;">${searchTerm ? 'No orders matching "' + escapeHtml(searchTerm) + '"' : 'No orders found in this filter.'}</td></tr>`;
+            return;
+        }
+
+        const visibleRows = filtered.slice(0, agencyRenderLimit);
+        const remainingRows = Math.max(0, filtered.length - visibleRows.length);
+        if (countLabel) {
+            countLabel.textContent = remainingRows > 0
+                ? `Showing ${visibleRows.length} of ${filtered.length} orders`
+                : `Showing ${filtered.length} of ${latestAgencyOrdersList.length} orders`;
+        }
+
+        const loadMoreAgencyRow = remainingRows > 0
+            ? `<tr><td colspan="5" style="text-align:center;padding:16px;background:rgba(248,250,252,0.75);">
+                    <div style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;">
+                        <span style="font-size:0.78rem;color:#64748b;font-weight:700;">${remainingRows} more order(s)</span>
+                        <button type="button" onclick="window.showMoreAgencyOrders(${ORDERS_PAGE_SIZE})" class="smm-glass-btn primary" style="padding:7px 14px;">Load ${Math.min(ORDERS_PAGE_SIZE, remainingRows)} More</button>
+                        <button type="button" onclick="window.showMoreAgencyOrders(${filtered.length})" class="smm-glass-btn" style="padding:7px 14px;">Show All (${filtered.length})</button>
+                    </div>
+               </td></tr>`
+            : '';
+
+        tbody.innerHTML = visibleRows.map((order) => {
+            const safeOrderId = escapeHtml(order.orderId || 'Order');
+            const jsOrderId = escHtml(order.orderId || '');
+            const flags = classifyAgencyOrderFlags(order);
+            const workStatus = flags.workStatus;
+            const paymentStatus = flags.paymentStatus;
+            const workStatusLabel = workStatus === 'Review' ? 'Client Review' : workStatus;
+            const isInProgress = ['Processing', 'In Progress'].includes(workStatus);
+            const rawAmount = resolveAdminOrderRawAmount(order);
+            const assignmentMarkup = getOrderAssignmentMarkup(order);
+            const orderTs = getOrderTimestamp(order);
+            const initials = getSmmCustomerInitials(order.customerName);
+            const projectUrl = String(order.instaLink || order.targetLink || '').trim();
+            const payBadgeText = (order.paymentMethod || order.mode) ? `${paymentStatus} • ${order.paymentMethod || order.mode}` : paymentStatus;
+
+            return `
+                <tr id="order-row-${safeOrderId}">
+                    <td style="min-width:175px;">
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <button type="button" class="smm-order-id-pill" onclick="openAgencyOrderDetailModal('${jsOrderId}')" title="View full project details">
+                                ${safeOrderId}
+                            </button>
+                            <button type="button" class="smm-micro-copy-btn" onclick="copySmmFieldText('${jsOrderId}', this)" title="Copy Order ID"><i class="ri-file-copy-line"></i></button>
+                        </div>
+                        <div style="margin-top:8px;font-size:0.75rem;color:#334155;font-weight:700;">Ref: ${escapeHtml(order.paymentId || 'N/A')}</div>
+                        <div style="margin-top:5px;font-size:0.73rem;color:#64748b;font-weight:600;white-space:nowrap;">${formatAdminDateTime(orderTs)}</div>
+                    </td>
+                    <td style="min-width:195px;">
+                        <div class="smm-customer-chip">
+                            <div class="smm-customer-avatar" style="background:linear-gradient(135deg,#4f46e5,#10b981);">${escapeHtml(initials)}</div>
+                            <div style="min-width:0;">
+                                <div style="font-weight:800;color:#0f172a;font-size:0.86rem;">${escapeHtml(order.customerName || 'Unknown Customer')}</div>
+                                <div style="margin-top:2px;font-size:0.76rem;color:#64748b;word-break:break-all;">${escapeHtml(order.email || '—')}</div>
+                                ${order.phone ? `<div style="margin-top:2px;font-size:0.73rem;color:#475569;font-weight:600;">📱 ${escapeHtml(order.phone)}</div>` : ''}
+                            </div>
+                        </div>
+                        <div style="margin-top:8px;">
+                            ${projectUrl
+                                ? `<a href="${escapeHtml(projectUrl)}" target="_blank" rel="noopener" class="smm-link-pill" title="${escapeHtml(projectUrl)}"><i class="ri-links-line"></i><span>${escapeHtml(projectUrl)}</span><i class="ri-external-link-line"></i></a>`
+                                : '<span style="font-size:0.74rem;color:#94a3b8;">No target link</span>'}
+                        </div>
+                    </td>
+                    <td style="min-width:230px;max-width:310px;">
+                        ${getOrderDescriptionMarkup(order)}
+                    </td>
+                    <td style="min-width:235px;">
+                        <span class="smm-price-pill" style="font-size:0.84rem;">${escapeHtml(formatCurrency(rawAmount))}</span>
+                        ${assignmentMarkup}
+                    </td>
+                    <td style="min-width:240px;">
+                        <div class="smm-actions-dock">
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                                ${renderModernStatusBadge(paymentStatus, `Pay: ${payBadgeText}`)}
+                                ${renderModernStatusBadge(workStatus, workStatusLabel)}
+                            </div>
+                            ${order.refundStatus === 'Refunded'
+                                ? `<div class="smm-telemetry-tag" style="color:#047857;background:rgba(209,250,229,0.92);border:1px solid rgba(167,243,208,0.95);">✅ Refunded ₹${Number(order.partialRefundAmount || order.orderAmount || 0).toFixed(2)} → ${order.refundMethod === 'original_source' ? 'Original Source' : 'User Wallet'}</div>`
+                                : ''}
+                            ${buildManualVerifyCardMarkup(order, flags)}
+                            <div class="smm-actions-row">
+                                <button type="button" onclick="openAgencyOrderDetailModal('${jsOrderId}')" class="smm-glass-btn primary" style="flex:1;" title="Inspect project details"><i class="ri-eye-line"></i> Details</button>
+                                <select onchange="updateStatus('${jsOrderId}', this.value)" class="smm-status-select" style="flex:1.15;" title="Update work status">
+                                    <option value="Work Pending" ${workStatus === 'Work Pending' ? 'selected' : ''}>Work Pending</option>
+                                    <option value="In Progress" ${isInProgress ? 'selected' : ''}>In Progress</option>
+                                    <option value="Completed" ${workStatus === 'Completed' ? 'selected' : ''}>Completed</option>
+                                    <option value="Review" ${workStatus === 'Review' ? 'selected' : ''}>Client Review</option>
+                                    <option value="Partial" ${workStatus === 'Partial' ? 'selected' : ''}>Partial</option>
+                                    <option value="Cancelled" ${workStatus === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+                                </select>
+                            </div>
+                            <div class="smm-actions-row">
+                                <button type="button" onclick="openOrderPaymentModal('${jsOrderId}')" class="smm-glass-btn compact" title="Update Payment Status / UTR">💳 Payment</button>
+                                ${flags.isPaid && order.refundStatus !== 'Refunded'
+                                    ? `<button type="button" onclick="openSmmRefundModal('${jsOrderId}')" class="smm-glass-btn compact danger" title="Initiate Wallet or Original Source Refund">💸 Refund</button>`
+                                    : ''}
+                                <button type="button" onclick="window.open('/api/download-invoice/${encodeURIComponent(order.orderId)}')" class="smm-glass-btn compact" style="flex:1;" title="Download Invoice"><i class="ri-download-2-line"></i> Invoice</button>
+                                <button type="button" onclick="resendInvoice('${jsOrderId}')" class="smm-glass-btn compact" style="flex:1;" title="Resend Invoice"><i class="ri-mail-send-line"></i> Resend</button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('') + loadMoreAgencyRow;
+    }
+
+    window.showMoreAgencyOrders = function (step = ORDERS_PAGE_SIZE) {
+        agencyRenderLimit = Math.max(ORDERS_PAGE_SIZE, Number(agencyRenderLimit || ORDERS_PAGE_SIZE) + Number(step || ORDERS_PAGE_SIZE));
+        renderAgencyOrdersFromCache();
+    };
+
+    window.openAgencyOrderDetailModal = function (orderId) {
+        const order = window.__latestAllOrdersById?.[orderId];
+        const modal = document.getElementById('agencyOrderDetailModal');
+        if (!order || !modal) return;
+        if (modal.parentElement !== document.body) document.body.appendChild(modal);
+
+        const flags = classifyAgencyOrderFlags(order);
+        const jsOrderId = escHtml(order.orderId || '');
+        const rawAmount = resolveAdminOrderRawAmount(order);
+        const orderTs = getOrderTimestamp(order);
+        const projectUrl = String(order.instaLink || order.targetLink || '').trim();
+        const itemsList = (order.orderItems && order.orderItems.length)
+            ? order.orderItems.map(i => `${i.title || i.packageId?.title || i.name || 'Package'}`).join(', ')
+            : (order.package || 'Custom Package');
+
+        document.getElementById('agencyDetailOrderIdBadge').textContent = order.orderId || '#ORD';
+        const workLabel = flags.workStatus === 'Review' ? 'Client Review' : flags.workStatus;
+        document.getElementById('agencyDetailBadgesWrap').innerHTML = `${renderModernStatusBadge(flags.paymentStatus, `Payment: ${flags.paymentStatus}`)} ${renderModernStatusBadge(flags.workStatus, `Work: ${workLabel}`)}`;
+        document.getElementById('agencyDetailSubMeta').textContent = `Placed ${formatAdminDateTime(orderTs)} • Value: ${formatCurrency(rawAmount)}`;
+
+        document.getElementById('agencyDetailPanels').innerHTML = `
+            <div class="smm-detail-panel">
+                <h4><i class="ri-briefcase-line"></i> Project &amp; Packages</h4>
+                <div class="smm-detail-kv"><span class="k">Packages</span><span class="v">${escapeHtml(itemsList)}</span></div>
+                <div class="smm-detail-kv"><span class="k">Order Value</span><span class="v">${escapeHtml(formatCurrency(rawAmount))}</span></div>
+                <div class="smm-detail-kv"><span class="k">Assigned Staff</span><span class="v">${order.assignedStaff ? escapeHtml(resolveOrderStaffName(order.assignedStaff)) : 'Unassigned'}</span></div>
+                <div class="smm-detail-kv"><span class="k">Cancel / Note</span><span class="v">${escapeHtml(order.cancelReason || '—')}</span></div>
+            </div>
+            <div class="smm-detail-panel">
+                <h4><i class="ri-user-3-line"></i> Client &amp; Project Link</h4>
+                <div class="smm-detail-kv"><span class="k">Client</span><span class="v">${escapeHtml(order.customerName || 'Unknown')}</span></div>
+                <div class="smm-detail-kv"><span class="k">Email</span><span class="v">${escapeHtml(order.email || '—')}</span></div>
+                <div class="smm-detail-kv"><span class="k">Phone</span><span class="v">${escapeHtml(order.phone || '—')}</span></div>
+                <div class="smm-detail-kv"><span class="k">Project Link</span><span class="v">${projectUrl ? `<a href="${escapeHtml(projectUrl)}" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:none;">Open Link ↗</a>` : 'Not provided'}</span></div>
+            </div>
+            <div class="smm-detail-panel" style="grid-column: 1 / -1;">
+                <h4><i class="ri-bank-card-line"></i> Payment &amp; Refund Summary</h4>
+                <div class="smm-detail-kv"><span class="k">Payment Status</span><span class="v">${escapeHtml(flags.paymentStatus)} (${escapeHtml(order.paymentMethod || order.mode || 'Online')})</span></div>
+                <div class="smm-detail-kv"><span class="k">Payment / UTR ID</span><span class="v">${escapeHtml(order.paymentId || '—')}</span></div>
+                ${order.manualPaymentProof ? `<div class="smm-detail-kv"><span class="k">Payment Proof</span><span class="v"><a href="${escapeHtml(order.manualPaymentProof)}" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:none;font-weight:700;">View Screenshot ↗</a></span></div>` : ''}
+                <div class="smm-detail-kv"><span class="k">Refund Status</span><span class="v">${escapeHtml(order.refundStatus || 'None')}${order.refundReferenceId ? ` • ${escapeHtml(order.refundReferenceId)}` : ''}</span></div>
+            </div>
+        `;
+
+        document.getElementById('agencyDetailFooterActions').innerHTML = `
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                ${flags.isPendingVerification
+                    ? `<button type="button" onclick="verifyOrderManualPayment('${jsOrderId}', 'approve', this)" class="smm-glass-btn" style="background:rgba(220,252,231,0.95);border-color:rgba(134,239,172,0.95);color:#15803d;font-weight:800;">✅ Approve Payment</button>
+                       <button type="button" onclick="verifyOrderManualPayment('${jsOrderId}', 'reject', this)" class="smm-glass-btn danger" style="font-weight:800;">❌ Reject Payment</button>`
+                    : ''}
+                <button type="button" onclick="closeAgencyOrderDetailModal(); openOrderPaymentModal('${jsOrderId}')" class="smm-glass-btn">💳 Update Payment</button>
+                ${flags.isPaid && order.refundStatus !== 'Refunded'
+                    ? `<button type="button" onclick="closeAgencyOrderDetailModal(); openSmmRefundModal('${jsOrderId}')" class="smm-glass-btn danger">💸 Initiate Refund</button>`
+                    : ''}
+                <button type="button" onclick="window.open('/api/download-invoice/${encodeURIComponent(order.orderId)}')" class="smm-glass-btn"><i class="ri-download-2-line"></i> Invoice</button>
+                <button type="button" onclick="resendInvoice('${jsOrderId}')" class="smm-glass-btn"><i class="ri-mail-send-line"></i> Resend</button>
+            </div>
+            <button type="button" onclick="closeAgencyOrderDetailModal()" class="smm-glass-btn">Close</button>
+        `;
+        modal.style.display = 'flex';
+    };
+
+    window.closeAgencyOrderDetailModal = function () {
+        const modal = document.getElementById('agencyOrderDetailModal');
+        if (modal) modal.style.display = 'none';
+    };
+
     async function fetchOrders() {
+        const tbody = document.getElementById('ordersTable');
+        if (tbody) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:28px;font-weight:600;">Loading orders...</td></tr>';
+        }
         try {
             const [ordersRes, staffRes] = await Promise.all([
                 fetch(`${API_URL}/admin/orders?type=agency`, { credentials: 'include' }),
@@ -115,101 +541,22 @@
                 orderStaffOptionsCache = Array.isArray(staffPayload.staff) ? staffPayload.staff : [];
             }
 
-            const tbody = document.getElementById('ordersTable');
-            const searchTerm = String(document.getElementById('orderSearch')?.value || '').trim().toLowerCase();
-            if (!tbody) return;
+            latestAgencyOrdersList = Array.isArray(orders) ? orders : [];
+            window.__latestAllOrdersById = window.__latestAllOrdersById || {};
+            window.__latestSmmOrdersById = window.__latestSmmOrdersById || {};
+            latestAgencyOrdersList.forEach((o) => {
+                if (o?.orderId) {
+                    window.__latestAllOrdersById[o.orderId] = o;
+                    window.__latestSmmOrdersById[o.orderId] = o;
+                }
+            });
 
-            tbody.innerHTML = '';
-            let orderList = Array.isArray(orders) ? orders : [];
-
-            if (searchTerm) {
-                orderList = orderList.filter((order) => String(order.orderId || '').toLowerCase().includes(searchTerm));
-            }
-
-            if (!orderList.length) {
-                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px;">${searchTerm ? 'No orders matching "' + searchTerm + '"' : 'No orders found.'}</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = orderList.map((order) => {
-                const safeOrderId = escapeHtml(order.orderId || 'Order');
-                const workStatus = order.workStatus || order.status || 'Work Pending';
-                const paymentStatus = order.paymentStatus || (String(order.status || '').toLowerCase() === 'pending' ? 'Pending' : 'Paid');
-                const workStatusLabel = workStatus === 'Review' ? 'Client Review' : workStatus;
-                const paymentStatusLabel = paymentStatus;
-                const isInProgress = ['Processing', 'In Progress'].includes(workStatus);
-                const rawAmount = order.price
-                    ?? order.amount
-                    ?? order.value
-                    ?? order.orderAmount
-                    ?? (order.orderDetails && order.orderDetails.price)
-                    ?? 0;
-                const assignmentMarkup = getOrderAssignmentMarkup(order);
-
-                const orderTs = getOrderTimestamp(order);
-
-                return `
-                    <tr id="order-row-${escapeHtml(order.orderId || '')}">
-                        <td>
-                            <div style="font-weight:700;color:#0f172a;">${safeOrderId}</div>
-                        </td>
-                        <td>
-                            <div style="font-size:0.82rem;color:#0f172a;font-weight:600;white-space:nowrap;">${formatAdminDateTime(orderTs)}</div>
-                        </td>
-                        <td>
-                            <div style="font-weight:700;color:#0f172a;">${escapeHtml(order.paymentId || 'N/A')}</div>
-                            <div style="margin-top:4px;font-size:0.8rem;color:#64748b;">${escapeHtml(order.mode || 'Online')}</div>
-                        </td>
-                        <td>
-                            ${order.instaLink
-                                ? `<a href="${order.instaLink}" target="_blank" rel="noopener" style="color:#2563eb;font-weight:700;text-decoration:none;">Open Link ↗</a>`
-                                : '<span style="color:#94a3b8;">Not provided</span>'}
-                        </td>
-                        <td>
-                            <div style="font-weight:700;color:#0f172a;">${escapeHtml(order.customerName || 'Unknown Customer')}</div>
-                            <div style="margin-top:4px;font-size:0.82rem;color:#64748b;">${escapeHtml(order.email || '—')}</div>
-                        </td>
-                        <td>
-                            ${getOrderDescriptionMarkup(order)}
-                        </td>
-                        <td>
-                            <div style="font-weight:800;color:#0f172a;">${formatCurrency(rawAmount)}</div>
-                            ${assignmentMarkup}
-                        </td>
-                        <td>
-                            <div style="display:flex;flex-direction:column;align-items:flex-start;gap:10px;">
-                                <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                                    ${renderModernStatusBadge(paymentStatus, `Payment: ${paymentStatusLabel}`)}
-                                    ${renderModernStatusBadge(workStatus, `Work: ${workStatusLabel}`)}
-                                </div>
-                                <select onchange="updateStatus('${order.orderId}', this.value)" style="min-width:160px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;color:#0f172a;font-weight:600;">
-                                    <option value="Work Pending" ${workStatus === 'Work Pending' ? 'selected' : ''}>Work Pending</option>
-                                    <option value="In Progress" ${isInProgress ? 'selected' : ''}>In Progress</option>
-                                    <option value="Completed" ${workStatus === 'Completed' ? 'selected' : ''}>Completed</option>
-                                    <option value="Review" ${workStatus === 'Review' ? 'selected' : ''}>Client Review</option>
-                                    <option value="Partial" ${workStatus === 'Partial' ? 'selected' : ''}>Partial</option>
-                                    <option value="Cancelled" ${workStatus === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
-                                </select>
-                                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                                    <button onclick="window.open('/api/download-invoice/${encodeURIComponent(order.orderId)}')" class="modern-action-btn" title="Download Invoice"><i class="ri-download-2-line"></i> Invoice</button>
-                                    <button onclick="resendInvoice('${order.orderId}')" class="modern-action-btn" title="Resend Invoice"><i class="ri-mail-send-line"></i> Resend</button>
-                                    ${order.orderType === 'smm'
-                                        ? (order.providerOrderId
-                                            ? `<button onclick="syncSmmProviderOrderStatus('${escHtml(order.orderId)}', this)" class="modern-action-btn" title="Sync Status from Provider">🔄 Sync API</button>
-                                               <button onclick="refillSmmProviderOrder('${escHtml(order.orderId)}', this)" class="modern-action-btn" title="Trigger Provider Refill">♻️ Refill</button>`
-                                            : ((order.selectedVariantId || order.serviceId) ? `<button onclick="forwardSmmProviderOrder('${escHtml(order.orderId)}', this)" class="modern-action-btn" title="Send Order to Connected Provider API">🔌 Send API</button>` : ''))
-                                        : ''}
-                                </div>
-                                ${order.providerOrderId ? `<div style="font-size:0.74rem;color:#4338ca;background:#eef2ff;padding:4px 8px;border-radius:8px;font-weight:600;">🔌 ${escapeHtml(order.providerName || 'Provider')} #${escapeHtml(order.providerOrderId)} • ${escapeHtml(order.providerStatus || 'Pending')}${order.providerRemains ? ` (Remains: ${order.providerRemains})` : ''}</div>` : ''}
-                                ${order.partialRefundAmount > 0 ? `<div style="font-size:0.74rem;color:#92400e;background:#fef3c7;padding:4px 8px;border-radius:8px;font-weight:600;">💸 Delivered: ${Number(order.deliveredQuantity || 0)}/${Number(order.quantity || 0)} • Refund: ₹${Number(order.partialRefundAmount).toFixed(2)} ${order.partialRefundCredited ? '(Wallet Credited ✅)' : '(Pending)'}</div>` : ''}
-                                ${order.providerError ? `<div style="font-size:0.74rem;color:#b91c1c;background:#fef2f2;padding:4px 8px;border-radius:8px;font-weight:600;">⚠️ API: ${escapeHtml(order.providerError)}</div>` : ''}
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+            renderAgencyOrdersFromCache();
         } catch (error) {
             console.error('Admin Fetch Error:', error);
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#be123c;padding:28px;font-weight:700;">Failed to load orders. Please refresh.</td></tr>';
+            }
         }
     }
 
@@ -226,75 +573,264 @@
         }
     }
 
-    async function fetchSmmOrders() {
-        const tbody = document.getElementById('smmOrdersTable');
-        if (tbody) {
-            tbody.innerHTML = '';
-        }
+    let latestSmmOrdersList = [];
+    let currentSmmOrderFilter = 'all';
+
+    function getSmmCustomerInitials(name = '') {
+        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return 'VS';
+        return parts.slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+    }
+
+    function classifySmmOrderFlags(order) {
+        const workStatus = String(order?.workStatus || order?.status || 'Work Pending');
+        const workLower = workStatus.toLowerCase();
+        const paymentStatus = String(order?.paymentStatus || (String(order?.status || '').toLowerCase() === 'pending' ? 'Pending' : 'Paid'));
+        const isPaid = /^(?:paid(?:\b.*)?|completed)$/i.test(paymentStatus.trim());
+        const isPendingVerification = /^pending\s*verification$/i.test(paymentStatus.trim());
+        const isCompleted = workLower === 'completed' || workLower === 'done';
+        const isPartial = workLower === 'partial';
+        const isCancelled = workLower === 'cancelled' || workLower === 'canceled' || workLower === 'refunded';
+        const isActive = !isCompleted && !isPartial && !isCancelled;
+        const isRefundPending = isPaid && order?.refundStatus !== 'Refunded' && (isPartial || isCancelled || Number(order?.partialRefundAmount || 0) > 0);
+        const isApiIssue = Boolean(order?.providerError) || (isPaid && !order?.providerOrderId && Boolean(order?.selectedVariantId || order?.serviceId) && !isCancelled && !isCompleted && !isPartial && order?.refundStatus !== 'Refunded');
+        return {
+            workStatus,
+            workLower,
+            paymentStatus,
+            isPaid,
+            isPendingVerification,
+            isCompleted,
+            isPartial,
+            isCancelled,
+            isActive,
+            isRefundPending,
+            isApiIssue,
+            needsAttention: isPendingVerification || isPartial || isCancelled || isRefundPending || isApiIssue
+        };
+    }
+
+    function canSendSmmOrderToApi(order) {
+        if (!order || order.providerOrderId || !(order.selectedVariantId || order.serviceId)) return false;
+        const flags = classifySmmOrderFlags(order);
+        return flags.isPaid && !flags.isCancelled && !flags.isCompleted && !flags.isPartial && order.refundStatus !== 'Refunded';
+    }
+
+    function updateSmmDashboardMetrics(allOrders = []) {
+        let activeCount = 0;
+        let completedCount = 0;
+        let partialCount = 0;
+        let cancelledCount = 0;
+        let refundPendingCount = 0;
+        let apiIssueCount = 0;
+        let pendingVerifyCount = 0;
+        let attentionCount = 0;
+        let paidVolume = 0;
+
+        allOrders.forEach((order) => {
+            const flags = classifySmmOrderFlags(order);
+            if (flags.isPaid) paidVolume += Number(order.finalAmount || order.orderAmount || 0);
+            if (flags.isPendingVerification) pendingVerifyCount++;
+            if (flags.isActive) activeCount++;
+            if (flags.isCompleted) completedCount++;
+            if (flags.isPartial) partialCount++;
+            if (flags.isCancelled) cancelledCount++;
+            if (flags.isRefundPending) refundPendingCount++;
+            if (flags.isApiIssue) apiIssueCount++;
+            if (flags.needsAttention) attentionCount++;
+        });
+
+        const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+        setText('smmKpiTotalCount', allOrders.length);
+        setText('smmKpiTotalVolume', `Paid Volume: ₹${paidVolume.toFixed(2)}`);
+        setText('smmKpiActiveCount', activeCount);
+        setText('smmKpiCompletedCount', completedCount);
+        setText('smmKpiAttentionCount', attentionCount);
+
+        setText('smmPillAll', allOrders.length);
+        setText('smmPillPendingVerify', pendingVerifyCount);
+        setText('smmPillActive', activeCount);
+        setText('smmPillCompleted', completedCount);
+        setText('smmPillPartial', partialCount);
+        setText('smmPillCancelled', cancelledCount);
+        setText('smmPillRefundPending', refundPendingCount);
+        setText('smmPillApiIssue', apiIssueCount);
+    }
+
+    function syncSmmFilterActiveStates() {
+        document.querySelectorAll('#smm-orders-section [data-smm-filter]').forEach((el) => {
+            const key = el.getAttribute('data-smm-filter');
+            const isMatch = key === currentSmmOrderFilter;
+            if (el.classList.contains('smm-kpi-card')) {
+                el.classList.toggle('is-active', isMatch);
+            } else {
+                el.classList.toggle('active', isMatch);
+            }
+        });
+    }
+
+    function setSmmOrderFilter(filterKey = 'all') {
+        currentSmmOrderFilter = filterKey || 'all';
+        smmRenderLimit = ORDERS_PAGE_SIZE;
+        syncSmmFilterActiveStates();
+        renderSmmOrdersFromCache();
+    }
+
+    async function copySmmFieldText(text = '', btnEl = null) {
+        const val = String(text || '').trim();
+        if (!val) return;
         try {
-            const res = await fetch(`${API_URL}/admin/orders?type=smm`, { credentials: 'include' });
-
-            if (res.status === 401 || res.status === 403) return logout();
-
-            const orders = await res.json();
-
-            const searchTerm = String(document.getElementById('smmOrderSearch')?.value || '').trim().toLowerCase();
-            if (!tbody) return;
-
-            tbody.innerHTML = '';
-            let orderList = Array.isArray(orders) ? orders : [];
-
-            if (searchTerm) {
-                orderList = orderList.filter((order) => String(order.orderId || '').toLowerCase().includes(searchTerm));
+            await navigator.clipboard.writeText(val);
+            if (btnEl) {
+                const prev = btnEl.innerHTML;
+                btnEl.innerHTML = '<i class="ri-check-line" style="color:#059669;"></i>';
+                setTimeout(() => { btnEl.innerHTML = prev; }, 1200);
             }
+        } catch (e) {
+            prompt('Copy value:', val);
+        }
+    }
 
-            if (!orderList.length) {
-                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">${searchTerm ? 'No orders matching "' + searchTerm + '"' : 'No orders found.'}</td></tr>`;
-                return;
-            }
+    function renderSmmOrdersFromCache() {
+        const tbody = document.getElementById('smmOrdersTable');
+        if (!tbody) return;
 
-            tbody.innerHTML = orderList.map((order) => {
-                const safeOrderId = escapeHtml(order.orderId || 'Order');
-                const workStatus = order.workStatus || order.status || 'Work Pending';
-                const paymentStatus = order.paymentStatus || (String(order.status || '').toLowerCase() === 'pending' ? 'Pending' : 'Paid');
-                const workStatusLabel = workStatus === 'Review' ? 'Client Review' : workStatus;
-                const paymentStatusLabel = paymentStatus;
-                const isInProgress = ['Processing', 'In Progress'].includes(workStatus);
+        const searchTerm = String(document.getElementById('smmOrderSearch')?.value || '').trim().toLowerCase();
+        syncSmmFilterActiveStates();
+        updateSmmDashboardMetrics(latestSmmOrdersList);
 
-                const smmOrderTs = getOrderTimestamp(order);
+        let filtered = latestSmmOrdersList.filter((order) => {
+            const flags = classifySmmOrderFlags(order);
+            if (currentSmmOrderFilter === 'pending_verify' && !flags.isPendingVerification) return false;
+            if (currentSmmOrderFilter === 'active' && !flags.isActive) return false;
+            if (currentSmmOrderFilter === 'completed' && !flags.isCompleted) return false;
+            if (currentSmmOrderFilter === 'partial' && !flags.isPartial) return false;
+            if (currentSmmOrderFilter === 'cancelled' && !flags.isCancelled) return false;
+            if (currentSmmOrderFilter === 'refund_pending' && !flags.isRefundPending) return false;
+            if (currentSmmOrderFilter === 'api_issue' && !flags.isApiIssue) return false;
+            if (currentSmmOrderFilter === 'attention' && !flags.needsAttention) return false;
 
-                return `
-                    <tr id="smm-order-row-${escapeHtml(order.orderId || '')}">
-                        <td>
-                            <div style="font-weight:700;color:#0f172a;">${safeOrderId}</div>
-                        </td>
-                        <td>
-                            <div style="font-size:0.82rem;color:#0f172a;font-weight:600;white-space:nowrap;">${formatAdminDateTime(smmOrderTs)}</div>
-                        </td>
-                        <td>
-                            <div style="font-weight:700;color:#0f172a;">${escapeHtml(order.customerName || 'Unknown Customer')}</div>
-                            <div style="margin-top:4px;font-size:0.82rem;color:#64748b;">${escapeHtml(order.email || '—')}</div>
-                        </td>
-                        <td>
-                            ${getOrderDescriptionMarkup(order)}
-                        </td>
-                        <td>
-                            <div style="font-weight:700;color:#0f172a;">${Number(order.quantity || 0).toLocaleString()}</div>
-                        </td>
-                        <td>
-                            <div style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                                ${order.targetLink || order.instaLink
-                                    ? '<a href="' + escapeHtml(order.targetLink || order.instaLink) + '" target="_blank" rel="noopener" style="color:#2563eb;font-weight:700;text-decoration:none;" title="' + escapeHtml(order.targetLink || order.instaLink) + '">' + escapeHtml(order.targetLink || order.instaLink) + ' ↗</a>'
-                                    : '<span style="color:#94a3b8;">Not provided</span>'}
+            if (!searchTerm) return true;
+            const haystack = [
+                order.orderId,
+                order.customerName,
+                order.email,
+                order.phone,
+                order.package,
+                order.selectedVariantName,
+                order.targetLink,
+                order.instaLink,
+                order.providerOrderId,
+                order.providerName,
+                order.paymentId
+            ].filter(Boolean).join(' ').toLowerCase();
+            return haystack.includes(searchTerm);
+        });
+
+        const countLabel = document.getElementById('smmVisibleCountLabel');
+
+        if (!filtered.length) {
+            if (countLabel) countLabel.textContent = `Showing 0 of ${latestSmmOrdersList.length} orders`;
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#64748b;padding:34px;font-weight:600;">${searchTerm ? 'No SMM orders matching "' + escapeHtml(searchTerm) + '"' : 'No SMM orders in this filter.'}</td></tr>`;
+            return;
+        }
+
+        const visibleRows = filtered.slice(0, smmRenderLimit);
+        const remainingRows = Math.max(0, filtered.length - visibleRows.length);
+        if (countLabel) {
+            countLabel.textContent = remainingRows > 0
+                ? `Showing ${visibleRows.length} of ${filtered.length} SMM orders`
+                : `Showing ${filtered.length} of ${latestSmmOrdersList.length} orders`;
+        }
+
+        const loadMoreSmmRow = remainingRows > 0
+            ? `<tr><td colspan="5" style="text-align:center;padding:16px;background:rgba(248,250,252,0.75);">
+                    <div style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;">
+                        <span style="font-size:0.78rem;color:#64748b;font-weight:700;">${remainingRows} more SMM order(s)</span>
+                        <button type="button" onclick="window.showMoreSmmOrders(${ORDERS_PAGE_SIZE})" class="smm-glass-btn primary" style="padding:7px 14px;">Load ${Math.min(ORDERS_PAGE_SIZE, remainingRows)} More</button>
+                        <button type="button" onclick="window.showMoreSmmOrders(${filtered.length})" class="smm-glass-btn" style="padding:7px 14px;">Show All (${filtered.length})</button>
+                    </div>
+               </td></tr>`
+            : '';
+
+        tbody.innerHTML = visibleRows.map((order) => {
+            const safeOrderId = escapeHtml(order.orderId || 'Order');
+            const jsOrderId = escHtml(order.orderId || '');
+            const flags = classifySmmOrderFlags(order);
+            const workStatus = flags.workStatus;
+            const paymentStatus = flags.paymentStatus;
+            const workStatusLabel = workStatus === 'Review' ? 'Client Review' : workStatus;
+            const isInProgress = ['Processing', 'In Progress'].includes(workStatus);
+            const smmOrderTs = getOrderTimestamp(order);
+            const paidAmt = Number(order.finalAmount || order.orderAmount || 0);
+            const qtyNum = Number(order.quantity || 0);
+            const targetUrl = String(order.targetLink || order.instaLink || '').trim();
+            const paymentBadgeText = order.paymentMethod ? `${paymentStatus} • ${order.paymentMethod}` : paymentStatus;
+            const initials = getSmmCustomerInitials(order.customerName);
+
+            return `
+                <tr id="smm-order-row-${safeOrderId}">
+                    <td style="min-width:175px;">
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <button type="button" class="smm-order-id-pill" onclick="openSmmOrderDetailModal('${jsOrderId}')" title="Open full order details">
+                                ${safeOrderId}
+                            </button>
+                            <button type="button" class="smm-micro-copy-btn" onclick="copySmmFieldText('${jsOrderId}', this)" title="Copy Order ID"><i class="ri-file-copy-line"></i></button>
+                        </div>
+                        <div style="margin-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <span class="smm-price-pill">₹${paidAmt.toFixed(2)}</span>
+                            ${order.paymentMethod ? `<span style="font-size:0.71rem;font-weight:700;color:#475569;background:rgba(241,245,249,0.9);padding:2px 7px;border-radius:6px;">${escapeHtml(order.paymentMethod)}</span>` : ''}
+                        </div>
+                        <div style="margin-top:7px;font-size:0.74rem;color:#64748b;font-weight:600;white-space:nowrap;">${formatAdminDateTime(smmOrderTs)}</div>
+                    </td>
+                    <td style="min-width:185px;">
+                        <div class="smm-customer-chip">
+                            <div class="smm-customer-avatar">${escapeHtml(initials)}</div>
+                            <div style="min-width:0;">
+                                <div style="font-weight:800;color:#0f172a;font-size:0.86rem;">${escapeHtml(order.customerName || 'Unknown Customer')}</div>
+                                <div style="margin-top:2px;font-size:0.76rem;color:#64748b;word-break:break-all;">${escapeHtml(order.email || '—')}</div>
+                                ${order.phone ? `<div style="margin-top:2px;font-size:0.73rem;color:#475569;font-weight:600;">📱 ${escapeHtml(order.phone)}</div>` : ''}
                             </div>
-                        </td>
-                        <td>
-                            <div style="display:flex;flex-direction:column;align-items:flex-start;gap:10px;">
-                                <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                                    ${renderModernStatusBadge(paymentStatus, `Payment: ${paymentStatusLabel}`)}
-                                    ${renderModernStatusBadge(workStatus, `Work: ${workStatusLabel}`)}
-                                </div>
-                                <select onchange="updateStatus('${order.orderId}', this.value)" style="min-width:160px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;color:#0f172a;font-weight:600;">
+                        </div>
+                    </td>
+                    <td style="min-width:255px;max-width:340px;">
+                        ${getOrderDescriptionMarkup(order)}
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;">
+                            <span class="smm-qty-chip">📦 ${qtyNum.toLocaleString()} qty</span>
+                            ${flags.isPartial && qtyNum > 0 ? `<span style="font-size:0.72rem;font-weight:700;color:#92400e;background:rgba(254,243,199,0.9);padding:3px 8px;border-radius:999px;">Delivered ${Number(order.deliveredQuantity || Math.max(0, qtyNum - Number(order.providerRemains || 0))).toLocaleString()}</span>` : ''}
+                        </div>
+                        <div style="display:flex;align-items:center;gap:6px;margin-top:8px;">
+                            ${targetUrl
+                                ? `<a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener" class="smm-link-pill" title="${escapeHtml(targetUrl)}"><i class="ri-links-line"></i><span>${escapeHtml(targetUrl)}</span><i class="ri-external-link-line"></i></a>
+                                   <button type="button" class="smm-micro-copy-btn" onclick="copySmmFieldText('${escHtml(targetUrl)}', this)" title="Copy Target Link"><i class="ri-file-copy-line"></i></button>`
+                                : '<span style="font-size:0.76rem;color:#94a3b8;">No target link</span>'}
+                        </div>
+                    </td>
+                    <td style="min-width:230px;">
+                        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:7px;">
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                                ${renderModernStatusBadge(paymentStatus, `Pay: ${paymentBadgeText}`)}
+                                ${renderModernStatusBadge(workStatus, workStatusLabel)}
+                            </div>
+                            ${order.providerOrderId
+                                ? `<div class="smm-telemetry-tag" style="color:#4338ca;background:rgba(238,242,255,0.9);border:1px solid rgba(199,210,254,0.85);">🔌 ${escapeHtml(order.providerName || 'Provider')} #${escapeHtml(order.providerOrderId)} • ${escapeHtml(order.providerStatus || 'Pending')}${order.providerRemains ? ` (Remains: ${order.providerRemains})` : ''}</div>`
+                                : (flags.isPaid && (order.selectedVariantId || order.serviceId) && !flags.isCancelled && !flags.isCompleted
+                                    ? `<div class="smm-telemetry-tag" style="color:#9a3412;background:rgba(255,237,213,0.9);border:1px solid rgba(254,215,170,0.9);">⏳ Not sent to reseller API yet</div>`
+                                    : '')}
+                            ${order.refundStatus === 'Refunded'
+                                ? `<div class="smm-telemetry-tag" style="color:#047857;background:rgba(209,250,229,0.92);border:1px solid rgba(167,243,208,0.95);">✅ Refunded ₹${Number(order.partialRefundAmount || paidAmt).toFixed(2)} → ${order.refundMethod === 'original_source' ? 'Original Source' : 'User Wallet'}${order.refundReferenceId ? ` (${escapeHtml(order.refundReferenceId)})` : ''}</div>`
+                                : (order.partialRefundAmount > 0 ? `<div class="smm-telemetry-tag" style="color:#92400e;background:rgba(254,243,199,0.92);border:1px solid rgba(253,230,138,0.95);">💸 Suggested Refund: ₹${Number(order.partialRefundAmount).toFixed(2)}</div>` : '')}
+                            ${order.providerError
+                                ? `<div class="smm-telemetry-tag" style="color:#b91c1c;background:rgba(254,242,242,0.92);border:1px solid rgba(254,202,202,0.95);">⚠️ API: ${escapeHtml(order.providerError)}</div>`
+                                : ''}
+                            ${buildManualVerifyCardMarkup(order, flags)}
+                        </div>
+                    </td>
+                    <td style="min-width:236px;">
+                        <div class="smm-actions-dock">
+                            <div class="smm-actions-row">
+                                <button type="button" onclick="openSmmOrderDetailModal('${jsOrderId}')" class="smm-glass-btn primary" style="flex:1;" title="Inspect full order telemetry"><i class="ri-eye-line"></i> Details</button>
+                                <select onchange="updateStatus('${jsOrderId}', this.value)" class="smm-status-select" style="flex:1.15;" title="Update work status">
                                     <option value="Work Pending" ${workStatus === 'Work Pending' ? 'selected' : ''}>Work Pending</option>
                                     <option value="In Progress" ${isInProgress ? 'selected' : ''}>In Progress</option>
                                     <option value="Completed" ${workStatus === 'Completed' ? 'selected' : ''}>Completed</option>
@@ -302,28 +838,191 @@
                                     <option value="Partial" ${workStatus === 'Partial' ? 'selected' : ''}>Partial</option>
                                     <option value="Cancelled" ${workStatus === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
                                 </select>
-                                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                                    <button onclick="window.open('/api/download-invoice/${encodeURIComponent(order.orderId)}')" class="modern-action-btn" title="Download Invoice"><i class="ri-download-2-line"></i> Invoice</button>
-                                    <button onclick="resendInvoice('${order.orderId}')" class="modern-action-btn" title="Resend Invoice"><i class="ri-mail-send-line"></i> Resend</button>
-                                    ${order.orderType === 'smm'
-                                        ? (order.providerOrderId
-                                            ? `<button onclick="syncSmmProviderOrderStatus('${escHtml(order.orderId)}', this)" class="modern-action-btn" title="Sync Status from Provider">🔄 Sync API</button>
-                                               <button onclick="refillSmmProviderOrder('${escHtml(order.orderId)}', this)" class="modern-action-btn" title="Trigger Provider Refill">♻️ Refill</button>`
-                                            : ((order.selectedVariantId || order.serviceId) ? `<button onclick="forwardSmmProviderOrder('${escHtml(order.orderId)}', this)" class="modern-action-btn" title="Send Order to Connected Provider API">🔌 Send API</button>` : ''))
-                                        : ''}
-                                </div>
-                                ${order.providerOrderId ? `<div style="font-size:0.74rem;color:#4338ca;background:#eef2ff;padding:4px 8px;border-radius:8px;font-weight:600;">🔌 ${escapeHtml(order.providerName || 'Provider')} #${escapeHtml(order.providerOrderId)} • ${escapeHtml(order.providerStatus || 'Pending')}${order.providerRemains ? ` (Remains: ${order.providerRemains})` : ''}</div>` : ''}
-                                ${order.partialRefundAmount > 0 ? `<div style="font-size:0.74rem;color:#92400e;background:#fef3c7;padding:4px 8px;border-radius:8px;font-weight:600;">💸 Delivered: ${Number(order.deliveredQuantity || 0)}/${Number(order.quantity || 0)} • Refund: ₹${Number(order.partialRefundAmount).toFixed(2)} ${order.partialRefundCredited ? '(Wallet Credited ✅)' : '(Pending)'}</div>` : ''}
-                                ${order.providerError ? `<div style="font-size:0.74rem;color:#b91c1c;background:#fef2f2;padding:4px 8px;border-radius:8px;font-weight:600;">⚠️ API: ${escapeHtml(order.providerError)}</div>` : ''}
                             </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+                            <div class="smm-actions-row">
+                                ${order.providerOrderId
+                                    ? `<button type="button" onclick="syncSmmProviderOrderStatus('${jsOrderId}', this)" class="smm-glass-btn compact" title="Sync Status from Provider">🔄 Sync API</button>
+                                       <button type="button" onclick="refillSmmProviderOrder('${jsOrderId}', this)" class="smm-glass-btn compact" title="Trigger Provider Refill">♻️ Refill</button>`
+                                    : (canSendSmmOrderToApi(order) ? `<button type="button" onclick="forwardSmmProviderOrder('${jsOrderId}', this)" class="smm-glass-btn compact" title="Send Order to Connected Provider API">🔌 Send API</button>` : '')}
+                                ${flags.isPaid && order.refundStatus !== 'Refunded'
+                                    ? `<button type="button" onclick="openSmmRefundModal('${jsOrderId}')" class="smm-glass-btn compact danger" title="Initiate Wallet or Original Source Refund">💸 Refund</button>`
+                                    : ''}
+                                <button type="button" onclick="openOrderPaymentModal('${jsOrderId}')" class="smm-glass-btn compact" title="Update Payment Status / Method / Ref">💳 Payment</button>
+                                <button type="button" onclick="window.open('/api/download-invoice/${encodeURIComponent(order.orderId)}')" class="smm-glass-btn compact" style="flex:1;" title="Download Invoice"><i class="ri-download-2-line"></i> Invoice</button>
+                                <button type="button" onclick="resendInvoice('${jsOrderId}')" class="smm-glass-btn compact" style="flex:1;" title="Resend Invoice"><i class="ri-mail-send-line"></i> Resend</button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('') + loadMoreSmmRow;
+    }
+
+    window.showMoreSmmOrders = function (step = ORDERS_PAGE_SIZE) {
+        smmRenderLimit = Math.max(ORDERS_PAGE_SIZE, Number(smmRenderLimit || ORDERS_PAGE_SIZE) + Number(step || ORDERS_PAGE_SIZE));
+        renderSmmOrdersFromCache();
+    };
+
+    async function fetchSmmOrders() {
+        const tbody = document.getElementById('smmOrdersTable');
+        if (tbody) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:28px;font-weight:600;">Loading SMM orders...</td></tr>';
+        }
+        try {
+            const res = await fetch(`${API_URL}/admin/orders?type=smm`, { credentials: 'include' });
+
+            if (res.status === 401 || res.status === 403) return logout();
+
+            const orders = await res.json();
+            latestSmmOrdersList = Array.isArray(orders) ? orders : [];
+            window.__latestAllOrdersById = window.__latestAllOrdersById || {};
+            window.__latestSmmOrdersById = {};
+            latestSmmOrdersList.forEach((o) => {
+                if (o?.orderId) {
+                    window.__latestSmmOrdersById[o.orderId] = o;
+                    window.__latestAllOrdersById[o.orderId] = o;
+                }
+            });
+
+            renderSmmOrdersFromCache();
         } catch (error) {
             console.error('Admin SMM Fetch Error:', error);
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#be123c;padding:28px;font-weight:700;">Failed to load SMM orders. Please refresh.</td></tr>';
+            }
         }
     }
+
+    window.openSmmOrderDetailModal = function (orderId) {
+        const order = window.__latestSmmOrdersById?.[orderId];
+        const modal = document.getElementById('smmOrderDetailModal');
+        if (!order || !modal) return;
+        if (modal.parentElement !== document.body) document.body.appendChild(modal);
+
+        const flags = classifySmmOrderFlags(order);
+        const jsOrderId = escHtml(order.orderId || '');
+        const paidAmt = Number(order.finalAmount || order.orderAmount || 0);
+        const qty = Math.max(0, Number(order.quantity || 0));
+        const remains = Math.max(0, Math.min(qty, Number(order.providerRemains || 0)));
+        const delivered = flags.isCompleted
+            ? qty
+            : (order.deliveredQuantity !== undefined && order.deliveredQuantity !== null
+                ? Number(order.deliveredQuantity)
+                : Math.max(0, qty - remains));
+        const pct = qty > 0 ? Math.min(100, Math.max(0, Math.round((delivered / qty) * 100))) : 0;
+        const targetUrl = String(order.targetLink || order.instaLink || '').trim();
+        const smmTs = getOrderTimestamp(order);
+
+        const idBadge = document.getElementById('smmDetailOrderIdBadge');
+        if (idBadge) idBadge.textContent = order.orderId || '#ORD';
+        const badgesWrap = document.getElementById('smmDetailBadgesWrap');
+        if (badgesWrap) {
+            const workLabel = flags.workStatus === 'Review' ? 'Client Review' : flags.workStatus;
+            badgesWrap.innerHTML = `${renderModernStatusBadge(flags.paymentStatus, `Payment: ${flags.paymentStatus}`)} ${renderModernStatusBadge(flags.workStatus, `Work: ${workLabel}`)}`;
+        }
+        const subMeta = document.getElementById('smmDetailSubMeta');
+        if (subMeta) subMeta.textContent = `Placed ${formatAdminDateTime(smmTs)} • Service ID: ${order.serviceId || '—'}${order.selectedVariantId ? ` • Variant #${order.selectedVariantId}` : ''}`;
+
+        const progWrap = document.getElementById('smmDetailProgressWrap');
+        if (progWrap) {
+            if (qty > 0) {
+                progWrap.style.display = 'block';
+                const barColor = flags.isCancelled ? '#ef4444' : (flags.isPartial ? '#f59e0b' : (flags.isCompleted ? '#10b981' : '#4f46e5'));
+                progWrap.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;font-weight:800;color:#1e293b;margin-bottom:6px;">
+                        <span>📊 Fulfillment Progress</span>
+                        <span>${delivered.toLocaleString()} / ${qty.toLocaleString()} (${pct}%)${remains > 0 ? ` • ${remains.toLocaleString()} remaining` : ''}</span>
+                    </div>
+                    <div style="height:8px;border-radius:999px;background:rgba(226,232,240,0.9);overflow:hidden;">
+                        <div style="height:100%;width:${pct}%;background:${barColor};border-radius:999px;transition:width 0.3s ease;"></div>
+                    </div>
+                `;
+            } else {
+                progWrap.style.display = 'none';
+            }
+        }
+
+        const panelsEl = document.getElementById('smmDetailPanels');
+        if (panelsEl) {
+            const serviceTitle = order.package || order.orderItems?.[0]?.title || 'SMM Service';
+            const variantLine = [order.selectedVariantName, order.selectedCountry, order.selectedSpeed, order.selectedRefill].filter(Boolean).join(' • ') || 'Standard';
+            const refundDestLabel = order.refundMethod === 'original_source' ? 'Original Source' : (order.refundMethod === 'wallet' ? 'VibeSphere Wallet' : '—');
+            panelsEl.innerHTML = `
+                <div class="smm-detail-panel">
+                    <h4><i class="ri-shopping-bag-3-line"></i> Order &amp; Service</h4>
+                    <div class="smm-detail-kv"><span class="k">Service</span><span class="v">${escapeHtml(serviceTitle)}</span></div>
+                    <div class="smm-detail-kv"><span class="k">Variant / Specs</span><span class="v">${escapeHtml(variantLine)}</span></div>
+                    <div class="smm-detail-kv"><span class="k">Quantity</span><span class="v">${qty.toLocaleString()}</span></div>
+                    <div class="smm-detail-kv"><span class="k">Drip Feed</span><span class="v">${order.isDripFeed ? `${order.runs || 0} runs / ${(Number(order.interval || 0) / 60)}h (${order.quantityPerRun || 0}/run)` : 'No'}</span></div>
+                    <div class="smm-detail-kv"><span class="k">Order Note</span><span class="v">${escapeHtml(order.cancelReason || '—')}</span></div>
+                </div>
+                <div class="smm-detail-panel">
+                    <h4><i class="ri-user-3-line"></i> Customer &amp; Target Link</h4>
+                    <div class="smm-detail-kv"><span class="k">Customer</span><span class="v">${escapeHtml(order.customerName || 'Unknown')}</span></div>
+                    <div class="smm-detail-kv"><span class="k">Email</span><span class="v">${escapeHtml(order.email || '—')}</span></div>
+                    <div class="smm-detail-kv"><span class="k">Phone</span><span class="v">${escapeHtml(order.phone || '—')}</span></div>
+                    <div class="smm-detail-kv"><span class="k">Target Link</span><span class="v">${targetUrl ? `<a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:none;">Open Link ↗</a>` : 'Not provided'}</span></div>
+                </div>
+                <div class="smm-detail-panel">
+                    <h4><i class="ri-bank-card-line"></i> Payment &amp; Refund Ledger</h4>
+                    <div class="smm-detail-kv"><span class="k">Amount Paid</span><span class="v">₹${paidAmt.toFixed(2)}</span></div>
+                    <div class="smm-detail-kv"><span class="k">Method</span><span class="v">${escapeHtml(order.paymentMethod || 'Online')}</span></div>
+                    <div class="smm-detail-kv"><span class="k">Payment / UTR ID</span><span class="v">${escapeHtml(order.paymentId || '—')}</span></div>
+                    ${order.manualPaymentProof ? `<div class="smm-detail-kv"><span class="k">Payment Proof</span><span class="v"><a href="${escapeHtml(order.manualPaymentProof)}" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:none;font-weight:700;">View Screenshot ↗</a></span></div>` : ''}
+                    <div class="smm-detail-kv"><span class="k">Refund Status</span><span class="v">${escapeHtml(order.refundStatus || 'None')}${order.partialRefundAmount > 0 ? ` (₹${Number(order.partialRefundAmount).toFixed(2)})` : ''}</span></div>
+                    <div class="smm-detail-kv"><span class="k">Refund Dest / Ref</span><span class="v">${escapeHtml(refundDestLabel)}${order.refundReferenceId ? ` • ${escapeHtml(order.refundReferenceId)}` : ''}</span></div>
+                </div>
+                <div class="smm-detail-panel">
+                    <h4><i class="ri-plug-line"></i> Reseller Provider Sync</h4>
+                    <div class="smm-detail-kv"><span class="k">Provider</span><span class="v">${escapeHtml(order.providerName || 'Not Connected')}</span></div>
+                    <div class="smm-detail-kv"><span class="k">Provider Order ID</span><span class="v">${escapeHtml(order.providerOrderId || 'Not sent yet')}</span></div>
+                    <div class="smm-detail-kv"><span class="k">Provider Status</span><span class="v">${escapeHtml(order.providerStatus || '—')}</span></div>
+                    <div class="smm-detail-kv"><span class="k">Remains / Charge</span><span class="v">${order.providerRemains !== undefined && order.providerRemains !== null ? order.providerRemains : '—'}${order.providerCharge ? ` • ${escapeHtml(order.providerCharge)}` : ''}</span></div>
+                </div>
+            `;
+        }
+
+        const alertBox = document.getElementById('smmDetailAlertBox');
+        if (alertBox) {
+            if (order.providerError) {
+                alertBox.style.display = 'block';
+                alertBox.innerHTML = `<div style="padding:10px 14px;border-radius:12px;background:rgba(254,242,242,0.92);border:1px solid #fecaca;color:#991b1b;font-size:0.81rem;font-weight:700;">⚠️ Last Provider API Error: ${escapeHtml(order.providerError)}</div>`;
+            } else {
+                alertBox.style.display = 'none';
+                alertBox.innerHTML = '';
+            }
+        }
+
+        const footer = document.getElementById('smmDetailFooterActions');
+        if (footer) {
+            footer.innerHTML = `
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    ${flags.isPendingVerification
+                        ? `<button type="button" onclick="verifyOrderManualPayment('${jsOrderId}', 'approve', this)" class="smm-glass-btn" style="background:rgba(220,252,231,0.95);border-color:rgba(134,239,172,0.95);color:#15803d;font-weight:800;">✅ Approve Payment</button>
+                           <button type="button" onclick="verifyOrderManualPayment('${jsOrderId}', 'reject', this)" class="smm-glass-btn danger" style="font-weight:800;">❌ Reject Payment</button>`
+                        : ''}
+                    ${order.providerOrderId
+                        ? `<button type="button" onclick="syncSmmProviderOrderStatus('${jsOrderId}', this)" class="smm-glass-btn">🔄 Sync Provider</button>
+                           <button type="button" onclick="refillSmmProviderOrder('${jsOrderId}', this)" class="smm-glass-btn">♻️ Trigger Refill</button>`
+                        : (canSendSmmOrderToApi(order) ? `<button type="button" onclick="forwardSmmProviderOrder('${jsOrderId}', this)" class="smm-glass-btn primary">🔌 Send to Provider</button>` : '')}
+                    ${flags.isPaid && order.refundStatus !== 'Refunded'
+                        ? `<button type="button" onclick="closeSmmOrderDetailModal(); openSmmRefundModal('${jsOrderId}')" class="smm-glass-btn danger">💸 Initiate Refund</button>`
+                        : ''}
+                    <button type="button" onclick="closeSmmOrderDetailModal(); openOrderPaymentModal('${jsOrderId}')" class="smm-glass-btn">💳 Update Payment</button>
+                    <button type="button" onclick="window.open('/api/download-invoice/${encodeURIComponent(order.orderId)}')" class="smm-glass-btn"><i class="ri-download-2-line"></i> Invoice</button>
+                    <button type="button" onclick="resendInvoice('${jsOrderId}')" class="smm-glass-btn"><i class="ri-mail-send-line"></i> Resend</button>
+                </div>
+                <button type="button" onclick="closeSmmOrderDetailModal()" class="smm-glass-btn">Close</button>
+            `;
+        }
+
+        modal.style.display = 'flex';
+    };
+
+    window.closeSmmOrderDetailModal = function () {
+        const modal = document.getElementById('smmOrderDetailModal');
+        if (modal) modal.style.display = 'none';
+    };
 
     async function assignStaffManual(orderId) {
         const selectId = makeOrderSelectId(orderId);
@@ -743,11 +1442,174 @@
     window.forwardSmmProviderOrder = (orderId, btn) => callSmmProviderOrderAction(orderId, 'forward', btn);
     window.refillSmmProviderOrder = (orderId, btn) => callSmmProviderOrderAction(orderId, 'refill', btn);
 
+    window.toggleSmmRefundDestFields = function () {
+        const dest = document.querySelector('input[name="smmRefundDest"]:checked')?.value || 'wallet';
+        const refWrap = document.getElementById('smmRefundRefWrap');
+        const order = window.__latestSmmOrdersById?.[document.getElementById('smmRefundOrderId')?.value];
+        const isRazorpay = /^pay_/i.test(String(order?.paymentId || ''));
+        if (refWrap) refWrap.style.display = (dest === 'original_source' && !isRazorpay) ? 'block' : 'none';
+    };
+
+    window.openSmmRefundModal = function (orderId) {
+        const order = window.__latestAllOrdersById?.[orderId] || window.__latestSmmOrdersById?.[orderId];
+        const modal = document.getElementById('smmRefundModal');
+        if (!order || !modal) return;
+        if (modal.parentElement !== document.body) document.body.appendChild(modal);
+        const paid = parseNumericOrderAmount(resolveAdminOrderRawAmount(order));
+        const qty = Math.max(0, Number(order.quantity || 0));
+        const remains = Math.max(0, Math.min(qty, Number(order.providerRemains || 0)));
+        const delivered = Math.max(0, qty - remains);
+        const isPartial = String(order.status || order.workStatus || '').toLowerCase() === 'partial' && qty > 0 && remains > 0;
+        const autoAmt = order.partialRefundAmount > 0
+            ? Number(order.partialRefundAmount)
+            : (isPartial ? Number(((remains / qty) * paid).toFixed(2)) : paid);
+
+        document.getElementById('smmRefundOrderId').value = order.orderId;
+        document.getElementById('smmRefundOrderMeta').textContent = `${order.orderId} • ${order.customerName || 'Customer'} • Paid: ₹${paid.toFixed(2)} (${order.paymentId || 'N/A'})`;
+        document.getElementById('smmRefundAmountInput').value = autoAmt.toFixed(2);
+        document.getElementById('smmRefundAmountInput').max = paid.toFixed(2);
+        document.getElementById('smmRefundRefInput').value = '';
+
+        const bd = document.getElementById('smmRefundBreakdownBox');
+        if (bd) {
+            if (isPartial) {
+                bd.style.display = 'block';
+                bd.textContent = `📊 Partial Order Auto-Calc: ${delivered.toLocaleString()} of ${qty.toLocaleString()} delivered (${remains.toLocaleString()} undelivered) → Suggested Refund = ₹${autoAmt.toFixed(2)} of ₹${paid.toFixed(2)}`;
+            } else {
+                bd.style.display = 'block';
+                bd.textContent = `📊 Full Cancellation Refund Suggested: ₹${paid.toFixed(2)}`;
+            }
+        }
+
+        const isRazorpay = /^pay_/i.test(String(order.paymentId || ''));
+        const origHint = document.getElementById('smmRefundOrigHint');
+        if (origHint) {
+            origHint.textContent = isRazorpay ? 'Razorpay API instant refund' : 'Enter UPI / Gateway Ref ID';
+        }
+        document.getElementById('smmRefundReasonInput').value = isPartial
+            ? `Partially completed (${delivered.toLocaleString()} of ${qty.toLocaleString()} delivered, ${remains.toLocaleString()} remaining).`
+            : 'Service temporarily unavailable due to server maintenance.';
+
+        const walletRadio = document.querySelector('input[name="smmRefundDest"][value="wallet"]');
+        if (walletRadio) walletRadio.checked = true;
+        window.toggleSmmRefundDestFields();
+        modal.style.display = 'flex';
+    };
+
+    window.closeSmmRefundModal = function () {
+        const modal = document.getElementById('smmRefundModal');
+        if (modal) modal.style.display = 'none';
+    };
+
+    window.submitSmmOrderRefund = async function () {
+        const orderId = document.getElementById('smmRefundOrderId')?.value;
+        const amount = Number(document.getElementById('smmRefundAmountInput')?.value || 0);
+        const destination = document.querySelector('input[name="smmRefundDest"]:checked')?.value || 'wallet';
+        const referenceId = document.getElementById('smmRefundRefInput')?.value.trim() || '';
+        const reason = document.getElementById('smmRefundReasonInput')?.value.trim() || '';
+        const btn = document.getElementById('smmRefundSubmitBtn');
+        if (!orderId || !Number.isFinite(amount) || amount <= 0) {
+            alert('Valid refund amount required.');
+            return;
+        }
+        if (!confirm(`Confirm refund of ₹${amount.toFixed(2)} for ${orderId} to ${destination === 'wallet' ? 'User Wallet' : 'Original Payment Source'}?`)) {
+            return;
+        }
+        if (btn) { btn.disabled = true; btn.textContent = 'Processing...'; }
+        try {
+            const res = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/refund`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ amount, destination, referenceId, reason })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) throw new Error(data.error || 'Refund failed');
+            alert('✅ ' + data.message);
+            window.closeSmmRefundModal();
+            if (window.fetchSmmOrders) await window.fetchSmmOrders();
+            if (window.fetchOrders) await window.fetchOrders();
+        } catch (err) {
+            alert('❌ ' + (err.message || 'Refund failed'));
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = 'Confirm Refund'; }
+        }
+    };
+
+    window.openOrderPaymentModal = function (orderId) {
+        const order = window.__latestAllOrdersById?.[orderId] || window.__latestSmmOrdersById?.[orderId];
+        const modal = document.getElementById('smmPaymentModal');
+        if (!order || !modal) return;
+        if (modal.parentElement !== document.body) document.body.appendChild(modal);
+
+        const paid = parseNumericOrderAmount(resolveAdminOrderRawAmount(order));
+        const currentPayStatus = String(order.paymentStatus || (String(order.status || '').toLowerCase() === 'pending' ? 'Pending' : 'Paid')).trim();
+
+        document.getElementById('smmPayOrderId').value = order.orderId;
+        document.getElementById('smmPayOrderMeta').textContent = `${order.orderId} • ${order.customerName || 'Customer'} • Amount: ₹${paid.toFixed(2)}`;
+
+        const sel = document.getElementById('smmPayStatusSelect');
+        if (sel) {
+            const matchOpt = Array.from(sel.options).find((opt) => opt.value.toLowerCase() === currentPayStatus.toLowerCase());
+            sel.value = matchOpt ? matchOpt.value : 'Paid';
+        }
+        document.getElementById('smmPayMethodInput').value = order.paymentMethod || '';
+        document.getElementById('smmPayIdInput').value = order.paymentId || '';
+
+        const fwdWrap = document.getElementById('smmPayAutoFwdWrap');
+        const fwdCheck = document.getElementById('smmPayAutoFwdCheck');
+        if (fwdCheck) fwdCheck.checked = false;
+        if (fwdWrap) {
+            fwdWrap.style.display = (order.orderType === 'smm' && !order.providerOrderId && (order.selectedVariantId || order.serviceId)) ? 'flex' : 'none';
+        }
+        modal.style.display = 'flex';
+    };
+
+    window.closeOrderPaymentModal = function () {
+        const modal = document.getElementById('smmPaymentModal');
+        if (modal) modal.style.display = 'none';
+    };
+
+    window.submitOrderPaymentUpdate = async function () {
+        const orderId = document.getElementById('smmPayOrderId')?.value;
+        const paymentStatus = document.getElementById('smmPayStatusSelect')?.value || '';
+        const paymentMethod = document.getElementById('smmPayMethodInput')?.value.trim() || '';
+        const paymentId = document.getElementById('smmPayIdInput')?.value.trim() || '';
+        const autoForward = Boolean(document.getElementById('smmPayAutoFwdCheck')?.checked);
+        const btn = document.getElementById('smmPaySubmitBtn');
+        if (!orderId || !paymentStatus) return;
+
+        if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+        try {
+            const res = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/payment`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ paymentStatus, paymentMethod, paymentId, autoForward })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) throw new Error(data.error || 'Payment update failed');
+            alert('✅ ' + (data.message || 'Payment updated successfully!'));
+            window.closeOrderPaymentModal();
+            if (window.fetchSmmOrders) await window.fetchSmmOrders();
+            if (window.fetchOrders) await window.fetchOrders();
+        } catch (err) {
+            alert('❌ ' + (err.message || 'Payment update failed'));
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = 'Save Payment'; }
+        }
+    };
+
     window.mountAdminOrdersCommerceSections = function () {
         mountSections(["reviews","review-moderation","handover-doc","orders","services-section","packages-section","smm-orders-section"]);
     };
     window.fetchOrders = fetchOrders;
+    window.renderAgencyOrdersFromCache = renderAgencyOrdersFromCache;
+    window.setAgencyOrderFilter = setAgencyOrderFilter;
     window.fetchSmmOrders = fetchSmmOrders;
+    window.renderSmmOrdersFromCache = renderSmmOrdersFromCache;
+    window.setSmmOrderFilter = setSmmOrderFilter;
+    window.copySmmFieldText = copySmmFieldText;
     window.updateStatus = updateStatus;
     window.assignStaffManual = assignStaffManual;
     window.assignStaffFromDropdown = assignStaffFromDropdown;

@@ -32,15 +32,16 @@
 
         // Render Dynamic Cards
         return gateways.map((gw, index) => {
-            const isActive = gw.isActive !== false; // use isActive mapping
-            const displayName = escapeHtml(gw.gatewayId || 'Gateway').toUpperCase();
+            const isActive = gw.isActive !== false;
+            const isManualUpi = ['manual-upi', 'manual', 'upi'].includes(String(gw.gatewayId || '').toLowerCase());
+            const displayName = isManualUpi ? 'MANUAL UPI & QR' : escapeHtml(gw.gatewayId || 'Gateway').toUpperCase();
 
             return `
-                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col relative hover:shadow-md transition-shadow">
+                <div class="rounded-2xl shadow-sm border border-white/80 p-6 flex flex-col relative transition-all hover:shadow-md" style="background:linear-gradient(145deg,rgba(255,255,255,0.88),rgba(248,250,252,0.8));backdrop-filter:blur(18px);">
                     <div class="flex justify-between items-start mb-4">
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 bg-indigo-50 rounded-lg flex items-center justify-center border border-indigo-100">
-                                <i class="ri-bank-card-fill text-indigo-600 text-xl"></i>
+                            <div class="w-10 h-10 ${isManualUpi ? 'bg-emerald-50 border-emerald-100' : 'bg-indigo-50 border-indigo-100'} rounded-xl flex items-center justify-center border">
+                                <i class="${isManualUpi ? 'ri-qr-code-line text-emerald-600' : 'ri-bank-card-fill text-indigo-600'} text-xl"></i>
                             </div>
                             <div>
                                 <h2 class="font-bold text-gray-900">${displayName}</h2>
@@ -51,12 +52,33 @@
                             </div>
                         </div>
                         
-                        <!-- Tailwind Peer Toggle Switch -->
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="checkbox" ${isActive ? 'checked' : ''} onchange="window.togglePgStatus(${index})" class="sr-only peer">
                             <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
                         </label>
                     </div>
+
+                    ${isManualUpi ? `
+                        <div class="mb-4 p-3 rounded-xl border border-emerald-100 bg-emerald-50/60 space-y-2">
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="text-xs font-semibold text-gray-500">UPI ID</span>
+                                ${gw.upiId
+                                    ? `<code class="text-xs font-bold text-emerald-800 bg-white px-2 py-0.5 rounded border border-emerald-200">${escapeHtml(gw.upiId)}</code>`
+                                    : `<span class="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">Not Configured</span>`}
+                            </div>
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="text-xs font-semibold text-gray-500">Payee Name</span>
+                                <span class="text-xs font-bold text-gray-800">${escapeHtml(gw.payeeName || 'VibeSphere')}</span>
+                            </div>
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="text-xs font-semibold text-gray-500">QR Mode</span>
+                                ${gw.qrImageUrl
+                                    ? `<span class="text-xs font-bold text-indigo-700">🖼️ Uploaded Static QR</span>`
+                                    : `<span class="text-xs font-bold text-sky-700">⚡ Dynamic Browser QR</span>`}
+                            </div>
+                            ${gw.qrImageUrl ? `<div class="pt-1 flex justify-center"><img src="${escapeHtml(gw.qrImageUrl)}" alt="Merchant QR" class="w-20 h-20 object-contain rounded-lg border border-gray-200 bg-white p-1" /></div>` : ''}
+                        </div>
+                    ` : ''}
 
                     <div class="space-y-2 mt-2 mb-4 flex-grow">
                         <div class="flex justify-between">
@@ -69,8 +91,8 @@
                         </div>
                     </div>
 
-                    <button onclick="window.openPgModal('${escapeHtml(gw.gatewayId || '')}')" class="w-full border border-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-50 transition font-medium mt-4 flex justify-center items-center gap-2">
-                        <i class="ri-settings-4-line text-gray-500"></i> Configure
+                    <button onclick="window.openPgModal('${escapeHtml(gw.gatewayId || '')}')" class="w-full border border-gray-300 text-gray-700 px-4 py-2 rounded-xl bg-white/80 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 transition font-semibold mt-4 flex justify-center items-center gap-2" style="min-height:40px;height:40px;">
+                        <i class="ri-settings-4-line"></i> ${isManualUpi ? 'Configure UPI &amp; QR' : 'Configure'}
                     </button>
                 </div>
             `;
@@ -120,8 +142,40 @@
                                 
                                 <!-- Gateway Name -->
                                 <div>
-                                    <label class="block text-sm font-medium text-gray-700 mb-1">Gateway ID (e.g., razorpay)</label>
-                                    <input type="text" id="pg-name" placeholder="razorpay" required class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" />
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Gateway ID (e.g., razorpay, manual-upi)</label>
+                                    <input type="text" id="pg-name" placeholder="razorpay" required oninput="window.toggleManualUpiModalFields()" class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" />
+                                </div>
+
+                                <!-- Manual UPI & QR Settings -->
+                                <div id="pg-manual-upi-section" class="hidden space-y-4 p-4 rounded-xl border border-emerald-200 bg-emerald-50/50">
+                                    <h4 class="text-sm font-bold text-emerald-900 uppercase tracking-wide flex items-center gap-2">
+                                        <i class="ri-qr-code-line text-emerald-600"></i> Manual UPI &amp; QR Settings
+                                    </h4>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-700 mb-1">Merchant UPI ID *</label>
+                                            <input type="text" id="pg-upi-id" placeholder="e.g. vibesphere@okicici" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-700 mb-1">Payee Display Name</label>
+                                            <input type="text" id="pg-payee-name" placeholder="VibeSphere" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-700 mb-1">Upload Static Merchant QR Image (Optional)</label>
+                                        <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                                            <input type="file" id="pg-qr-file" accept="image/*" onchange="window.uploadManualQrFile(this)" class="w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-emerald-100 file:text-emerald-800 file:font-bold" />
+                                            <button type="button" onclick="window.clearManualQrPreview()" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 whitespace-nowrap" style="min-height:34px;height:34px;">Clear QR</button>
+                                        </div>
+                                        <p id="pg-qr-upload-status" class="text-xs text-gray-500 mt-1">If no QR is uploaded, checkout generates a 0% server-load dynamic QR right in the user's browser using your UPI ID.</p>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-700 mb-1">QR Image URL (Auto-filled on upload or paste direct link)</label>
+                                        <input type="text" id="pg-qr-url" placeholder="https://..." oninput="window.syncManualQrPreview()" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-emerald-500 outline-none" />
+                                    </div>
+                                    <div id="pg-qr-preview-wrap" class="hidden justify-center p-2 bg-white rounded-xl border border-gray-200">
+                                        <img id="pg-qr-preview" src="" alt="QR Preview" class="w-36 h-36 object-contain" />
+                                    </div>
                                 </div>
 
                                 <!-- API Credentials Section -->
@@ -204,6 +258,8 @@
         
         // Reset form
         if (form) form.reset();
+        const qrPreviewWrap = document.getElementById('pg-qr-preview-wrap');
+        if (qrPreviewWrap) { qrPreviewWrap.classList.add('hidden'); qrPreviewWrap.classList.remove('flex'); }
 
         if (gatewayId) {
             if (modalTitle) modalTitle.textContent = `Configure ${gatewayId.toUpperCase()}`;
@@ -215,10 +271,12 @@
                 document.getElementById('pg-name').readOnly = true; 
                 document.getElementById('pg-name').classList.add('bg-gray-100');
                 
-                // document.getElementById('pg-api-key').value = existing.apiKey || '';
-                // document.getElementById('pg-api-secret').value = existing.apiSecret || ''; // will be masked string
                 document.getElementById('pg-min-order').value = existing.minOrder || '';
                 document.getElementById('pg-max-order').value = existing.maxOrder || '';
+                if (document.getElementById('pg-upi-id')) document.getElementById('pg-upi-id').value = existing.upiId || '';
+                if (document.getElementById('pg-payee-name')) document.getElementById('pg-payee-name').value = existing.payeeName || 'VibeSphere';
+                if (document.getElementById('pg-qr-url')) document.getElementById('pg-qr-url').value = existing.qrImageUrl || '';
+                window.syncManualQrPreview();
             }
         } else {
             if (modalTitle) modalTitle.textContent = `Add New Gateway`;
@@ -227,6 +285,7 @@
                 document.getElementById('pg-name').classList.remove('bg-gray-100');
             }
         }
+        window.toggleManualUpiModalFields();
         
         if (modal) {
             modal.classList.remove('hidden');
@@ -302,6 +361,66 @@
         }
     };
 
+    window.toggleManualUpiModalFields = function () {
+        const val = String(document.getElementById('pg-name')?.value || '').trim().toLowerCase();
+        const sec = document.getElementById('pg-manual-upi-section');
+        if (!sec) return;
+        const show = ['manual-upi', 'manual', 'upi'].includes(val);
+        sec.classList.toggle('hidden', !show);
+    };
+
+    window.syncManualQrPreview = function () {
+        const url = String(document.getElementById('pg-qr-url')?.value || '').trim();
+        const wrap = document.getElementById('pg-qr-preview-wrap');
+        const img = document.getElementById('pg-qr-preview');
+        if (!wrap || !img) return;
+        if (url) {
+            img.src = url;
+            wrap.classList.remove('hidden');
+            wrap.classList.add('flex');
+        } else {
+            img.src = '';
+            wrap.classList.add('hidden');
+            wrap.classList.remove('flex');
+        }
+    };
+
+    window.clearManualQrPreview = function () {
+        const urlInput = document.getElementById('pg-qr-url');
+        const fileInput = document.getElementById('pg-qr-file');
+        const statusEl = document.getElementById('pg-qr-upload-status');
+        if (urlInput) urlInput.value = '';
+        if (fileInput) fileInput.value = '';
+        if (statusEl) statusEl.textContent = 'QR cleared. Click Save to switch back to 0% server-load Dynamic Browser QR.';
+        window.syncManualQrPreview();
+    };
+
+    window.uploadManualQrFile = async function (inputEl) {
+        const file = inputEl?.files?.[0];
+        if (!file) return;
+        const statusEl = document.getElementById('pg-qr-upload-status');
+        const urlInput = document.getElementById('pg-qr-url');
+        if (statusEl) statusEl.textContent = 'Uploading QR image...';
+        try {
+            const fd = new FormData();
+            fd.append('qrImage', file);
+            const res = await fetch('/api/admin/gateways/manual-upi/upload-qr', {
+                method: 'POST',
+                body: fd,
+                credentials: 'include'
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success || !data.qrImageUrl) {
+                throw new Error(data.error || 'Upload failed');
+            }
+            if (urlInput) urlInput.value = data.qrImageUrl;
+            window.syncManualQrPreview();
+            if (statusEl) statusEl.textContent = '✅ QR uploaded! Click Save to finalize UPI settings.';
+        } catch (err) {
+            if (statusEl) statusEl.textContent = '❌ ' + (err.message || 'QR upload failed');
+        }
+    };
+
     // Form submission processing
     window.savePgConfiguration = async function(event) {
         if (event) event.preventDefault();
@@ -310,10 +429,11 @@
         if (btn) btn.disabled = true;
 
         const nameInput = document.getElementById('pg-name');
-        // const keyInput = document.getElementById('pg-api-key');
-        // const secretInput = document.getElementById('pg-api-secret');
         const minOrderInput = document.getElementById('pg-min-order');
         const maxOrderInput = document.getElementById('pg-max-order');
+        const upiInput = document.getElementById('pg-upi-id');
+        const payeeInput = document.getElementById('pg-payee-name');
+        const qrUrlInput = document.getElementById('pg-qr-url');
 
         const gatewayId = nameInput ? nameInput.value.trim().toLowerCase().replace(/\s+/g, '-') : '';
         
@@ -323,12 +443,15 @@
 
         const payload = {
             gatewayId,
-            // apiKey: keyInput ? keyInput.value.trim() : '',
-            // apiSecret: secretInput ? secretInput.value.trim() : '',
             minOrder: minOrderInput && minOrderInput.value ? Number(minOrderInput.value) : 0,
             maxOrder: maxOrderInput && maxOrderInput.value ? Number(maxOrderInput.value) : 0,
             isActive: isActive
         };
+        if (['manual-upi', 'manual', 'upi'].includes(gatewayId)) {
+            payload.upiId = upiInput ? upiInput.value.trim() : '';
+            payload.payeeName = payeeInput && payeeInput.value.trim() ? payeeInput.value.trim() : 'VibeSphere';
+            payload.qrImageUrl = qrUrlInput ? qrUrlInput.value.trim() : '';
+        }
 
         try {
             const response = await fetch('/api/admin/gateways', {

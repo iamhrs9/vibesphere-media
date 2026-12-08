@@ -8,6 +8,7 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js" defer></script>
 
     <style>
         /* --- GLOBAL RESET --- */
@@ -19,21 +20,27 @@
         }
 
         body {
-            background-color: #f8f9fc;
+            background: radial-gradient(circle at 12% 8%, rgba(108, 99, 255, 0.14), transparent 38%),
+                        radial-gradient(circle at 88% 14%, rgba(14, 165, 233, 0.13), transparent 40%),
+                        radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.08), transparent 45%),
+                        #f3f6fc;
             color: #1e293b;
             display: flex;
             flex-direction: column;
             min-height: 100vh;
         }
 
-        /* --- 1. PROFESSIONAL HEADER --- */
+        /* --- 1. PROFESSIONAL GLASS HEADER --- */
         nav {
-            background: white;
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(20px) saturate(160%);
+            -webkit-backdrop-filter: blur(20px) saturate(160%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.9);
             padding: 15px 5%;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+            box-shadow: 0 8px 30px rgba(15, 23, 42, 0.04);
             position: sticky;
             top: 0;
             z-index: 1000;
@@ -136,67 +143,373 @@
             background-color: #fee2e2;
         }
 
-        /* --- 2. MAIN CONTENT --- */
+        /* --- 2. MAIN CONTENT & GLASS UI --- */
         .container {
             flex: 1;
-            max-width: 900px;
-            margin: 40px auto;
-            padding: 20px;
+            max-width: 1020px;
+            margin: 30px auto;
+            padding: 18px 20px 36px;
             width: 100%;
         }
 
+        .dash-glass-tabbar {
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(18px) saturate(150%);
+            -webkit-backdrop-filter: blur(18px) saturate(150%);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+            position: sticky;
+            top: 72px;
+            z-index: 100;
+        }
+
+        .dash-orders-hero {
+            position: relative;
+            overflow: hidden;
+            padding: 24px;
+            border-radius: 24px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.93), rgba(238, 242, 255, 0.86));
+            border: 1px solid rgba(255, 255, 255, 0.96);
+            box-shadow: 0 18px 45px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+            margin-bottom: 20px;
+        }
+
+        .dash-orders-hero::before {
+            content: "";
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            top: -110px;
+            right: -50px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(108, 99, 255, 0.2), rgba(14, 165, 233, 0.06) 65%, transparent 72%);
+            pointer-events: none;
+        }
+
+        .dash-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .dash-kpi-card {
+            padding: 14px 16px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.86);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+            text-align: left;
+            cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+            font-family: inherit;
+        }
+
+        .dash-kpi-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(108, 99, 255, 0.45);
+            box-shadow: 0 12px 26px rgba(108, 99, 255, 0.1);
+        }
+
+        .dash-kpi-card.is-active {
+            background: rgba(255, 255, 255, 0.96);
+            border-color: rgba(108, 99, 255, 0.6);
+            box-shadow: 0 12px 28px rgba(108, 99, 255, 0.14);
+        }
+
+        .dash-kpi-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .dash-kpi-val {
+            margin-top: 5px;
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .dash-kpi-sub {
+            margin-top: 2px;
+            font-size: 0.75rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        .dash-toolbar-glass {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 12px 16px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+            margin-bottom: 18px;
+        }
+
+        .dash-cat-pills {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .dash-cat-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(203, 213, 225, 0.8);
+            background: rgba(255, 255, 255, 0.85);
+            color: #334155;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.16s ease;
+        }
+
+        .dash-cat-pill:hover {
+            border-color: rgba(108, 99, 255, 0.45);
+            color: #4f46e5;
+        }
+
+        .dash-cat-pill.active {
+            background: linear-gradient(135deg, #6c63ff, #4f46e5);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 8px 18px rgba(108, 99, 255, 0.24);
+        }
+
+        .dash-cat-pill .count-badge {
+            font-size: 0.72rem;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.08);
+        }
+
+        .dash-cat-pill.active .count-badge {
+            background: rgba(255, 255, 255, 0.22);
+            color: #fff;
+        }
+
+        .dash-search-glass {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 240px;
+            padding: 0 12px;
+            height: 38px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(203, 213, 225, 0.8);
+        }
+
+        .dash-search-glass input {
+            border: none;
+            background: transparent;
+            outline: none;
+            width: 100%;
+            font-size: 0.84rem;
+            font-family: inherit;
+            color: #0f172a;
+            font-weight: 500;
+        }
+
         .page-header {
-            margin-bottom: 30px;
+            margin-bottom: 0;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
         }
 
         .page-header h2 {
-            font-size: 1.8rem;
-            color: #1e293b;
+            font-size: 1.7rem;
+            color: #0f172a;
         }
 
         .page-header p {
             color: #64748b;
-            font-size: 1rem;
+            font-size: 0.95rem;
         }
 
         .btn-new-order {
-            background: #6c63ff;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, #6c63ff, #4f46e5);
             color: white;
-            padding: 10px 20px;
-            border-radius: 8px;
+            padding: 10px 16px;
+            border-radius: 12px;
             text-decoration: none;
             font-weight: 600;
-            font-size: 0.9rem;
-            transition: 0.3s;
+            font-size: 0.86rem;
+            box-shadow: 0 8px 18px rgba(108, 99, 255, 0.22);
+            transition: 0.2s ease;
         }
 
         .btn-new-order:hover {
-            background: #5a52d5;
+            transform: translateY(-1px);
+            box-shadow: 0 12px 24px rgba(108, 99, 255, 0.3);
         }
 
-        /* --- ORDER CARDS --- */
+        .btn-new-order.alt-smm {
+            background: linear-gradient(135deg, #0ea5e9, #2563eb);
+            box-shadow: 0 8px 18px rgba(37, 99, 235, 0.22);
+        }
+
+        /* --- GLASS ORDER CARDS --- */
         .order-card {
-            background: white;
-            padding: 25px;
-            border-radius: 16px;
-            margin-bottom: 20px;
-            border: 1px solid #f0f0f0;
+            position: relative;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(248, 250, 252, 0.88));
+            padding: 22px 24px;
+            border-radius: 22px;
+            margin-bottom: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.96);
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
             gap: 20px;
-            transition: 0.3s;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+            box-shadow: 0 14px 34px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95);
         }
 
         .order-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
-            border-color: #6c63ff;
+            transform: translateY(-3px);
+            box-shadow: 0 20px 44px rgba(79, 70, 229, 0.1);
+            border-color: rgba(129, 140, 248, 0.55);
+        }
+
+        .order-card.smm-order-card {
+            border-left: 4px solid #0ea5e9;
+        }
+
+        .order-card.agency-order-card {
+            border-left: 4px solid #6c63ff;
+        }
+
+        .order-type-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.71rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .order-type-pill.smm {
+            background: rgba(224, 242, 254, 0.85);
+            color: #0369a1;
+            border: 1px solid rgba(125, 211, 252, 0.7);
+        }
+
+        .order-type-pill.agency {
+            background: rgba(238, 242, 255, 0.88);
+            color: #4338ca;
+            border: 1px solid rgba(199, 210, 254, 0.75);
+        }
+
+        .smm-meta-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin: 8px 0;
+        }
+
+        .smm-meta-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(241, 245, 249, 0.88);
+            border: 1px solid rgba(203, 213, 225, 0.75);
+            color: #334155;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .smm-meta-chip.refill {
+            background: rgba(236, 253, 245, 0.9);
+            border-color: rgba(167, 243, 208, 0.9);
+            color: #047857;
+        }
+
+        .smm-target-link-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            max-width: 100%;
+            margin-top: 6px;
+            padding: 5px 11px;
+            border-radius: 10px;
+            background: rgba(239, 246, 255, 0.85);
+            border: 1px solid rgba(191, 219, 254, 0.85);
+            color: #1d4ed8;
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-decoration: none;
+            word-break: break-all;
+        }
+
+        .smm-target-link-pill:hover {
+            background: #dbeafe;
+        }
+
+        .btn-refill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 0.83rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            background: linear-gradient(135deg, rgba(209, 250, 229, 0.95), rgba(236, 253, 245, 0.95));
+            color: #047857;
+            font-family: inherit;
+            transition: all 0.18s ease;
+        }
+
+        .btn-refill:hover:not(:disabled) {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 8px 18px rgba(16, 185, 129, 0.25);
+        }
+
+        .btn-refill:disabled,
+        .btn-refill.requested {
+            background: rgba(241, 245, 249, 0.9);
+            border-color: rgba(203, 213, 225, 0.8);
+            color: #475569;
+            cursor: default;
+        }
+
+        @media (max-width: 720px) {
+            .dash-kpi-grid {
+                grid-template-columns: 1fr;
+            }
+            .dash-search-glass {
+                width: 100%;
+            }
         }
 
         .order-info h4 {
@@ -571,9 +884,11 @@
         .wallet-view {
             display: none;
         }
+
         .wallet-view.active {
             display: block;
         }
+
         .wallet-hero-card {
             background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
             border-radius: 24px;
@@ -584,24 +899,31 @@
             margin-bottom: 24px;
             box-shadow: 0 20px 60px rgba(67, 56, 202, 0.35);
         }
+
         .wallet-hero-card::before {
             content: '';
             position: absolute;
-            top: -60px; right: -60px;
-            width: 200px; height: 200px;
-            background: rgba(255,255,255,0.06);
+            top: -60px;
+            right: -60px;
+            width: 200px;
+            height: 200px;
+            background: rgba(255, 255, 255, 0.06);
             border-radius: 50%;
             pointer-events: none;
         }
+
         .wallet-hero-card::after {
             content: '';
             position: absolute;
-            bottom: -80px; left: -40px;
-            width: 240px; height: 240px;
-            background: rgba(255,255,255,0.04);
+            bottom: -80px;
+            left: -40px;
+            width: 240px;
+            height: 240px;
+            background: rgba(255, 255, 255, 0.04);
             border-radius: 50%;
             pointer-events: none;
         }
+
         .wallet-hero-top {
             display: flex;
             justify-content: space-between;
@@ -610,25 +932,28 @@
             gap: 16px;
             margin-bottom: 28px;
         }
+
         .wallet-id-badge {
-            background: rgba(255,255,255,0.15);
+            background: rgba(255, 255, 255, 0.15);
             backdrop-filter: blur(8px);
-            border: 1px solid rgba(255,255,255,0.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
             border-radius: 12px;
             padding: 8px 14px;
             font-family: 'Courier New', monospace;
             font-size: 0.78rem;
             letter-spacing: 0.08em;
-            color: rgba(255,255,255,0.9);
+            color: rgba(255, 255, 255, 0.9);
             cursor: pointer;
             transition: background 0.2s;
             display: flex;
             align-items: center;
             gap: 8px;
         }
+
         .wallet-id-badge:hover {
-            background: rgba(255,255,255,0.22);
+            background: rgba(255, 255, 255, 0.22);
         }
+
         .wallet-balance-label {
             font-size: 0.78rem;
             font-weight: 600;
@@ -637,19 +962,21 @@
             opacity: 0.7;
             margin-bottom: 6px;
         }
+
         .wallet-balance-amount {
             font-size: 3rem;
             font-weight: 800;
             letter-spacing: -0.02em;
             line-height: 1;
         }
+
         .wallet-topup-btn {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background: rgba(255,255,255,0.18);
+            background: rgba(255, 255, 255, 0.18);
             backdrop-filter: blur(8px);
-            border: 1px solid rgba(255,255,255,0.3);
+            border: 1px solid rgba(255, 255, 255, 0.3);
             color: white;
             border-radius: 14px;
             padding: 12px 24px;
@@ -662,11 +989,13 @@
             position: relative;
             z-index: 10;
         }
+
         .wallet-topup-btn:hover {
-            background: rgba(255,255,255,0.28);
+            background: rgba(255, 255, 255, 0.28);
             transform: translateY(-2px);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         }
+
         .wallet-status-badge {
             display: inline-flex;
             align-items: center;
@@ -676,21 +1005,25 @@
             font-size: 0.8rem;
             font-weight: 700;
         }
+
         .wallet-status-badge.active {
-            background: rgba(16,185,129,0.2);
+            background: rgba(16, 185, 129, 0.2);
             color: #6ee7b7;
-            border: 1px solid rgba(16,185,129,0.3);
+            border: 1px solid rgba(16, 185, 129, 0.3);
         }
+
         .wallet-status-badge.frozen {
-            background: rgba(59,130,246,0.2);
+            background: rgba(59, 130, 246, 0.2);
             color: #93c5fd;
-            border: 1px solid rgba(59,130,246,0.3);
+            border: 1px solid rgba(59, 130, 246, 0.3);
         }
+
         .wallet-status-badge.hold {
-            background: rgba(245,158,11,0.2);
+            background: rgba(245, 158, 11, 0.2);
             color: #fcd34d;
-            border: 1px solid rgba(245,158,11,0.3);
+            border: 1px solid rgba(245, 158, 11, 0.3);
         }
+
         .wallet-restriction-banner {
             background: linear-gradient(135deg, #fffbeb, #fef3c7);
             border: 1px solid #fcd34d;
@@ -701,28 +1034,33 @@
             align-items: center;
             gap: 16px;
         }
+
         .wallet-restriction-banner i {
             font-size: 1.8rem;
             color: #d97706;
             flex-shrink: 0;
         }
+
         .wallet-restriction-banner h4 {
             color: #92400e;
             margin: 0 0 4px 0;
             font-size: 0.95rem;
         }
+
         .wallet-restriction-banner p {
             color: #b45309;
             margin: 0;
             font-size: 0.85rem;
         }
+
         .wallet-ledger-section {
             background: white;
             border-radius: 20px;
             border: 1px solid #f0f0f0;
             overflow: hidden;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
         }
+
         .wallet-ledger-header {
             padding: 20px 24px;
             border-bottom: 1px solid #f1f5f9;
@@ -730,6 +1068,7 @@
             justify-content: space-between;
             align-items: center;
         }
+
         .wallet-ledger-header h3 {
             font-size: 1rem;
             font-weight: 700;
@@ -739,6 +1078,7 @@
             align-items: center;
             gap: 8px;
         }
+
         .wallet-txn-row {
             display: grid;
             grid-template-columns: 1fr 0.6fr 0.8fr 2.6fr;
@@ -748,8 +1088,15 @@
             border-bottom: 1px solid #f8fafc;
             transition: background 0.15s;
         }
-        .wallet-txn-row:last-child { border-bottom: none; }
-        .wallet-txn-row:hover { background: #f8fafc; }
+
+        .wallet-txn-row:last-child {
+            border-bottom: none;
+        }
+
+        .wallet-txn-row:hover {
+            background: #f8fafc;
+        }
+
         .wallet-txn-header-row {
             grid-template-columns: 1fr 0.6fr 0.8fr 2.6fr;
             background: #f8fafc;
@@ -757,6 +1104,7 @@
             gap: 12px;
             display: grid;
         }
+
         .wallet-txn-header-row span {
             font-size: 0.7rem;
             text-transform: uppercase;
@@ -764,8 +1112,17 @@
             color: #94a3b8;
             font-weight: 800;
         }
-        .txn-credit { color: #15803d; font-weight: 700; }
-        .txn-debit { color: #dc2626; font-weight: 700; }
+
+        .txn-credit {
+            color: #15803d;
+            font-weight: 700;
+        }
+
+        .txn-debit {
+            color: #dc2626;
+            font-weight: 700;
+        }
+
         .txn-type-pill {
             display: inline-flex;
             align-items: center;
@@ -775,26 +1132,35 @@
             font-size: 0.75rem;
             font-weight: 700;
         }
+
         .txn-type-pill.credit {
             background: #dcfce7;
             color: #15803d;
         }
+
         .txn-type-pill.debit {
             background: #fee2e2;
             color: #dc2626;
         }
+
         @media (max-width: 600px) {
-            .wallet-balance-amount { font-size: 2.2rem; }
-            .wallet-txn-row, .wallet-txn-header-row {
+            .wallet-balance-amount {
+                font-size: 2.2rem;
+            }
+
+            .wallet-txn-row,
+            .wallet-txn-header-row {
                 grid-template-columns: 1fr 1fr;
             }
-            .wallet-txn-row > *:nth-child(3),
-            .wallet-txn-row > *:nth-child(4),
-            .wallet-txn-header-row > *:nth-child(3),
-            .wallet-txn-header-row > *:nth-child(4) {
+
+            .wallet-txn-row>*:nth-child(3),
+            .wallet-txn-row>*:nth-child(4),
+            .wallet-txn-header-row>*:nth-child(3),
+            .wallet-txn-header-row>*:nth-child(4) {
                 display: none;
             }
         }
+
         /* --- 🔔 REAL-TIME TOAST NOTIFICATION --- */
         #toastBox {
             position: fixed;
@@ -845,10 +1211,10 @@
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-T2S183WP4V"></script>
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-T2S183WP4V');
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-T2S183WP4V');
     </script>
     <script src="/js/ga-events.js" defer></script>
 </head>
@@ -865,24 +1231,33 @@
                 <div class="profile-dropdown-wrapper" style="position: relative; display: inline-block;">
                     <div class="user-badge avatar-mode" id="profileTrigger" style="cursor: pointer; user-select: none;">
                         <div class="initial-avatar" id="userAvatar">U</div>
-                        <i class="ri-arrow-down-s-line profile-arrow" style="font-size: 0.9rem; margin-left: 2px; color: #6c63ff;"></i>
+                        <i class="ri-arrow-down-s-line profile-arrow"
+                            style="font-size: 0.9rem; margin-left: 2px; color: #6c63ff;"></i>
                     </div>
-                    <div class="profile-dropdown-menu" id="profileDropdown" style="display: none; position: absolute; right: 0; top: 110%; background: #ffffff; min-width: 180px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border: 1px solid #e2e8f0; z-index: 1000; overflow: hidden; padding: 6px 0;">
-                        <a href="#" class="dropdown-item" onclick="showChangePassword(); return false;" style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: #334155; text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: background 0.2s;">
+                    <div class="profile-dropdown-menu" id="profileDropdown"
+                        style="display: none; position: absolute; right: 0; top: 110%; background: #ffffff; min-width: 180px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border: 1px solid #e2e8f0; z-index: 1000; overflow: hidden; padding: 6px 0;">
+                        <a href="#" class="dropdown-item" onclick="showChangePassword(); return false;"
+                            style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: #334155; text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: background 0.2s;">
                             <i class="ri-lock-password-line" style="color: #6c63ff;"></i> Password
                         </a>
-                        <a href="#" class="dropdown-item" onclick="document.getElementById('securityModal').style.display='flex'; return false;" style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: #334155; text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: background 0.2s;">
+                        <a href="#" class="dropdown-item"
+                            onclick="document.getElementById('securityModal').style.display='flex'; return false;"
+                            style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: #334155; text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: background 0.2s;">
                             <i class="ri-macbook-line" style="color: #6c63ff;"></i> Devices
                         </a>
-                        <a href="#" class="dropdown-item" onclick="showSupportTickets(); return false;" style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: #334155; text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: background 0.2s;">
+                        <a href="#" class="dropdown-item" onclick="showSupportTickets(); return false;"
+                            style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: #334155; text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: background 0.2s;">
                             <i class="ri-customer-service-2-line" style="color: #6c63ff;"></i> Support Tickets
                         </a>
-                        <a href="#" class="dropdown-item" onclick="showWalletView(); return false;" style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: #334155; text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: background 0.2s;">
+                        <a href="#" class="dropdown-item" onclick="showWalletView(); return false;"
+                            style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: #334155; text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: background 0.2s;">
                             <i class="ri-wallet-3-line" style="color: #6c63ff;"></i> My Wallet
-                            <span id="walletNavBadge" style="margin-left:auto; background:#e0e7ff; color:#4f46e5; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px;">₹0</span>
+                            <span id="walletNavBadge"
+                                style="margin-left:auto; background:#e0e7ff; color:#4f46e5; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px;">₹0</span>
                         </a>
                         <hr style="margin: 6px 0; border: 0; border-top: 1px solid #f1f5f9;">
-                        <a href="#" class="dropdown-item logout" onclick="logout(); return false;" style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: #ef4444; text-decoration: none; font-size: 0.9rem; font-weight: 600; transition: background 0.2s; background: #fff5f5;">
+                        <a href="#" class="dropdown-item logout" onclick="logout(); return false;"
+                            style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: #ef4444; text-decoration: none; font-size: 0.9rem; font-weight: 600; transition: background 0.2s; background: #fff5f5;">
                             <i class="ri-logout-box-r-line" style="color: #ef4444;"></i> Logout
                         </a>
                     </div>
@@ -891,10 +1266,14 @@
         </nav>
 
         <!-- Dashboard Tab Nav -->
-        <div style="background:white; border-bottom:1px solid #f1f5f9; position:sticky; top:72px; z-index:100;">
-            <div style="max-width:900px; margin:0 auto; padding:0 20px; display:flex; gap:0;">
-                <button id="tabOrders" onclick="showDashTab('orders')" style="padding:14px 20px; border:none; background:transparent; font-weight:700; font-size:0.9rem; color:#6c63ff; border-bottom:2px solid #6c63ff; cursor:pointer; font-family:inherit; transition:0.2s;">📦 My Orders</button>
-                <button id="tabWallet" onclick="showDashTab('wallet')" style="padding:14px 20px; border:none; background:transparent; font-weight:600; font-size:0.9rem; color:#64748b; border-bottom:2px solid transparent; cursor:pointer; font-family:inherit; transition:0.2s;">💳 My Wallet</button>
+        <div class="dash-glass-tabbar">
+            <div style="max-width:1020px; margin:0 auto; padding:0 20px; display:flex; gap:0;">
+                <button id="tabOrders" onclick="showDashTab('orders')"
+                    style="padding:14px 20px; border:none; background:transparent; font-weight:700; font-size:0.9rem; color:#6c63ff; border-bottom:2px solid #6c63ff; cursor:pointer; font-family:inherit; transition:0.2s;">📦
+                    My Orders</button>
+                <button id="tabWallet" onclick="showDashTab('wallet')"
+                    style="padding:14px 20px; border:none; background:transparent; font-weight:600; font-size:0.9rem; color:#64748b; border-bottom:2px solid transparent; cursor:pointer; font-family:inherit; transition:0.2s;">💳
+                    My Wallet</button>
             </div>
         </div>
 
@@ -902,13 +1281,51 @@
 
             <!-- ORDERS VIEW -->
             <div id="ordersView">
-                <div class="page-header">
-                    <div>
-                        <h2>My Orders 📦</h2>
-                        <p>Track your growth journey here.</p>
+                <div class="dash-orders-hero">
+                    <div class="page-header" style="position:relative;z-index:1;">
+                        <div>
+                            <h2 style="margin:0;">My Orders ✨</h2>
+                            <p style="margin-top:4px;">Track your SMM growth campaigns and agency projects separately with instant refill &amp; refund tracking.</p>
+                        </div>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <a href="/vibesmm" class="btn-new-order alt-smm">⚡ New SMM Order</a>
+                            <a href="/packages" class="btn-new-order">+ Agency Package</a>
+                        </div>
                     </div>
-                    <a href="/packages" class="btn-new-order">+ New Order</a>
+                    <div class="dash-kpi-grid" style="position:relative;z-index:1;">
+                        <button type="button" class="dash-kpi-card is-active" data-user-cat="all" onclick="setUserOrderCategoryFilter('all')">
+                            <div class="dash-kpi-label"><span>All Orders</span><i class="ri-stack-line" style="color:#6c63ff;"></i></div>
+                            <div class="dash-kpi-val" id="userKpiTotal">0</div>
+                            <div class="dash-kpi-sub">Complete order history</div>
+                        </button>
+                        <button type="button" class="dash-kpi-card" data-user-cat="smm" onclick="setUserOrderCategoryFilter('smm')">
+                            <div class="dash-kpi-label"><span>⚡ SMM Growth</span><i class="ri-rocket-2-line" style="color:#0284c7;"></i></div>
+                            <div class="dash-kpi-val" id="userKpiSmm">0</div>
+                            <div class="dash-kpi-sub">Followers, Views, Likes &amp; Refills</div>
+                        </button>
+                        <button type="button" class="dash-kpi-card" data-user-cat="agency" onclick="setUserOrderCategoryFilter('agency')">
+                            <div class="dash-kpi-label"><span>🎨 Agency &amp; Projects</span><i class="ri-macbook-line" style="color:#059669;"></i></div>
+                            <div class="dash-kpi-val" id="userKpiAgency">0</div>
+                            <div class="dash-kpi-sub">Websites, Packages &amp; Custom Work</div>
+                        </button>
+                    </div>
                 </div>
+
+                <div class="dash-toolbar-glass">
+                    <div class="dash-cat-pills">
+                        <button type="button" class="dash-cat-pill active" data-user-cat="all" onclick="setUserOrderCategoryFilter('all')">All <span class="count-badge" id="userPillAll">0</span></button>
+                        <button type="button" class="dash-cat-pill" data-user-cat="smm" onclick="setUserOrderCategoryFilter('smm')">⚡ SMM Orders <span class="count-badge" id="userPillSmm">0</span></button>
+                        <button type="button" class="dash-cat-pill" data-user-cat="agency" onclick="setUserOrderCategoryFilter('agency')">🎨 Agency &amp; Other <span class="count-badge" id="userPillAgency">0</span></button>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <div class="dash-search-glass">
+                            <i class="ri-search-line" style="color:#6c63ff;"></i>
+                            <input id="userOrderSearch" type="text" placeholder="Search Order ID, service or link..." oninput="renderUserOrders()">
+                        </div>
+                        <span id="userOrdersVisibleLabel" style="font-size:0.78rem;font-weight:600;color:#64748b;"></span>
+                    </div>
+                </div>
+
                 <div id="ordersList">
                     <div style="text-align: center; padding: 50px; color: #94a3b8;">
                         <i class="ri-loader-4-line ri-spin" style="font-size: 2rem;"></i>
@@ -940,12 +1357,16 @@
                     <div class="wallet-hero-top">
                         <div>
                             <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-                                <img src="/logo.webp" alt="VibeSphere" style="height:22px;filter:brightness(0) invert(1);opacity:0.85;">
-                                <span style="font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;opacity:0.6;font-weight:600;">VibeSphere Wallet</span>
+                                <img src="/logo.webp" alt="VibeSphere"
+                                    style="height:22px;filter:brightness(0) invert(1);opacity:0.85;">
+                                <span
+                                    style="font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;opacity:0.6;font-weight:600;">VibeSphere
+                                    Wallet</span>
                             </div>
                             <div id="walletStatusDisplay"></div>
                         </div>
-                        <div id="walletIdBadge" class="wallet-id-badge" onclick="copyWalletId()" title="Click to copy Wallet ID">
+                        <div id="walletIdBadge" class="wallet-id-badge" onclick="copyWalletId()"
+                            title="Click to copy Wallet ID">
                             <i class="ri-fingerprint-line"></i>
                             <span id="walletIdText">Loading...</span>
                             <i class="ri-file-copy-line" style="opacity:0.6;font-size:0.7rem;"></i>
@@ -957,7 +1378,8 @@
 
                     <div style="margin-top:24px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
                         <button class="wallet-topup-btn" onclick="openTopupModal()">
-                            <i class="ri-add-circle-line" style="pointer-events: none;"></i> <span style="pointer-events: none;">Add Money / Top Up</span>
+                            <i class="ri-add-circle-line" style="pointer-events: none;"></i> <span
+                                style="pointer-events: none;">Add Money / Top Up</span>
                         </button>
                         <span style="font-size:0.75rem;opacity:0.5;">• Secure & Instant</span>
                     </div>
@@ -967,7 +1389,9 @@
                 <div class="wallet-ledger-section">
                     <div class="wallet-ledger-header">
                         <h3><i class="ri-receipt-line" style="color:#6c63ff;"></i> Transaction History</h3>
-                        <span id="walletTxnCount" style="background:#f1f5f9;color:#64748b;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;">0 transactions</span>
+                        <span id="walletTxnCount"
+                            style="background:#f1f5f9;color:#64748b;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;">0
+                            transactions</span>
                     </div>
                     <div class="wallet-txn-header-row">
                         <span>Date</span>
@@ -977,7 +1401,8 @@
                     </div>
                     <div id="walletLedger">
                         <div style="text-align:center;padding:40px;color:#94a3b8;">
-                            <i class="ri-loader-4-line ri-spin" style="font-size:1.5rem;display:block;margin-bottom:8px;"></i>
+                            <i class="ri-loader-4-line ri-spin"
+                                style="font-size:1.5rem;display:block;margin-bottom:8px;"></i>
                             Loading transactions...
                         </div>
                     </div>
@@ -989,7 +1414,7 @@
         <footer>
             <div class="footer-links">
                 <a href="/contact">Support</a>
-                <a href="privacy-policy.html">Privacy Policy</a>
+                <a href="/privacy-policy">Privacy Policy</a>
                 <a href="/terms&conditions">Terms</a>
                 <a href="/refundpolicy">Refunds</a>
             </div>
@@ -1040,6 +1465,7 @@
                     transform: translateY(0);
                 }
             }
+
             .quick-amt-btn {
                 background: rgba(108, 99, 255, 0.06);
                 border: 1px solid rgba(108, 99, 255, 0.12);
@@ -1052,11 +1478,13 @@
                 font-size: 0.8rem;
                 outline: none;
             }
+
             .quick-amt-btn:hover {
                 background: rgba(108, 99, 255, 0.15);
                 border-color: rgba(108, 99, 255, 0.25);
                 transform: translateY(-1px);
             }
+
             .quick-amt-btn:active {
                 transform: translateY(0);
             }
@@ -1067,28 +1495,35 @@
             style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 10000; justify-content: center; align-items: center; backdrop-filter: blur(8px);">
             <div
                 style="background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.4); width: 90%; max-width: 420px; border-radius: 20px; padding: 30px; box-shadow: 0 20px 50px rgba(108, 99, 255, 0.15); transform: translateY(-20px); animation: slideDown 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;">
-                
+
                 <!-- Modal Header -->
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(108, 99, 255, 0.1); padding-bottom: 16px; margin-bottom: 20px;">
-                    <h3 style="margin: 0; color: #1e293b; display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.3rem;">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(108, 99, 255, 0.1); padding-bottom: 16px; margin-bottom: 20px;">
+                    <h3
+                        style="margin: 0; color: #1e293b; display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.3rem;">
                         <i class="ri-wallet-3-fill" style="color: #6c63ff; font-size: 1.4rem;"></i> Add Money
                     </h3>
                     <button onclick="closeTopupModal()"
                         style="background: rgba(108, 99, 255, 0.08); border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 20px; cursor: pointer; color: #6c63ff; display: flex; justify-content: center; align-items: center; transition: 0.2s;"
-                        onmouseover="this.style.background='rgba(108, 99, 255, 0.15)'" onmouseout="this.style.background='rgba(108, 99, 255, 0.08)'">&times;</button>
+                        onmouseover="this.style.background='rgba(108, 99, 255, 0.15)'"
+                        onmouseout="this.style.background='rgba(108, 99, 255, 0.08)'">&times;</button>
                 </div>
 
                 <!-- Form Content -->
                 <div style="margin-bottom: 24px;">
-                    <label style="display: block; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; margin-bottom: 8px; font-weight: 700;">Enter Amount (INR)</label>
+                    <label
+                        style="display: block; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; margin-bottom: 8px; font-weight: 700;">Enter
+                        Amount (INR)</label>
                     <div style="position: relative; display: flex; align-items: center;">
-                        <span style="position: absolute; left: 16px; font-size: 1.8rem; font-weight: 800; color: #1e293b; pointer-events: none;">₹</span>
+                        <span
+                            style="position: absolute; left: 16px; font-size: 1.8rem; font-weight: 800; color: #1e293b; pointer-events: none;">₹</span>
                         <input type="number" id="topupAmount" min="10" max="500000" value="1000" placeholder="1,000"
                             style="width: 100%; padding: 14px 16px 14px 44px; border: 2px solid rgba(108, 99, 255, 0.2); border-radius: 14px; font-size: 1.8rem; font-weight: 800; outline: none; background: rgba(255, 255, 255, 0.6); color: #1e293b; font-family: inherit; transition: all 0.3s ease;"
                             onfocus="this.style.borderColor='#6c63ff'; this.style.boxShadow='0 0 0 4px rgba(108, 99, 255, 0.15)'"
                             onfocusout="this.style.borderColor='rgba(108, 99, 255, 0.2)'; this.style.boxShadow='none'">
                     </div>
-                    <p style="font-size: 0.75rem; color: #64748b; margin: 8px 0 0 4px; display: flex; align-items: center; gap: 4px;">
+                    <p
+                        style="font-size: 0.75rem; color: #64748b; margin: 8px 0 0 4px; display: flex; align-items: center; gap: 4px;">
                         <i class="ri-information-line"></i> Minimum top-up is ₹10. Max is ₹5,00,000.
                     </p>
                 </div>
@@ -1103,32 +1538,53 @@
 
                 <!-- Manual Payment Toggle -->
                 <div style="margin-bottom: 20px;">
-                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 12px; background: rgba(108, 99, 255, 0.05); border-radius: 10px; border: 1px solid rgba(108, 99, 255, 0.1);">
-                        <input type="checkbox" id="useManualTopup" onchange="toggleManualTopup()" style="width: 18px; height: 18px; accent-color: #6c63ff;">
-                        <span style="font-size: 0.95rem; font-weight: 600; color: #1e293b;">Use Manual Payment (QR Code)</span>
+                    <label
+                        style="display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 12px; background: rgba(108, 99, 255, 0.05); border-radius: 10px; border: 1px solid rgba(108, 99, 255, 0.1);">
+                        <input type="checkbox" id="useManualTopup" onchange="toggleManualTopup()"
+                            style="width: 18px; height: 18px; accent-color: #6c63ff;">
+                        <span style="font-size: 0.95rem; font-weight: 600; color: #1e293b;">Use Manual Payment (QR
+                            Code)</span>
                     </label>
                 </div>
 
                 <!-- Manual Payment Details (Hidden by default) -->
-                <div id="manualTopupDetails" style="display: none; margin-bottom: 24px; padding: 16px; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
+                <div id="manualTopupDetails"
+                    style="display: none; margin-bottom: 24px; padding: 16px; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
                     <div style="text-align: center; margin-bottom: 16px;">
-                        <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 8px;">Scan to pay <strong id="manualTopupDisplayAmount" style="color: #6c63ff;">₹0.00</strong></p>
-                        <div style="width: 180px; height: 180px; margin: 0 auto; background: white; border-radius: 12px; padding: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); position: relative;">
-                            <div id="manualTopupQrLoader" style="position: absolute; top:0; left:0; right:0; bottom:0; background: rgba(255,255,255,0.8); display: flex; justify-content: center; align-items: center; border-radius: 12px;">
+                        <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 8px;">Scan to pay <strong
+                                id="manualTopupDisplayAmount" style="color: #6c63ff;">₹0.00</strong></p>
+                        <div
+                            style="width: 180px; height: 180px; margin: 0 auto; background: white; border-radius: 12px; padding: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); position: relative;">
+                            <div id="manualTopupQrLoader"
+                                style="position: absolute; top:0; left:0; right:0; bottom:0; background: rgba(255,255,255,0.8); display: flex; justify-content: center; align-items: center; border-radius: 12px;">
                                 <i class="ri-loader-4-line ri-spin" style="font-size: 24px; color: #6c63ff;"></i>
                             </div>
-                            <img id="manualTopupQrImage" src="" alt="UPI QR" style="width: 100%; height: 100%; object-fit: contain; display: none;">
+                            <img id="manualTopupQrImage" src="" alt="UPI QR"
+                                style="width: 100%; height: 100%; object-fit: contain; display: none;">
+                        </div>
+                        <div id="manualTopupUpiWrap" style="display:none; margin-top:10px; padding:8px 10px; background:#fff; border:1px solid #e2e8f0; border-radius:10px; font-size:0.78rem;">
+                            <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;">
+                                <span style="color:#475569;font-weight:600;">UPI: <strong id="manualTopupUpiText" style="color:#0f172a;"></strong></span>
+                                <button type="button" onclick="copyTopupUpiId(this)" style="border:none;background:#eef2ff;color:#4f46e5;padding:3px 9px;border-radius:6px;font-size:0.72rem;font-weight:700;cursor:pointer;">Copy</button>
+                            </div>
+                            <a id="manualTopupPayAppLink" href="#" style="display:inline-block;margin-top:7px;padding:6px 12px;border-radius:8px;background:#6c63ff;color:#fff;font-size:0.76rem;font-weight:700;text-decoration:none;">Pay via UPI App ↗</a>
                         </div>
                     </div>
-                    
+
                     <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 4px;">12-Digit UTR / Ref No. <span style="color:red;">*</span></label>
-                        <input type="text" id="manualTopupUtr" placeholder="e.g. 312345678901" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; outline: none;">
+                        <label
+                            style="display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 4px;">12-Digit
+                            UTR / Ref No. <span style="color:red;">*</span></label>
+                        <input type="text" id="manualTopupUtr" placeholder="e.g. 312345678901"
+                            style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; outline: none;">
                     </div>
-                    
+
                     <div>
-                        <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Payment Screenshot <span style="color:red;">*</span></label>
-                        <input type="file" id="manualTopupScreenshot" accept="image/*" style="width: 100%; font-size: 0.85rem; padding: 6px; background: white; border: 1px solid #cbd5e1; border-radius: 8px;">
+                        <label
+                            style="display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Payment
+                            Screenshot <span style="color:red;">*</span></label>
+                        <input type="file" id="manualTopupScreenshot" accept="image/*"
+                            style="width: 100%; font-size: 0.85rem; padding: 6px; background: white; border: 1px solid #cbd5e1; border-radius: 8px;">
                     </div>
                 </div>
 
@@ -1178,6 +1634,17 @@
                         Update Password
                     </button>
                 </form>
+            </div>
+        </div>
+        <div id="userRefillModal" onclick="if(event.target===this) closeUserRefillModal()"
+            style="display:none; position:fixed; inset:0; z-index:10050; background:rgba(15,23,42,0.52); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px;">
+            <div style="width:100%; max-width:440px; border-radius:24px; padding:26px 24px 22px; background:linear-gradient(145deg, rgba(255,255,255,0.95), rgba(241,245,249,0.9)); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); border:1px solid rgba(255,255,255,0.96); box-shadow:0 28px 70px rgba(15,23,42,0.28); text-align:center;">
+                <div id="userRefillModalIcon" style="width:58px; height:58px; border-radius:50%; margin:0 auto 14px; display:flex; align-items:center; justify-content:center; font-size:1.75rem; background:#fef3c7; color:#b45309; border:1px solid #fde68a;">⏳</div>
+                <h3 id="userRefillModalTitle" style="margin:0; font-size:1.22rem; font-weight:800; color:#0f172a;">Refill Currently Unavailable</h3>
+                <p id="userRefillModalOrderMeta" style="margin:4px 0 0; font-size:0.8rem; font-weight:600; color:#64748b;"></p>
+                <div id="userRefillModalReason" style="margin-top:14px; padding:12px 14px; border-radius:14px; background:rgba(255,255,255,0.82); border:1px solid #e2e8f0; color:#334155; font-size:0.86rem; line-height:1.5; font-weight:500;"></div>
+                <div id="userRefillModalTimerPill" style="display:none; margin-top:12px; padding:10px 14px; border-radius:12px; background:rgba(238,242,255,0.9); border:1px solid #c7d2fe; color:#3730a3; font-size:0.84rem; font-weight:700;"></div>
+                <button type="button" onclick="closeUserRefillModal()" style="margin-top:18px; width:100%; padding:11px 18px; border:none; border-radius:12px; background:linear-gradient(135deg, #6c63ff, #4f46e5); color:#fff; font-size:0.95rem; font-weight:700; cursor:pointer; font-family:inherit; box-shadow:0 8px 20px rgba(79,70,229,0.26);">OK</button>
             </div>
         </div>
         <div id="onboardingModal"
@@ -1256,28 +1723,43 @@
                 align-items: center;
                 justify-content: center;
                 cursor: pointer;
-                box-shadow: 0 8px 24px rgba(108,99,255,0.45);
+                box-shadow: 0 8px 24px rgba(108, 99, 255, 0.45);
                 z-index: 9990;
-                transition: transform 0.25s cubic-bezier(.34,1.56,.64,1), box-shadow 0.25s;
+                transition: transform 0.25s cubic-bezier(.34, 1.56, .64, 1), box-shadow 0.25s;
                 border: none;
                 outline: none;
             }
-            #supportFab:hover { transform: scale(1.1); box-shadow: 0 12px 30px rgba(108,99,255,0.55); }
-            #supportFab i { font-size: 1.5rem; color: #fff; transition: transform 0.3s; }
-            #supportFab.open i { transform: rotate(90deg); }
+
+            #supportFab:hover {
+                transform: scale(1.1);
+                box-shadow: 0 12px 30px rgba(108, 99, 255, 0.55);
+            }
+
+            #supportFab i {
+                font-size: 1.5rem;
+                color: #fff;
+                transition: transform 0.3s;
+            }
+
+            #supportFab.open i {
+                transform: rotate(90deg);
+            }
 
             /* Notification badge */
             #supportFabBadge {
                 position: absolute;
-                top: -4px; right: -4px;
+                top: -4px;
+                right: -4px;
                 background: #ef4444;
                 color: #fff;
                 font-size: 10px;
                 font-weight: 700;
                 border-radius: 50%;
-                width: 18px; height: 18px;
+                width: 18px;
+                height: 18px;
                 display: none;
-                align-items: center; justify-content: center;
+                align-items: center;
+                justify-content: center;
                 border: 2px solid #fff;
             }
 
@@ -1291,7 +1773,7 @@
                 max-height: calc(100vh - 130px);
                 background: #fff;
                 border-radius: 20px;
-                box-shadow: 0 24px 60px rgba(15,23,42,0.22), 0 4px 16px rgba(108,99,255,0.12);
+                box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22), 0 4px 16px rgba(108, 99, 255, 0.12);
                 z-index: 9995;
                 display: flex;
                 flex-direction: column;
@@ -1299,16 +1781,27 @@
                 transform: translateY(30px) scale(0.97);
                 opacity: 0;
                 pointer-events: none;
-                transition: transform 0.32s cubic-bezier(.34,1.3,.64,1), opacity 0.25s ease;
+                transition: transform 0.32s cubic-bezier(.34, 1.3, .64, 1), opacity 0.25s ease;
             }
+
             #supportWidget.open {
                 transform: translateY(0) scale(1);
                 opacity: 1;
                 pointer-events: all;
             }
+
             @media (max-width: 480px) {
-                #supportWidget { width: calc(100vw - 24px); right: 12px; bottom: 90px; border-radius: 16px; }
-                #supportFab { bottom: 20px; right: 16px; }
+                #supportWidget {
+                    width: calc(100vw - 24px);
+                    right: 12px;
+                    bottom: 90px;
+                    border-radius: 16px;
+                }
+
+                #supportFab {
+                    bottom: 20px;
+                    right: 16px;
+                }
             }
 
             /* ---- Widget Header ---- */
@@ -1320,61 +1813,120 @@
                 gap: 12px;
                 flex-shrink: 0;
             }
+
             .sw-header-icon {
-                width: 40px; height: 40px;
-                background: rgba(255,255,255,0.2);
+                width: 40px;
+                height: 40px;
+                background: rgba(255, 255, 255, 0.2);
                 border-radius: 50%;
-                display: flex; align-items: center; justify-content: center;
-                font-size: 1.2rem; color: #fff;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 1.2rem;
+                color: #fff;
             }
-            .sw-header-title { flex: 1; }
-            .sw-header-title h4 { margin:0; color:#fff; font-size:1rem; font-weight:700; }
-            .sw-header-title span { color:rgba(255,255,255,0.75); font-size:0.78rem; }
+
+            .sw-header-title {
+                flex: 1;
+            }
+
+            .sw-header-title h4 {
+                margin: 0;
+                color: #fff;
+                font-size: 1rem;
+                font-weight: 700;
+            }
+
+            .sw-header-title span {
+                color: rgba(255, 255, 255, 0.75);
+                font-size: 0.78rem;
+            }
+
             .sw-close-btn {
-                background: rgba(255,255,255,0.15);
-                border: none; width:30px; height:30px; border-radius:50%;
-                color:#fff; font-size:1.1rem; cursor:pointer;
-                display:flex; align-items:center; justify-content:center;
+                background: rgba(255, 255, 255, 0.15);
+                border: none;
+                width: 30px;
+                height: 30px;
+                border-radius: 50%;
+                color: #fff;
+                font-size: 1.1rem;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
                 transition: background 0.2s;
             }
-            .sw-close-btn:hover { background: rgba(255,255,255,0.28); }
+
+            .sw-close-btn:hover {
+                background: rgba(255, 255, 255, 0.28);
+            }
 
             /* ---- Home View ---- */
-            #swHomeView { flex:1; overflow-y:auto; display:flex; flex-direction:column; }
-            #swTicketList { height: 400px; overflow-y: auto; }
+            #swHomeView {
+                flex: 1;
+                overflow-y: auto;
+                display: flex;
+                flex-direction: column;
+            }
+
+            #swTicketList {
+                height: 400px;
+                overflow-y: auto;
+            }
+
             #swTicketList::-webkit-scrollbar,
             #swChatMessages::-webkit-scrollbar {
                 width: 6px;
                 height: 6px;
             }
+
             #swTicketList::-webkit-scrollbar-track,
             #swChatMessages::-webkit-scrollbar-track {
                 background: transparent;
             }
+
             #swTicketList::-webkit-scrollbar-thumb,
             #swChatMessages::-webkit-scrollbar-thumb {
                 background: rgba(108, 99, 255, 0.3);
                 border-radius: 3px;
             }
+
             #swTicketList::-webkit-scrollbar-thumb:hover,
             #swChatMessages::-webkit-scrollbar-thumb:hover {
                 background: rgba(108, 99, 255, 0.5);
             }
+
             .sw-new-conv-btn {
                 margin: 16px 16px 8px;
-                background: linear-gradient(135deg,#6c63ff,#4f46e5);
-                color:#fff; border:none; border-radius:12px;
+                background: linear-gradient(135deg, #6c63ff, #4f46e5);
+                color: #fff;
+                border: none;
+                border-radius: 12px;
                 padding: 13px 18px;
-                font-size:0.9rem; font-weight:700;
-                cursor:pointer; display:flex; align-items:center; gap:8px;
+                font-size: 0.9rem;
+                font-weight: 700;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 8px;
                 transition: transform 0.2s, box-shadow 0.2s;
-                box-shadow: 0 4px 14px rgba(108,99,255,0.3);
+                box-shadow: 0 4px 14px rgba(108, 99, 255, 0.3);
             }
-            .sw-new-conv-btn:hover { transform:translateY(-1px); box-shadow: 0 6px 18px rgba(108,99,255,0.4); }
+
+            .sw-new-conv-btn:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 6px 18px rgba(108, 99, 255, 0.4);
+            }
+
             .sw-tickets-label {
                 padding: 4px 16px 6px;
-                font-size: 11px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.06em;
+                font-size: 11px;
+                font-weight: 700;
+                color: #94a3b8;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
             }
+
             .sw-ticket-item {
                 margin: 0 10px 6px;
                 padding: 12px 14px;
@@ -1383,138 +1935,410 @@
                 cursor: pointer;
                 border: 1.5px solid #e2e8f0;
                 transition: border-color 0.2s, background 0.2s, transform 0.15s;
-                display:flex; align-items:center; gap:12px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
             }
-            .sw-ticket-item:hover { border-color: #6c63ff; background: #f5f3ff; transform:translateX(2px); }
+
+            .sw-ticket-item:hover {
+                border-color: #6c63ff;
+                background: #f5f3ff;
+                transform: translateX(2px);
+            }
+
             .sw-ticket-avatar {
-                width:38px; height:38px; border-radius:50%;
-                display:flex; align-items:center; justify-content:center;
-                font-size:1rem; flex-shrink:0;
+                width: 38px;
+                height: 38px;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 1rem;
+                flex-shrink: 0;
             }
-            .sw-ticket-info { flex:1; min-width:0; }
-            .sw-ticket-info .sw-tnum { font-size:11px; font-weight:700; color:#6c63ff; margin-bottom:2px; }
-            .sw-ticket-info .sw-tsubj { font-size:0.85rem; font-weight:600; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-            .sw-ticket-info .sw-tmeta { font-size:11px; color:#94a3b8; margin-top:2px; }
+
+            .sw-ticket-info {
+                flex: 1;
+                min-width: 0;
+            }
+
+            .sw-ticket-info .sw-tnum {
+                font-size: 11px;
+                font-weight: 700;
+                color: #6c63ff;
+                margin-bottom: 2px;
+            }
+
+            .sw-ticket-info .sw-tsubj {
+                font-size: 0.85rem;
+                font-weight: 600;
+                color: #1e293b;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .sw-ticket-info .sw-tmeta {
+                font-size: 11px;
+                color: #94a3b8;
+                margin-top: 2px;
+            }
+
             .sw-status-pill {
-                font-size:10px; font-weight:700; padding:3px 9px; border-radius:20px; white-space:nowrap;
+                font-size: 10px;
+                font-weight: 700;
+                padding: 3px 9px;
+                border-radius: 20px;
+                white-space: nowrap;
             }
+
             .sw-filter-pill {
-                background: #f1f5f9; color: #64748b; border: none;
-                padding: 6px 14px; font-weight: 700; font-size: 11px;
-                border-radius: 20px; cursor: pointer; transition: background 0.2s, color 0.2s;
-                font-family: inherit; outline: none;
+                background: #f1f5f9;
+                color: #64748b;
+                border: none;
+                padding: 6px 14px;
+                font-weight: 700;
+                font-size: 11px;
+                border-radius: 20px;
+                cursor: pointer;
+                transition: background 0.2s, color 0.2s;
+                font-family: inherit;
+                outline: none;
             }
+
             .sw-filter-pill.active {
-                background: #eff6ff; color: #1d4ed8;
+                background: #eff6ff;
+                color: #1d4ed8;
             }
+
             .sw-filter-pill:hover:not(.active) {
-                background: #e2e8f0; color: #475569;
+                background: #e2e8f0;
+                color: #475569;
             }
 
             .sw-empty-state {
-                text-align:center; padding:40px 20px 30px;
-                color:#94a3b8; display:flex; flex-direction:column; align-items:center; gap:10px;
+                text-align: center;
+                padding: 40px 20px 30px;
+                color: #94a3b8;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 10px;
             }
-            .sw-empty-state i { font-size:2.5rem; }
-            .sw-empty-state p { font-size:0.88rem; line-height:1.5; }
+
+            .sw-empty-state i {
+                font-size: 2.5rem;
+            }
+
+            .sw-empty-state p {
+                font-size: 0.88rem;
+                line-height: 1.5;
+            }
 
             /* ---- Chat View ---- */
-            #swChatView { flex:1; display:none; flex-direction:column; overflow:hidden; }
+            #swChatView {
+                flex: 1;
+                display: none;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
             .sw-chat-header {
                 padding: 10px 14px;
                 border-bottom: 1px solid #f1f5f9;
-                display:flex; align-items:center; gap:10px;
-                flex-shrink:0; background:#fff;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                flex-shrink: 0;
+                background: #fff;
             }
+
             .sw-back-btn {
-                background:none; border:none; color:#6c63ff; font-size:1.1rem;
-                cursor:pointer; padding:4px 6px; border-radius:6px; transition: background 0.2s;
+                background: none;
+                border: none;
+                color: #6c63ff;
+                font-size: 1.1rem;
+                cursor: pointer;
+                padding: 4px 6px;
+                border-radius: 6px;
+                transition: background 0.2s;
             }
-            .sw-back-btn:hover { background:#f5f3ff; }
-            .sw-chat-header-info { flex:1; }
-            .sw-chat-header-info h5 { margin:0; font-size:0.88rem; font-weight:700; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-            .sw-chat-header-info span { font-size:11px; color:#94a3b8; }
+
+            .sw-back-btn:hover {
+                background: #f5f3ff;
+            }
+
+            .sw-chat-header-info {
+                flex: 1;
+            }
+
+            .sw-chat-header-info h5 {
+                margin: 0;
+                font-size: 0.88rem;
+                font-weight: 700;
+                color: #1e293b;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .sw-chat-header-info span {
+                font-size: 11px;
+                color: #94a3b8;
+            }
 
             /* Chat messages */
             #swChatMessages {
-                flex:1; overflow-y:auto; padding:14px 14px 8px;
-                display:flex; flex-direction:column; gap:10px;
+                flex: 1;
+                overflow-y: auto;
+                padding: 14px 14px 8px;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
                 background: #f8fafc;
             }
-            .sw-bubble { display:flex; gap:8px; align-items:flex-end; max-width:100%; }
-            .sw-bubble.user { flex-direction:row-reverse; }
+
+            .sw-bubble {
+                display: flex;
+                gap: 8px;
+                align-items: flex-end;
+                max-width: 100%;
+            }
+
+            .sw-bubble.user {
+                flex-direction: row-reverse;
+            }
+
             .sw-bubble-avatar {
-                width:28px; height:28px; border-radius:50%;
-                display:flex; align-items:center; justify-content:center;
-                font-size:0.75rem; font-weight:700; flex-shrink:0;
+                width: 28px;
+                height: 28px;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 0.75rem;
+                font-weight: 700;
+                flex-shrink: 0;
             }
-            .sw-bubble-body { max-width:78%; }
+
+            .sw-bubble-body {
+                max-width: 78%;
+            }
+
             .sw-bubble-text {
-                padding:10px 14px; border-radius:16px;
-                font-size:0.85rem; line-height:1.55; word-break:break-word;
+                padding: 10px 14px;
+                border-radius: 16px;
+                font-size: 0.85rem;
+                line-height: 1.55;
+                word-break: break-word;
             }
-            .sw-bubble.bot .sw-bubble-text { background:#fff; border:1.5px solid #e2e8f0; color:#334155; border-bottom-left-radius:4px; }
-            .sw-bubble.system .sw-bubble-text { background:#fef9c3; border:1.5px solid #fde047; color:#713f12; border-radius:10px; text-align:center; font-size:0.8rem; font-style:italic; }
-            .sw-bubble.admin .sw-bubble-text { background:#fff; border:1.5px solid #e2e8f0; color:#334155; border-bottom-left-radius:4px; }
-            .sw-bubble.user .sw-bubble-text { background:linear-gradient(135deg,#6c63ff,#4f46e5); color:#fff; border-bottom-right-radius:4px; }
-            .sw-bubble-time { font-size:10px; color:#94a3b8; margin-top:3px; padding: 0 4px; }
-            .sw-bubble.user .sw-bubble-time { text-align:right; }
+
+            .sw-bubble.bot .sw-bubble-text {
+                background: #fff;
+                border: 1.5px solid #e2e8f0;
+                color: #334155;
+                border-bottom-left-radius: 4px;
+            }
+
+            .sw-bubble.system .sw-bubble-text {
+                background: #fef9c3;
+                border: 1.5px solid #fde047;
+                color: #713f12;
+                border-radius: 10px;
+                text-align: center;
+                font-size: 0.8rem;
+                font-style: italic;
+            }
+
+            .sw-bubble.admin .sw-bubble-text {
+                background: #fff;
+                border: 1.5px solid #e2e8f0;
+                color: #334155;
+                border-bottom-left-radius: 4px;
+            }
+
+            .sw-bubble.user .sw-bubble-text {
+                background: linear-gradient(135deg, #6c63ff, #4f46e5);
+                color: #fff;
+                border-bottom-right-radius: 4px;
+            }
+
+            .sw-bubble-time {
+                font-size: 10px;
+                color: #94a3b8;
+                margin-top: 3px;
+                padding: 0 4px;
+            }
+
+            .sw-bubble.user .sw-bubble-time {
+                text-align: right;
+            }
 
             /* Bot typing indicator */
-            .sw-typing { display:flex; align-items:center; gap:4px; padding:10px 14px; }
-            .sw-typing span { width:7px;height:7px;background:#cbd5e1;border-radius:50%; animation:swDot 1.2s infinite; }
-            .sw-typing span:nth-child(2) { animation-delay:.2s; }
-            .sw-typing span:nth-child(3) { animation-delay:.4s; }
-            @keyframes swDot { 0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1} }
+            .sw-typing {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                padding: 10px 14px;
+            }
+
+            .sw-typing span {
+                width: 7px;
+                height: 7px;
+                background: #cbd5e1;
+                border-radius: 50%;
+                animation: swDot 1.2s infinite;
+            }
+
+            .sw-typing span:nth-child(2) {
+                animation-delay: .2s;
+            }
+
+            .sw-typing span:nth-child(3) {
+                animation-delay: .4s;
+            }
+
+            @keyframes swDot {
+
+                0%,
+                80%,
+                100% {
+                    transform: scale(.6);
+                    opacity: .4
+                }
+
+                40% {
+                    transform: scale(1);
+                    opacity: 1
+                }
+            }
 
             /* Bot choice buttons */
-            #swBotOptions { padding:4px 14px 10px; display:flex; flex-direction:column; gap:6px; flex-shrink:0; background:#f8fafc; }
-            .sw-choice-btn {
-                background:#fff; border:1.5px solid #e2e8f0; color:#334155;
-                padding:10px 14px; border-radius:12px; font-size:0.85rem; font-weight:600;
-                cursor:pointer; text-align:left; transition: border-color 0.2s, background 0.2s, transform 0.15s;
-                display:flex; align-items:center; gap:8px;
+            #swBotOptions {
+                padding: 4px 14px 10px;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                flex-shrink: 0;
+                background: #f8fafc;
             }
-            .sw-choice-btn:hover { border-color:#6c63ff; background:#f5f3ff; transform:translateX(3px); }
+
+            .sw-choice-btn {
+                background: #fff;
+                border: 1.5px solid #e2e8f0;
+                color: #334155;
+                padding: 10px 14px;
+                border-radius: 12px;
+                font-size: 0.85rem;
+                font-weight: 600;
+                cursor: pointer;
+                text-align: left;
+                transition: border-color 0.2s, background 0.2s, transform 0.15s;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .sw-choice-btn:hover {
+                border-color: #6c63ff;
+                background: #f5f3ff;
+                transform: translateX(3px);
+            }
 
             /* Input area */
             #swInputArea {
-                border-top:1px solid #f1f5f9; padding:10px 12px;
-                display:flex; gap:8px; align-items:center; flex-shrink:0; background:#fff;
+                border-top: 1px solid #f1f5f9;
+                padding: 10px 12px;
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                flex-shrink: 0;
+                background: #fff;
             }
+
             #swChatInput {
-                flex:1; padding:10px 14px; border:1.5px solid #e2e8f0; border-radius:12px;
-                font-size:0.88rem; outline:none; font-family:inherit; background:#f8fafc;
+                flex: 1;
+                padding: 10px 14px;
+                border: 1.5px solid #e2e8f0;
+                border-radius: 12px;
+                font-size: 0.88rem;
+                outline: none;
+                font-family: inherit;
+                background: #f8fafc;
                 transition: border-color 0.2s;
             }
-            #swChatInput:focus { border-color:#6c63ff; background:#fff; }
-            #swSendBtn {
-                width:40px; height:40px; border-radius:12px; border:none;
-                background:linear-gradient(135deg,#6c63ff,#4f46e5); color:#fff;
-                font-size:1rem; cursor:pointer; display:flex; align-items:center; justify-content:center;
-                transition: transform 0.2s, box-shadow 0.2s;
-                box-shadow: 0 4px 10px rgba(108,99,255,0.3);
+
+            #swChatInput:focus {
+                border-color: #6c63ff;
+                background: #fff;
             }
-            #swSendBtn:hover { transform:scale(1.08); }
+
+            #swSendBtn {
+                width: 40px;
+                height: 40px;
+                border-radius: 12px;
+                border: none;
+                background: linear-gradient(135deg, #6c63ff, #4f46e5);
+                color: #fff;
+                font-size: 1rem;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: transform 0.2s, box-shadow 0.2s;
+                box-shadow: 0 4px 10px rgba(108, 99, 255, 0.3);
+            }
+
+            #swSendBtn:hover {
+                transform: scale(1.08);
+            }
 
             /* Reopen area */
             #swReopenArea {
-                border-top:1px solid #f1f5f9; padding:12px 16px;
-                display:none; align-items:center; justify-content:space-between; gap:10px;
-                background:#fff; flex-shrink:0;
+                border-top: 1px solid #f1f5f9;
+                padding: 12px 16px;
+                display: none;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                background: #fff;
+                flex-shrink: 0;
             }
-            #swReopenArea p { margin:0; font-size:0.83rem; color:#64748b; }
+
+            #swReopenArea p {
+                margin: 0;
+                font-size: 0.83rem;
+                color: #64748b;
+            }
+
             #swReopenBtn {
-                background:linear-gradient(135deg,#f59e0b,#d97706); color:#fff;
-                border:none; padding:9px 16px; border-radius:10px; font-size:0.82rem;
-                font-weight:700; cursor:pointer; white-space:nowrap;
-                transition: transform 0.2s; box-shadow: 0 4px 10px rgba(245,158,11,0.3);
+                background: linear-gradient(135deg, #f59e0b, #d97706);
+                color: #fff;
+                border: none;
+                padding: 9px 16px;
+                border-radius: 10px;
+                font-size: 0.82rem;
+                font-weight: 700;
+                cursor: pointer;
+                white-space: nowrap;
+                transition: transform 0.2s;
+                box-shadow: 0 4px 10px rgba(245, 158, 11, 0.3);
             }
-            #swReopenBtn:hover { transform:scale(1.04); }
+
+            #swReopenBtn:hover {
+                transform: scale(1.04);
+            }
 
             /* Wizard steps inside chat */
-            .sw-wizard-step { display:none; flex-direction:column; gap:8px; }
-            .sw-wizard-step.active { display:flex; }
+            .sw-wizard-step {
+                display: none;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .sw-wizard-step.active {
+                display: flex;
+            }
         </style>
 
         <!-- FAB Button -->
@@ -1541,10 +2365,13 @@
                     <i class="ri-add-line"></i> New Conversation
                 </button>
                 <div class="sw-tickets-label">Your Conversations</div>
-                <div id="swFilterBar" style="display:flex;gap:6px;padding:0 16px 12px;margin-top:-4px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;-ms-overflow-style:none;">
+                <div id="swFilterBar"
+                    style="display:flex;gap:6px;padding:0 16px 12px;margin-top:-4px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;-ms-overflow-style:none;">
                     <button id="swFilterOpen" onclick="swSetFilter('Open')" class="sw-filter-pill active">Open</button>
-                    <button id="swFilterPending" onclick="swSetFilter('Pending')" class="sw-filter-pill">Pending</button>
-                    <button id="swFilterResolved" onclick="swSetFilter('Resolved')" class="sw-filter-pill">Resolved</button>
+                    <button id="swFilterPending" onclick="swSetFilter('Pending')"
+                        class="sw-filter-pill">Pending</button>
+                    <button id="swFilterResolved" onclick="swSetFilter('Resolved')"
+                        class="sw-filter-pill">Resolved</button>
                     <button id="swFilterClosed" onclick="swSetFilter('Closed')" class="sw-filter-pill">Closed</button>
                 </div>
                 <div id="swTicketList" style="height:400px;overflow-y:auto;padding-bottom:10px;"></div>
@@ -1554,16 +2381,21 @@
             <div id="swChatView">
                 <!-- Chat Header with Back -->
                 <div class="sw-chat-header">
-                    <button class="sw-back-btn" onclick="swGoHome()" title="Back"><i class="ri-arrow-left-s-line"></i></button>
-                    <div class="sw-header-icon" style="width:32px;height:32px;background:linear-gradient(135deg,#6c63ff,#4f46e5);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.85rem;color:#fff;">
+                    <button class="sw-back-btn" onclick="swGoHome()" title="Back"><i
+                            class="ri-arrow-left-s-line"></i></button>
+                    <div class="sw-header-icon"
+                        style="width:32px;height:32px;background:linear-gradient(135deg,#6c63ff,#4f46e5);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.85rem;color:#fff;">
                         <i class="ri-customer-service-2-line"></i>
                     </div>
                     <div class="sw-chat-header-info">
                         <h5 id="swChatTitle">Support</h5>
                         <span id="swChatSubtitle">VibeSphere Support</span>
                     </div>
-                    <span id="swChatStatusPill" class="sw-status-pill" style="background:#f0fdf4;color:#15803d;">Open</span>
-                    <button id="swEndChatBtn" onclick="swEndActiveChat()" style="background:#fee2e2;color:#ef4444;border:none;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;display:none;align-items:center;gap:3px;"><i class="ri-close-circle-line"></i> End Chat</button>
+                    <span id="swChatStatusPill" class="sw-status-pill"
+                        style="background:#f0fdf4;color:#15803d;">Open</span>
+                    <button id="swEndChatBtn" onclick="swEndActiveChat()"
+                        style="background:#fee2e2;color:#ef4444;border:none;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;display:none;align-items:center;gap:3px;"><i
+                            class="ri-close-circle-line"></i> End Chat</button>
                 </div>
 
                 <!-- Message bubbles -->
@@ -1574,8 +2406,10 @@
 
                 <!-- Live input area -->
                 <div id="swInputArea" style="display:none;">
-                    <input type="text" id="swChatInput" placeholder="Type a message..." onkeypress="if(event.key==='Enter')swSendMessage()">
-                    <button id="swSendBtn" onclick="swSendMessage()" title="Send"><i class="ri-send-plane-fill"></i></button>
+                    <input type="text" id="swChatInput" placeholder="Type a message..."
+                        onkeypress="if(event.key==='Enter')swSendMessage()">
+                    <button id="swSendBtn" onclick="swSendMessage()" title="Send"><i
+                            class="ri-send-plane-fill"></i></button>
                 </div>
 
                 <!-- Closed ticket reopen area -->
@@ -1729,7 +2563,7 @@
                         const amtSign = isCredit ? '+' : '-';
                         const date = new Date(t.createdAt || t.date);
                         const dateStr = date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-                        
+
                         let descText = (t.description || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
                         let orderIdBadge = '';
                         const orderMatch = descText.match(/\((Order\s+(#ORD-\d+))\)/);
@@ -1824,30 +2658,67 @@
                 });
             }
 
+            async function copyTopupUpiId(btn) {
+                const upi = document.getElementById('manualTopupUpiText')?.textContent?.trim();
+                if (!upi) return;
+                try {
+                    await navigator.clipboard.writeText(upi);
+                    if (btn) { const prev = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = prev; }, 1200); }
+                } catch (e) { }
+            }
+
             async function toggleManualTopup() {
                 const isChecked = document.getElementById('useManualTopup').checked;
                 const detailsDiv = document.getElementById('manualTopupDetails');
                 const btn = document.getElementById('btnTopupSubmit');
                 const amtVal = document.getElementById('topupAmount').value || 0;
-                
+
                 if (isChecked) {
                     detailsDiv.style.display = 'block';
-                    document.getElementById('manualTopupDisplayAmount').innerText = '₹' + Number(amtVal).toLocaleString('en-IN', {minimumFractionDigits: 2});
+                    document.getElementById('manualTopupDisplayAmount').innerText = '₹' + Number(amtVal).toLocaleString('en-IN', { minimumFractionDigits: 2 });
                     btn.innerHTML = 'Submit Verification <i class="ri-check-line" style="margin-left: 4px;"></i>';
-                    
-                    // Fetch QR
+
                     try {
                         const res = await fetch('/api/config/manual-payment');
                         const data = await res.json();
-                        if (data.success && data.upiId) {
-                            const upiString = `upi://pay?pa=${data.upiId}&pn=VibeSphere&am=${amtVal}&cu=INR`;
-                            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(upiString)}`;
-                            const img = document.getElementById('manualTopupQrImage');
-                            img.src = qrUrl;
-                            img.onload = () => {
-                                document.getElementById('manualTopupQrLoader').style.display = 'none';
-                                img.style.display = 'block';
-                            };
+                        const upiId = String(data.upiId || '').trim();
+                        const payeeName = String(data.payeeName || 'VibeSphere').trim() || 'VibeSphere';
+                        const uploadedQrUrl = String(data.qrImageUrl || '').trim();
+                        const img = document.getElementById('manualTopupQrImage');
+                        const loader = document.getElementById('manualTopupQrLoader');
+                        const upiWrap = document.getElementById('manualTopupUpiWrap');
+                        const upiText = document.getElementById('manualTopupUpiText');
+                        const appLink = document.getElementById('manualTopupPayAppLink');
+
+                        const upiString = upiId
+                            ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payeeName)}&am=${Number(amtVal || 0).toFixed(2)}&cu=INR`
+                            : '';
+
+                        if (upiWrap && upiText && appLink) {
+                            if (upiId) {
+                                upiText.textContent = upiId;
+                                appLink.href = upiString;
+                                upiWrap.style.display = 'block';
+                            } else {
+                                upiWrap.style.display = 'none';
+                            }
+                        }
+
+                        img.onload = () => {
+                            if (loader) loader.style.display = 'none';
+                            img.style.display = 'block';
+                        };
+
+                        if (uploadedQrUrl) {
+                            img.src = uploadedQrUrl;
+                        } else if (upiString) {
+                            if (window.QRCode && typeof window.QRCode.toDataURL === 'function') {
+                                img.src = await window.QRCode.toDataURL(upiString, { width: 250, margin: 1 });
+                            } else {
+                                img.src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(upiString)}`;
+                            }
+                        } else {
+                            if (loader) loader.style.display = 'none';
                         }
                     } catch (e) {
                         console.error('Failed to load manual QR', e);
@@ -1859,7 +2730,7 @@
             }
 
             // Also update amount dynamically when typing if manual is checked
-            document.getElementById('topupAmount').addEventListener('input', function() {
+            document.getElementById('topupAmount').addEventListener('input', function () {
                 if (document.getElementById('useManualTopup').checked) {
                     toggleManualTopup();
                 }
@@ -1897,7 +2768,7 @@
                 btn.innerHTML = 'Initiating Top-up... <i class="ri-loader-4-line ri-spin"></i>';
 
                 try {
-                    const reqBody = { 
+                    const reqBody = {
                         amount: amount,
                         baseAmount: amount,
                         orderType: 'wallet_topup'
@@ -1944,7 +2815,7 @@
                         window.location.href = data.paymentUrl || (data.transactionData && data.transactionData.redirectUrl);
                     } else if (data.status === 'success_payu' || data.provider === 'payu') {
                         btn.innerHTML = 'Redirecting to PayU... <i class="ri-loader-4-line ri-spin"></i>';
-                        
+
                         const form = document.createElement('form');
                         form.method = 'POST';
                         form.action = data.payuUrl;
@@ -2052,7 +2923,7 @@
 
                     const res = await fetch('/api/client/me', { credentials: 'include' });
                     if (res.status === 401 || res.status === 403) {
-                        window.location.href = '/login.html';
+                        window.location.href = '/login';
                         return;
                     }
                     const data = await res.json();
@@ -2113,172 +2984,501 @@
                         });
 
 
-                        // Fetch Orders Logic (Updated to pass user email and phone)
-                        fetch('/api/client/my-orders', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ 
-                                email: user.email,
-                                phone: user.phone || user.mobile || '' 
-                            }), 
-                            credentials: 'include'
-                        })
-                            .then(res => res.json())
-                            .then(data => {
-                                const list = document.getElementById('ordersList');
-                                list.innerHTML = '';
+                        window.__userOrdersList = [];
+                        window.__userOrdersById = {};
+                        window.__userOrderCategoryFilter = 'all';
 
-                                if (!data.orders || data.orders.length === 0) {
-                                    list.innerHTML = `
-                    <div style="text-align:center; padding: 40px; background:white; border-radius:16px; border:1px dashed #cbd5e1;">
-                        <i class="ri-shopping-bag-3-line" style="font-size: 3rem; color: #cbd5e1;"></i>
-                        <h3 style="color:#64748b; margin-top:10px;">No orders yet</h3>
-                        <p style="color:#94a3b8; margin-bottom:20px;">Start growing your brand today!</p>
-                        <a href="/packages" style="color:#6c63ff; font-weight:600; text-decoration:none;">Browse Packages &rarr;</a>
-                    </div>
-                `;
+                        window.setUserOrderCategoryFilter = function (cat = 'all') {
+                            window.__userOrderCategoryFilter = cat || 'all';
+                            document.querySelectorAll('[data-user-cat]').forEach((el) => {
+                                const isMatch = el.getAttribute('data-user-cat') === window.__userOrderCategoryFilter;
+                                if (el.classList.contains('dash-kpi-card')) el.classList.toggle('is-active', isMatch);
+                                else el.classList.toggle('active', isMatch);
+                            });
+                            window.renderUserOrders();
+                        };
+
+                        window.openUserRefillModal = function ({ title, orderMeta, reason, availableText, isSuccess = false }) {
+                            const modal = document.getElementById('userRefillModal');
+                            if (!modal) return;
+                            const iconEl = document.getElementById('userRefillModalIcon');
+                            const titleEl = document.getElementById('userRefillModalTitle');
+                            const metaEl = document.getElementById('userRefillModalOrderMeta');
+                            const reasonEl = document.getElementById('userRefillModalReason');
+                            const timerEl = document.getElementById('userRefillModalTimerPill');
+
+                            if (iconEl) {
+                                iconEl.textContent = isSuccess ? '♻️' : '⏳';
+                                iconEl.style.background = isSuccess ? '#d1fae5' : '#fef3c7';
+                                iconEl.style.color = isSuccess ? '#047857' : '#b45309';
+                                iconEl.style.borderColor = isSuccess ? '#a7f3d0' : '#fde68a';
+                            }
+                            if (titleEl) titleEl.textContent = title || 'Refill Status';
+                            if (metaEl) metaEl.textContent = orderMeta || '';
+                            if (reasonEl) reasonEl.textContent = reason || '';
+                            if (timerEl) {
+                                if (availableText) {
+                                    timerEl.style.display = 'block';
+                                    timerEl.textContent = availableText;
+                                } else {
+                                    timerEl.style.display = 'none';
+                                    timerEl.textContent = '';
+                                }
+                            }
+                            modal.style.display = 'flex';
+                        };
+
+                        window.closeUserRefillModal = function () {
+                            const modal = document.getElementById('userRefillModal');
+                            if (modal) modal.style.display = 'none';
+                        };
+
+                        function formatRefillWaitText(remainingMs) {
+                            const totalMins = Math.max(1, Math.ceil(remainingMs / 60000));
+                            const h = Math.floor(totalMins / 60);
+                            const m = totalMins % 60;
+                            const parts = [];
+                            if (h > 0) parts.push(`${h} ${h === 1 ? 'hour' : 'hours'}`);
+                            if (m > 0 || h === 0) parts.push(`${m} ${m === 1 ? 'minute' : 'minutes'}`);
+                            return `Refill will be available in ${parts.join(' ')}`;
+                        }
+
+                        window.requestUserOrderRefill = async function (orderId, btnEl) {
+                            const order = window.__userOrdersById?.[orderId];
+                            if (!order) return;
+
+                            const windowMs = 24 * 60 * 60 * 1000;
+                            const lastRefTs = order.lastRefillAt ? new Date(order.lastRefillAt).getTime() : 0;
+                            const completedAnchor = order.completedAt || order.updatedAt || order.createdAt;
+                            const completedTs = completedAnchor ? new Date(completedAnchor).getTime() : 0;
+                            const unlockFromLast = lastRefTs > 0 ? (lastRefTs + windowMs) : 0;
+                            const unlockFromComp = completedTs > 0 ? (completedTs + windowMs) : 0;
+                            const computedUnlock = order.refillAvailableAt ? new Date(order.refillAvailableAt).getTime() : Math.max(unlockFromLast, unlockFromComp);
+                            const remainingMs = computedUnlock > Date.now() ? (computedUnlock - Date.now()) : 0;
+
+                            if (remainingMs > 0) {
+                                const isCooldown = unlockFromLast >= unlockFromComp && unlockFromLast > Date.now();
+                                window.openUserRefillModal({
+                                    title: 'Refill Unavailable',
+                                    orderMeta: `Order ${order.orderId}`,
+                                    reason: isCooldown
+                                        ? 'Refill is unavailable right now because a refill was already requested recently.'
+                                        : 'Refill is unavailable right now because orders require a 24-hour waiting period after completion so any drops can settle first.',
+                                    availableText: `⏳ ${formatRefillWaitText(remainingMs)}`,
+                                    isSuccess: false
+                                });
+                                return;
+                            }
+
+                            const oldHtml = btnEl ? btnEl.innerHTML : '';
+                            if (btnEl) {
+                                btnEl.disabled = true;
+                                btnEl.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> Checking...';
+                            }
+                            try {
+                                const res = await fetch(`/api/client/orders/${encodeURIComponent(orderId)}/refill`, {
+                                    method: 'POST',
+                                    credentials: 'include'
+                                });
+                                const data = await res.json().catch(() => ({}));
+                                if (!res.ok || !data.success) {
+                                    if (data.refillAvailableAt) order.refillAvailableAt = data.refillAvailableAt;
+                                    const srvUnlock = data.refillAvailableAt ? new Date(data.refillAvailableAt).getTime() : 0;
+                                    const srvRemain = srvUnlock > Date.now() ? (srvUnlock - Date.now()) : 0;
+                                    window.openUserRefillModal({
+                                        title: 'Refill Unavailable',
+                                        orderMeta: `Order ${order.orderId}`,
+                                        reason: data.error || 'Refill could not be triggered right now (within wait window or no drop detected yet). Please contact support if drops persist.',
+                                        availableText: srvRemain > 0 ? `⏳ ${formatRefillWaitText(srvRemain)}` : '',
+                                        isSuccess: false
+                                    });
+                                    if (btnEl) {
+                                        btnEl.disabled = false;
+                                        btnEl.innerHTML = oldHtml;
+                                    }
                                     return;
                                 }
+                                order.lastRefillAt = data.lastRefillAt || new Date().toISOString();
+                                order.refillStatus = data.refillStatus || 'Requested';
+                                window.openUserRefillModal({
+                                    title: 'Refill Requested!',
+                                    orderMeta: `Order ${order.orderId}`,
+                                    reason: data.message || 'Your refill request has been submitted and drop recovery is now in progress.',
+                                    availableText: '✅ Next refill window: 24 hours',
+                                    isSuccess: true
+                                });
+                                window.renderUserOrders();
+                            } catch (err) {
+                                window.openUserRefillModal({
+                                    title: 'Refill Unavailable',
+                                    orderMeta: `Order ${order.orderId}`,
+                                    reason: err.message || 'Unable to process refill request right now. Please try again or contact support.',
+                                    isSuccess: false
+                                });
+                                if (btnEl) {
+                                    btnEl.disabled = false;
+                                    btnEl.innerHTML = oldHtml;
+                                }
+                            }
+                        };
 
-                                data.orders.forEach(order => {
-                                    const waMessage = encodeURIComponent(`Hi, I need help with Order ID: ${order.orderId}`);
-
-                                    // 🚨 MAGIC FIX: Order ID ko URL ke liye safe banaya ( # hata kar %23 kar dega )
-                                    const safeOrderId = encodeURIComponent(order.orderId);
-
-                                    // 🟢 1. Tracker Progress Logic calculate karo
-                                    let progressWidth = "0%";
-                                    let s1 = "", s2 = "", s3 = "", s4 = ""; // Steps state: '' | 'active' | 'completed'
-
-                                    const statusText = (order.status || order.workStatus || 'Work Pending').toLowerCase();
-                                    const isCancelledOrder = statusText === 'cancelled' || statusText === 'canceled';
-                                    const isPartialOrder = statusText === 'partial';
-
-                                    if (isCancelledOrder || isPartialOrder) {
-                                        progressWidth = "0%";
-                                    } else if (statusText === 'pending' || statusText === 'work pending') {
-                                        progressWidth = "0%";
-                                        s1 = "active";
-                                    } else if (statusText === 'processing' || statusText === 'in progress' || statusText === 'active') {
-                                        progressWidth = "33%";
-                                        s1 = "completed"; s2 = "active";
-                                    } else if (statusText === 'testing' || statusText === 'review') {
-                                        progressWidth = "66%";
-                                        s1 = "completed"; s2 = "completed"; s3 = "active";
-                                    } else if (statusText === 'done' || statusText === 'completed') {
-                                        progressWidth = "100%";
-                                        s1 = "completed"; s2 = "completed"; s3 = "completed"; s4 = "completed";
-                                    } else {
-                                        s1 = "active"; // Default fallback
+                        window.syncUserSmmOrder = async function (orderId, btnEl) {
+                            const order = window.__userOrdersById?.[orderId];
+                            if (!order) return;
+                            const oldHtml = btnEl ? btnEl.innerHTML : '';
+                            if (btnEl) {
+                                btnEl.disabled = true;
+                                btnEl.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> Checking...';
+                            }
+                            try {
+                                const res = await fetch(`/api/client/orders/${encodeURIComponent(orderId)}/sync-status`, {
+                                    method: 'POST',
+                                    credentials: 'include'
+                                });
+                                const data = await res.json().catch(() => ({}));
+                                if (!res.ok || !data.success) {
+                                    if (typeof window.showToast === 'function') {
+                                        window.showToast('error', data.error || 'Unable to check progress right now.');
                                     }
+                                    if (btnEl) {
+                                        btnEl.disabled = false;
+                                        btnEl.innerHTML = oldHtml;
+                                    }
+                                    return;
+                                }
+                                if (data.order && window.__userOrdersById) {
+                                    window.__userOrdersById[orderId] = data.order;
+                                    if (Array.isArray(window.__userOrdersList)) {
+                                        const idx = window.__userOrdersList.findIndex(o => o?.orderId === orderId);
+                                        if (idx !== -1) window.__userOrdersList[idx] = data.order;
+                                    }
+                                    window.renderUserOrders();
+                                }
+                                if (typeof window.showToast === 'function') {
+                                    window.showToast('info', data.message || 'Progress synced!');
+                                }
+                            } catch (_err) {
+                                if (typeof window.showToast === 'function') {
+                                    window.showToast('error', 'Network error while syncing progress.');
+                                }
+                                if (btnEl) {
+                                    btnEl.disabled = false;
+                                    btnEl.innerHTML = oldHtml;
+                                }
+                            }
+                        };
 
-                                    // 🟢 2. Certificate Button (Sirf Done hone par)
-                                    let certButton = '';
-                                    if (statusText === 'done' || statusText === 'completed') {
-                                        certButton = `
+                        window.renderUserOrders = function () {
+                            const list = document.getElementById('ordersList');
+                            if (!list) return;
+                            const allOrders = Array.isArray(window.__userOrdersList) ? window.__userOrdersList : [];
+                            const smmOrders = allOrders.filter(o => o?.orderType === 'smm');
+                            const agencyOrders = allOrders.filter(o => o?.orderType !== 'smm');
+
+                            const setCnt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+                            setCnt('userKpiTotal', allOrders.length);
+                            setCnt('userKpiSmm', smmOrders.length);
+                            setCnt('userKpiAgency', agencyOrders.length);
+                            setCnt('userPillAll', allOrders.length);
+                            setCnt('userPillSmm', smmOrders.length);
+                            setCnt('userPillAgency', agencyOrders.length);
+
+                            if (!allOrders.length) {
+                                setCnt('userOrdersVisibleLabel', '');
+                                list.innerHTML = `
+                    <div style="text-align:center; padding: 48px 24px; background:rgba(255,255,255,0.78); backdrop-filter:blur(16px); border-radius:22px; border:1px dashed #cbd5e1;">
+                        <i class="ri-shopping-bag-3-line" style="font-size: 3rem; color: #94a3b8;"></i>
+                        <h3 style="color:#334155; margin-top:10px;">No orders yet</h3>
+                        <p style="color:#64748b; margin-bottom:20px;">Launch an SMM growth campaign or book an agency package to get started!</p>
+                        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                            <a href="/vibesmm" class="btn-new-order alt-smm">⚡ Explore VibeSMM</a>
+                            <a href="/packages" class="btn-new-order">Browse Agency Packages &rarr;</a>
+                        </div>
+                    </div>
+                `;
+                                return;
+                            }
+
+                            const cat = window.__userOrderCategoryFilter || 'all';
+                            const q = String(document.getElementById('userOrderSearch')?.value || '').trim().toLowerCase();
+                            const filtered = allOrders.filter((order) => {
+                                const isSmm = order?.orderType === 'smm';
+                                if (cat === 'smm' && !isSmm) return false;
+                                if (cat === 'agency' && isSmm) return false;
+                                if (!q) return true;
+                                const hay = [
+                                    order.orderId,
+                                    order.package,
+                                    order.selectedVariantName,
+                                    order.targetLink,
+                                    order.instaLink,
+                                    order.cancelReason
+                                ].filter(Boolean).join(' ').toLowerCase();
+                                return hay.includes(q);
+                            });
+
+                            setCnt('userOrdersVisibleLabel', `Showing ${filtered.length} of ${allOrders.length}`);
+
+                            if (!filtered.length) {
+                                list.innerHTML = `
+                    <div style="text-align:center; padding: 40px 20px; background:rgba(255,255,255,0.75); backdrop-filter:blur(16px); border-radius:20px; border:1px solid rgba(255,255,255,0.9);">
+                        <i class="ri-filter-off-line" style="font-size: 2.3rem; color: #94a3b8;"></i>
+                        <h3 style="color:#475569; margin-top:8px;">No matching orders</h3>
+                        <p style="color:#64748b; font-size:0.9rem;">Try switching the order category or clearing your search filter.</p>
+                    </div>
+                `;
+                                return;
+                            }
+
+                            const escapeDashText = (val) => String(val ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+                            list.innerHTML = filtered.map((order) => {
+                                const isSmm = order?.orderType === 'smm';
+                                const waMessage = encodeURIComponent(`Hi, I need help with Order ID: ${order.orderId}`);
+                                const safeOrderId = encodeURIComponent(order.orderId);
+                                const escOrderIdAttr = escapeDashText(order.orderId || '');
+
+                                let progressWidth = "0%";
+                                let s1 = "", s2 = "", s3 = "", s4 = "";
+
+                                const statusText = (order.workStatus || order.status || 'Work Pending').toLowerCase();
+                                const isCancelledOrder = statusText === 'cancelled' || statusText === 'canceled';
+                                const isPartialOrder = statusText === 'partial';
+                                const isCompletedOrder = statusText === 'done' || statusText === 'completed';
+
+                                if (isCancelledOrder || isPartialOrder) {
+                                    progressWidth = "0%";
+                                } else if (statusText === 'pending' || statusText === 'work pending') {
+                                    progressWidth = "0%";
+                                    s1 = "active";
+                                } else if (statusText === 'processing' || statusText === 'in progress' || statusText === 'active') {
+                                    progressWidth = "33%";
+                                    s1 = "completed"; s2 = "active";
+                                } else if (statusText === 'testing' || statusText === 'review') {
+                                    progressWidth = "66%";
+                                    s1 = "completed"; s2 = "completed"; s3 = "active";
+                                } else if (isCompletedOrder) {
+                                    progressWidth = "100%";
+                                    s1 = "completed"; s2 = "completed"; s3 = "completed"; s4 = "completed";
+                                } else {
+                                    s1 = "active";
+                                }
+
+                                let certButton = '';
+                                if (!isSmm && isCompletedOrder) {
+                                    certButton = `
                         <a href="/api/download-handover/${safeOrderId}" target="_blank" class="btn-doc btn-cert" title="Download Official Handover">
                             <i class="ri-award-fill"></i> Certificate
                         </a>`;
-                                    }
+                                }
 
-                                    let packageDisplay = '';
-                                    if (order.orderItems && order.orderItems.length > 0) {
-                                        const itemsHtml = order.orderItems.map(item => {
-                                            const name = item.name || item.title || item.packageId?.title || 'Package';
-                                            const itemPriceVal = item.price || item.priceAtAdd || item.amount || 0;
-                                            const itemCurrency = item.currency || order.currency || 'INR';
-                                            const symbol = itemCurrency === 'USD' ? '$' : '₹';
-                                            const priceStr = typeof itemPriceVal === 'number' ? `${symbol}${itemPriceVal.toLocaleString()}` : (String(itemPriceVal).startsWith('$') || String(itemPriceVal).startsWith('₹') ? itemPriceVal : `${symbol}${itemPriceVal}`);
-                                            return `<li style="margin-bottom: 4px;">${name} - ${priceStr}</li>`;
-                                        }).join('');
-                                        packageDisplay = `<ul style="margin: 0 0 10px 0; padding-left: 20px; font-weight: 600; color: #1e293b; font-size: 1.15rem; list-style-type: disc;">${itemsHtml}</ul>`;
-                                    } else {
-                                        packageDisplay = `<h4>${order.package || order.selectedVariantName || 'SMM Service'}</h4>`;
-                                    }
+                                let packageDisplay = '';
+                                if (order.orderItems && order.orderItems.length > 0) {
+                                    const itemsHtml = order.orderItems.map(item => {
+                                        const name = escapeDashText(item.name || item.title || item.packageId?.title || 'Package');
+                                        const itemPriceVal = item.price || item.priceAtAdd || item.amount || 0;
+                                        const itemCurrency = item.currency || order.currency || 'INR';
+                                        const symbol = itemCurrency === 'USD' ? '$' : '₹';
+                                        const priceStr = typeof itemPriceVal === 'number' ? `${symbol}${itemPriceVal.toLocaleString()}` : (String(itemPriceVal).startsWith('$') || String(itemPriceVal).startsWith('₹') ? escapeDashText(itemPriceVal) : `${symbol}${escapeDashText(itemPriceVal)}`);
+                                        return `<li style="margin-bottom: 4px;">${name} - ${priceStr}</li>`;
+                                    }).join('');
+                                    packageDisplay = `<ul style="margin: 0 0 10px 0; padding-left: 20px; font-weight: 600; color: #1e293b; font-size: 1.08rem; list-style-type: disc;">${itemsHtml}</ul>`;
+                                } else {
+                                    packageDisplay = `<h4>${escapeDashText(order.package || order.selectedVariantName || (isSmm ? 'SMM Growth Service' : 'Agency Service'))}</h4>`;
+                                }
 
-                                    const country = order.selectedCountry || order.country || '';
-                                    const quality = order.selectedVariantName || order.selectedQuality || order.quality || '';
-                                    const variantId = order.selectedVariantId || order.variantId || '';
-                                    const speed = order.selectedSpeed || order.speed || '';
-                                    const refill = order.selectedRefill || order.refill || '';
-                                    let variantHtml = '';
-                                    if (country?.length || quality?.length || variantId || speed?.length || refill?.length) {
-                                        let details = [];
-                                        if (country?.length) details.push(`📍 Country: ${country}`);
-                                        if (quality?.length) details.push(`💎 Variant: ${quality}${variantId ? ` (#${variantId})` : ''}`);
-                                        if (speed?.length) details.push(`⚡ Speed: ${speed}`);
-                                        if (refill?.length) details.push(`🔄 Refill: ${refill}`);
-                                        variantHtml = `<div class="text-xs text-gray-500 mt-1" style="font-size:0.75rem;color:#64748b;margin-top:4px;margin-bottom:8px;">${details.join(' | ')}</div>`;
-                                    }
+                                const country = order.selectedCountry || order.country || '';
+                                const quality = order.selectedVariantName || order.selectedQuality || order.quality || '';
+                                const speed = order.selectedSpeed || order.speed || '';
+                                const refill = String(order.selectedRefill || order.refill || '').trim();
+                                const hasRefillCover = Boolean(refill) && !/^(?:no|none|n\/a|nil|no\s*refill|0|0\s*days?|-)$/i.test(refill);
 
-                                    let dripFeedHtml = '';
-                                    if (order && order.isDripFeed) {
-                                        const hrs = order.interval ? (order.interval / 60) : 0;
-                                        dripFeedHtml = `<div class="drip-feed-badge" style="font-size:0.75rem;color:#0369a1;background-color:#e0f2fe;border:1px solid #bae6fd;border-radius:6px;padding:4px 8px;margin-top:2px;margin-bottom:8px;display:inline-block;font-weight:600;">
-                                            💧 Drip Feed: ${order.runs || 0} Runs (Every ${hrs} hrs) | ${order.quantityPerRun || 0} qty/run
-                                        </div>`;
-                                    }
+                                const qtyNum = Number(order.quantity || 0);
+                                const targetUrl = String(order.targetLink || order.instaLink || '').trim();
+                                const smmChips = [];
+                                if (isSmm && qtyNum > 0) smmChips.push(`<span class="smm-meta-chip">📦 ${qtyNum.toLocaleString()} Qty</span>`);
+                                if (quality) smmChips.push(`<span class="smm-meta-chip">💎 ${escapeDashText(quality)}</span>`);
+                                if (country) smmChips.push(`<span class="smm-meta-chip">📍 ${escapeDashText(country)}</span>`);
+                                if (speed) smmChips.push(`<span class="smm-meta-chip">⚡ ${escapeDashText(speed)}</span>`);
+                                if (refill) smmChips.push(`<span class="smm-meta-chip ${hasRefillCover ? 'refill' : ''}">♻️ Refill: ${escapeDashText(refill)}</span>`);
 
-                                    // 🟢 3. The New UI Card
-                                    const displayPrice = order.price || (order.orderAmount ? '₹' + order.orderAmount : '₹0');
-                                    const displayStatus = isCancelledOrder ? 'Cancelled' : (isPartialOrder ? 'Partial' : (order.status || order.workStatus || 'Pending'));
-                                    const safeReasonText = String(order.cancelReason || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-                                    const cancelReasonBlock = isCancelledOrder
-                                        ? `<div class="order-cancel-reason-box"><i class="ri-error-warning-line" style="vertical-align:middle;margin-right:4px;"></i><strong>Reason:</strong> ${safeReasonText || 'This service is temporarily unavailable due to server maintenance. Please contact support for an instant refund or replacement.'}</div>`
+                                const metaStripHtml = smmChips.length ? `<div class="smm-meta-strip">${smmChips.join('')}</div>` : '';
+                                const targetLinkHtml = isSmm && targetUrl
+                                    ? `<div><a href="${escapeDashText(targetUrl)}" target="_blank" rel="noopener" class="smm-target-link-pill"><i class="ri-links-line"></i> ${escapeDashText(targetUrl)} <i class="ri-external-link-line"></i></a></div>`
+                                    : '';
+
+                                let dripFeedHtml = '';
+                                if (order && order.isDripFeed) {
+                                    const hrs = order.interval ? (order.interval / 60) : 0;
+                                    dripFeedHtml = `<div class="drip-feed-badge" style="font-size:0.75rem;color:#0369a1;background-color:#e0f2fe;border:1px solid #bae6fd;border-radius:8px;padding:4px 9px;margin-top:6px;display:inline-block;font-weight:600;">
+                                        💧 Drip Feed: ${order.runs || 0} Runs (Every ${hrs} hrs) | ${order.quantityPerRun || 0} qty/run
+                                    </div>`;
+                                }
+
+                                const displayPrice = order.price || (order.finalAmount ? '₹' + order.finalAmount : (order.orderAmount ? '₹' + order.orderAmount : '₹0'));
+                                const payStatusStr = String(order.paymentStatus || '');
+                                const isPendingVerification = /^pending\s*verification$/i.test(payStatusStr.trim());
+                                const isPaymentFailed = /^(?:failed|rejected)$/i.test(payStatusStr.trim());
+                                const displayStatus = isCancelledOrder
+                                    ? 'Cancelled'
+                                    : (isPendingVerification
+                                        ? 'Payment Verifying'
+                                        : (isPartialOrder ? 'Partial' : (isCompletedOrder ? (isSmm ? 'Completed' : 'Done') : (order.workStatus || order.status || 'Pending'))));
+                                const badgeClass = displayStatus === 'Completed' ? 'Done' : (isPendingVerification ? 'Pending' : displayStatus);
+                                const safeReasonText = escapeDashText(order.cancelReason || '');
+                                const isRefundCompleted = order.refundStatus === 'Refunded' || order.partialRefundCredited === true;
+                                const refundAmtDisp = Number(order.partialRefundAmount || order.orderAmount || 0).toFixed(2);
+                                const refundBadgeHtml = isRefundCompleted
+                                    ? `<span style="display:inline-block;margin-top:5px;padding:4px 10px;border-radius:999px;background:#d1fae5;color:#047857;font-size:0.74rem;font-weight:700;">✅ Refunded ₹${refundAmtDisp}</span>`
+                                    : '';
+                                const refundBannerSub = isRefundCompleted
+                                    ? `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(0,0,0,0.12);color:#047857;font-weight:700;">✅ Refund Completed: ₹${refundAmtDisp} credited to your ${order.refundMethod === 'original_source' ? 'Original Payment Source' : 'VibeSphere Wallet'}${order.refundReferenceId ? ` (Ref: ${escapeDashText(order.refundReferenceId)})` : ''}.</div>`
+                                    : '';
+                                const retryOrderUrl = isSmm ? '/vibesmm' : '/packages';
+                                const retryOrderCta = isPaymentFailed
+                                    ? `<div style="margin-top:8px;"><a href="${retryOrderUrl}" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:8px;background:#ffffff;border:1px solid rgba(220,38,38,0.28);color:#b91c1c;font-weight:700;font-size:0.78rem;text-decoration:none;"><i class="ri-refresh-line"></i> Place Fresh Order</a></div>`
+                                    : '';
+                                const fallbackCancelledReason = isPaymentFailed
+                                    ? 'Payment verification failed. Your payment proof could not be verified — please pay again or contact support with your UTR.'
+                                    : 'This service is temporarily unavailable due to server maintenance. Please contact support for an instant refund or replacement.';
+                                const cancelReasonBlock = isCancelledOrder
+                                    ? `<div class="order-cancel-reason-box"><i class="ri-error-warning-line" style="vertical-align:middle;margin-right:4px;"></i><strong>Reason:</strong> ${safeReasonText || fallbackCancelledReason}${retryOrderCta}${refundBannerSub}</div>`
+                                    : (isPaymentFailed
+                                        ? `<div class="order-cancel-reason-box"><i class="ri-error-warning-line" style="vertical-align:middle;margin-right:4px;"></i><strong>Payment Rejected:</strong> ${safeReasonText || fallbackCancelledReason}${retryOrderCta}${refundBannerSub}</div>`
                                         : (isPartialOrder
-                                            ? `<div class="order-partial-reason-box"><i class="ri-pie-chart-2-line" style="vertical-align:middle;margin-right:4px;"></i><strong>Partial Update:</strong> ${safeReasonText || 'This order was partially delivered and remaining undelivered units are eligible for a refund. Contact support if not already credited to your wallet.'}</div>`
-                                            : '');
-                                    list.innerHTML += `
-                    <div class="order-card" style="display: block;">
-                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                            <div class="order-info">
+                                            ? `<div class="order-partial-reason-box"><i class="ri-pie-chart-2-line" style="vertical-align:middle;margin-right:4px;"></i><strong>Partial Update:</strong> ${safeReasonText || 'This order was partially delivered and remaining undelivered units are eligible for a refund. Contact support if not already credited to your wallet.'}${refundBannerSub}</div>`
+                                            : ''));
+
+                                const pendingVerificationBanner = isPendingVerification
+                                    ? `<div style="margin:10px 0 4px;padding:11px 14px;border-radius:12px;background:rgba(255,251,235,0.94);border:1px solid #fde68a;color:#92400e;font-size:0.82rem;line-height:1.45;">
+                                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;">
+                                                <span>⏳ Manual Payment Under Verification</span>
+                                                <span style="font-size:0.74rem;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#92400e;">Usually verified in 15–60 mins</span>
+                                            </div>
+                                            <div style="margin-top:5px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-weight:600;">
+                                                ${order.paymentId ? `<span>UTR / Ref: <code style="background:rgba(255,255,255,0.85);padding:2px 7px;border-radius:6px;color:#78350f;">${escapeDashText(order.paymentId)}</code></span>` : ''}
+                                                ${order.manualPaymentProof ? `<a href="${escapeDashText(order.manualPaymentProof)}" target="_blank" rel="noopener" style="color:#2563eb;font-weight:700;text-decoration:none;">View Submitted Proof ↗</a>` : ''}
+                                            </div>
+                                       </div>`
+                                    : '';
+
+                                const isPaidOrder = /^(?:paid(?:\b.*)?|completed)$/i.test(String(order.paymentStatus || (String(order.status || '').toLowerCase() === 'pending' ? 'Pending' : 'Paid')).trim());
+                                const rawDeliveredVal = (order.deliveredQuantity !== undefined && order.deliveredQuantity !== null && Number(order.deliveredQuantity) > 0)
+                                    ? Number(order.deliveredQuantity)
+                                    : ((order.providerRemains !== undefined && order.providerRemains !== null && qtyNum > 0)
+                                        ? Math.max(0, qtyNum - Math.min(qtyNum, Number(order.providerRemains)))
+                                        : 0);
+                                const deliveredUnits = isCompletedOrder ? qtyNum : Math.min(qtyNum, Math.max(0, rawDeliveredVal));
+                                const remainsUnits = Math.max(0, qtyNum - deliveredUnits);
+                                const smmDeliveryPct = qtyNum > 0 ? Math.min(100, Math.max(0, Math.round((deliveredUnits / qtyNum) * 100))) : 0;
+                                const smmProgressHtml = (isSmm && qtyNum > 0 && isPaidOrder && !isCancelledOrder && !isPendingVerification)
+                                    ? `<div style="margin:10px 0 4px;padding:10px 13px;border-radius:12px;background:rgba(248,250,252,0.9);border:1px solid rgba(226,232,240,0.95);">
+                                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.78rem;font-weight:700;color:#1e293b;margin-bottom:6px;flex-wrap:wrap;">
+                                                <span>📊 Delivery Progress</span>
+                                                <span>${deliveredUnits.toLocaleString()} / ${qtyNum.toLocaleString()} (${smmDeliveryPct}%)${remainsUnits > 0 && !isCompletedOrder ? ` • ${remainsUnits.toLocaleString()} remaining` : ''}</span>
+                                            </div>
+                                            <div style="height:7px;border-radius:999px;background:#e2e8f0;overflow:hidden;">
+                                                <div style="height:100%;width:${smmDeliveryPct}%;background:${isPartialOrder ? '#f59e0b' : (isCompletedOrder ? '#10b981' : 'linear-gradient(90deg,#6366f1,#3b82f6)')};border-radius:999px;transition:width 0.35s ease;"></div>
+                                            </div>
+                                       </div>`
+                                    : '';
+
+                                const liveSyncButtonHtml = (isSmm && order.canLiveSync && isPaidOrder && !isCompletedOrder && !isCancelledOrder && !isPartialOrder)
+                                    ? `<button type="button" class="btn-doc" style="background:rgba(238,242,255,0.95);color:#4338ca;border:1px solid rgba(199,210,254,0.9);" onclick="syncUserSmmOrder('${escOrderIdAttr}', this)"><i class="ri-refresh-line"></i> Check Progress</button>`
+                                    : '';
+
+                                const isRefillAllowed = Boolean(order.refillEligible) || (isSmm && hasRefillCover && isPaidOrder && isCompletedOrder);
+                                let refillButtonHtml = '';
+                                if (isRefillAllowed) {
+                                    const lastRefTs = order.lastRefillAt ? new Date(order.lastRefillAt).getTime() : 0;
+                                    const onCooldown = lastRefTs > 0 && (Date.now() - lastRefTs) < (24 * 60 * 60 * 1000);
+                                    const btnLabel = onCooldown ? '<i class="ri-refresh-line"></i> Refill Requested' : '<i class="ri-refresh-line"></i> Refill';
+                                    const btnCls = onCooldown ? 'btn-refill requested' : 'btn-refill';
+                                    refillButtonHtml = `<button type="button" class="${btnCls}" onclick="requestUserOrderRefill('${escOrderIdAttr}', this)">${btnLabel}</button>`;
+                                }
+
+                                const step3Label = isSmm ? 'Quality Check' : 'Client Review';
+                                const step4Label = isSmm ? 'Completed' : 'Delivered';
+
+                                return `
+                    <div class="order-card ${isSmm ? 'smm-order-card' : 'agency-order-card'}" style="display: block;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; margin-bottom: 10px;">
+                            <div class="order-info" style="flex: 1; min-width: 240px;">
+                                <span class="order-type-pill ${isSmm ? 'smm' : 'agency'}">${isSmm ? '⚡ SMM Growth Order' : '🎨 Agency / Project'}</span>
                                 ${packageDisplay}
-                                ${variantHtml}
+                                ${metaStripHtml}
                                 ${dripFeedHtml}
-                                <p><i class="ri-hashtag" style="color:#94a3b8;"></i> <strong>Order ID:</strong> ${order.orderId}</p>
-                                <p><i class="ri-calendar-line" style="color:#94a3b8;"></i> <strong>Date:</strong> ${order.date}</p>
+                                ${targetLinkHtml}
+                                <p style="margin-top:8px;"><i class="ri-hashtag" style="color:#94a3b8;"></i> <strong>Order ID:</strong> ${escOrderIdAttr} &nbsp;•&nbsp; <i class="ri-calendar-line" style="color:#94a3b8;"></i> ${escapeDashText(order.date || '')}</p>
                             </div>
                             <div style="text-align: right;">
-                                <div class="price-tag">${displayPrice}</div>
-                                <span class="status ${displayStatus}" style="display: inline-block; margin-top: 5px;">${displayStatus}</span>
+                                <div class="price-tag">${escapeDashText(displayPrice)}</div>
+                                <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;align-items:center;">
+                                    <span class="status ${badgeClass}" style="display: inline-block; margin-top: 5px;">${escapeDashText(displayStatus)}</span>
+                                    ${refundBadgeHtml}
+                                </div>
                             </div>
                         </div>
 
+                        ${pendingVerificationBanner}
                         ${cancelReasonBlock}
+                        ${smmProgressHtml}
+                        <div id="refillNotice_${String(order.orderId || '').replace(/[^a-zA-Z0-9_-]/g, '_')}" style="display:none;margin:10px 0 4px;padding:10px 13px;border-radius:12px;background:rgba(255,251,235,0.92);border:1px solid #fde68a;color:#92400e;font-size:0.83rem;font-weight:600;line-height:1.45;"></div>
 
                         ${(isCancelledOrder || isPartialOrder) ? '' : `<div class="order-tracker">
                             <div class="tracker-progress" style="width: ${progressWidth};"></div>
-                            
                             <div class="tracker-step ${s1}">
                                 <div class="step-icon"><i class="ri-file-list-3-line"></i></div>
                                 <div class="step-label">Order Placed</div>
                             </div>
                             <div class="tracker-step ${s2}">
-                                <div class="step-icon"><i class="ri-macbook-line"></i></div>
+                                <div class="step-icon"><i class="${isSmm ? 'ri-rocket-2-line' : 'ri-macbook-line'}"></i></div>
                                 <div class="step-label">In Progress</div>
                             </div>
-                           <div class="tracker-step ${s3}">
-    <div class="step-icon"><i class="ri-search-eye-line"></i></div> 
-    <div class="step-label">Client Review</div>
-</div>
+                            <div class="tracker-step ${s3}">
+                                <div class="step-icon"><i class="ri-search-eye-line"></i></div>
+                                <div class="step-label">${step3Label}</div>
+                            </div>
                             <div class="tracker-step ${s4}">
                                 <div class="step-icon"><i class="ri-checkbox-circle-fill"></i></div>
-                                <div class="step-label">Delivered</div>
+                                <div class="step-label">${step4Label}</div>
                             </div>
                         </div>`}
 
-                        <div class="action-buttons" style="margin-top: 25px; border-top: 1px dashed #e2e8f0; padding-top: 15px;">
-                            <a href="https://wa.me/918302485826?text=${waMessage}" target="_blank" class="support-btn" style="margin-top:0;">
-                                <i class="ri-whatsapp-line"></i> Support
-                            </a>
+                        <div class="action-buttons" style="margin-top: 20px; border-top: 1px dashed rgba(203, 213, 225, 0.8); padding-top: 14px;">
+                            ${liveSyncButtonHtml}
+                            ${refillButtonHtml}
                             <a href="/api/download-invoice/${safeOrderId}" target="_blank" class="btn-doc btn-invoice">
                                 <i class="ri-file-download-line"></i> Invoice
                             </a>
                             ${certButton}
+                            <a href="https://wa.me/918302485826?text=${waMessage}" target="_blank" class="support-btn" style="margin-top:0; margin-left:auto;">
+                                <i class="ri-whatsapp-line"></i> Support
+                            </a>
                         </div>
                     </div>
                     `;
+                            }).join('');
+                        };
+
+                        // Fetch Orders Logic (Updated to pass user email and phone)
+                        fetch('/api/client/my-orders', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                email: user.email,
+                                phone: user.phone || user.mobile || ''
+                            }),
+                            credentials: 'include'
+                        })
+                            .then(res => res.json())
+                            .then(data => {
+                                window.__userOrdersList = Array.isArray(data.orders) ? data.orders : [];
+                                window.__userOrdersById = {};
+                                window.__userOrdersList.forEach((o) => {
+                                    if (o?.orderId) window.__userOrdersById[o.orderId] = o;
                                 });
+                                window.renderUserOrders();
                             })
                             .catch(err => {
                                 console.error("Orders Load Error:", err);
@@ -2314,15 +3514,15 @@
                                 alert('🎉 Wallet topped up successfully!');
                                 // Clean up the URL
                                 const cleanUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + "?tab=wallet";
-                                window.history.replaceState({path: cleanUrl}, '', cleanUrl);
+                                window.history.replaceState({ path: cleanUrl }, '', cleanUrl);
                             }, 500);
                         }
 
                     } else {
-                        window.location.href = '/login.html';
+                        window.location.href = '/login';
                     }
                 } catch (e) {
-                    window.location.href = '/login.html';
+                    window.location.href = '/login';
                 }
             }
             initClientSession();
@@ -2331,7 +3531,7 @@
             async function logout() {
                 if (confirm("Are you sure you want to logout?")) {
                     try { await fetch('/api/logout', { method: 'POST', credentials: 'include' }); } catch (e) { }
-                    window.location.href = '/login.html';
+                    window.location.href = '/login';
                 }
             }
 
@@ -2351,11 +3551,11 @@
             // ---- Status Pill Colours ----
             function swStatusStyle(status) {
                 const map = {
-                    'Open':        'background:#fef3c7;color:#92400e;',
-                    'Pending':     'background:#fef3c7;color:#92400e;',
+                    'Open': 'background:#fef3c7;color:#92400e;',
+                    'Pending': 'background:#fef3c7;color:#92400e;',
                     'In Progress': 'background:#eff6ff;color:#1d4ed8;',
-                    'Resolved':    'background:#f0fdf4;color:#15803d;',
-                    'Closed':      'background:#f1f5f9;color:#64748b;'
+                    'Resolved': 'background:#f0fdf4;color:#15803d;',
+                    'Closed': 'background:#f1f5f9;color:#64748b;'
                 };
                 return map[status] || 'background:#f1f5f9;color:#64748b;';
             }
@@ -2367,7 +3567,7 @@
             function toggleSupportWidget() {
                 swIsOpen = !swIsOpen;
                 const widget = document.getElementById('supportWidget');
-                const fab    = document.getElementById('supportFab');
+                const fab = document.getElementById('supportFab');
                 if (swIsOpen) {
                     widget.classList.add('open');
                     fab.classList.add('open');
@@ -2400,7 +3600,7 @@
 
             function swSetFilter(filter) {
                 _swTicketFilter = filter;
-                
+
                 // Update CSS classes on the pills
                 const pills = ['Open', 'Pending', 'Resolved', 'Closed'];
                 pills.forEach(p => {
@@ -2420,12 +3620,12 @@
                 const listEl = document.getElementById('swTicketList');
                 listEl.innerHTML = `<div style="text-align:center;padding:30px;color:#cbd5e1;"><i class="ri-loader-4-line" style="font-size:1.5rem;"></i></div>`;
                 try {
-                    const res  = await fetch('/api/client/my-tickets', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email: user.email }), credentials:'include' });
+                    const res = await fetch('/api/client/my-tickets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: user.email }), credentials: 'include' });
                     const data = await res.json();
                     _swAllTickets = data.tickets || [];
                     swRenderTicketList();
-                } catch(e) { 
-                    listEl.innerHTML = `<div class="sw-empty-state"><p>Failed to load conversations.</p></div>`; 
+                } catch (e) {
+                    listEl.innerHTML = `<div class="sw-empty-state"><p>Failed to load conversations.</p></div>`;
                 }
             }
 
@@ -2452,12 +3652,12 @@
                 }
 
                 filtered.forEach(t => {
-                    const num    = t.ticketNumber || ('#' + String(t._id).slice(-6).toUpperCase());
+                    const num = t.ticketNumber || ('#' + String(t._id).slice(-6).toUpperCase());
                     const avatar = t.status === 'Closed' ? '✅' : t.category === 'SMM' ? '📊' : t.category === 'Live Chat' ? '💬' : '🎫';
-                    const ago    = swTimeAgo(new Date(t.date));
-                    const item   = document.createElement('div');
+                    const ago = swTimeAgo(new Date(t.date));
+                    const item = document.createElement('div');
                     item.className = 'sw-ticket-item';
-                    
+
                     // Set avatar background based on status
                     let avatarBg = '#eff6ff';
                     if (t.status === 'Closed' || t.status === 'Resolved') avatarBg = '#f0fdf4';
@@ -2531,9 +3731,9 @@
                 swBubble('bot', '🤖 VibeSphere Bot', `<strong>Ticket opened</strong>: ${ticket.subject}`, ticket.date);
                 if (ticket.issue) swBubble('user', user.name || 'You', ticket.issue, ticket.date);
                 (ticket.replies || []).forEach(r => {
-                    const isUser   = r.sender && (r.sender.toLowerCase() === 'client' || r.sender === user.name || r.sender === user.email);
+                    const isUser = r.sender && (r.sender.toLowerCase() === 'client' || r.sender === user.name || r.sender === user.email);
                     const isSystem = r.sender === 'System' || r.sender === 'System/Admin' || r.sender === 'System/Bot';
-                    const type     = isSystem ? 'system' : isUser ? 'user' : 'admin';
+                    const type = isSystem ? 'system' : isUser ? 'user' : 'admin';
                     swBubble(type, r.sender, r.text || r.message, r.createdAt || r.date);
                 });
                 msgs.scrollTop = msgs.scrollHeight;
@@ -2550,14 +3750,14 @@
 
             function swBubble(type, sender, text, ts) {
                 const msgs = document.getElementById('swChatMessages');
-                const time = ts ? new Date(ts).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '';
-                const avatarMap = { bot:'🤖', system:'⚙️', admin:'👤', user:'👤' };
-                const avatarBg  = { bot:'#e0e7ff', system:'#fef9c3', admin:'#f0fdf4', user:'#ede9fe' };
+                const time = ts ? new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+                const avatarMap = { bot: '🤖', system: '⚙️', admin: '👤', user: '👤' };
+                const avatarBg = { bot: '#e0e7ff', system: '#fef9c3', admin: '#f0fdf4', user: '#ede9fe' };
                 const el = document.createElement('div');
                 el.className = `sw-bubble ${type}`;
                 const content = (type === 'bot' || type === 'system') ? (text || '') : swEscape(text);
                 el.innerHTML = `
-                    <div class="sw-bubble-avatar" style="background:${avatarBg[type]||'#f1f5f9'};">${avatarMap[type]||'👤'}</div>
+                    <div class="sw-bubble-avatar" style="background:${avatarBg[type] || '#f1f5f9'};">${avatarMap[type] || '👤'}</div>
                     <div class="sw-bubble-body">
                         <div class="sw-bubble-text">${content}</div>
                         <div class="sw-bubble-time">${time}</div>
@@ -2602,7 +3802,7 @@
 
             // ---- Send Message (Live Chat) ----
             function swSendMessage() {
-                const inp  = document.getElementById('swChatInput');
+                const inp = document.getElementById('swChatInput');
                 const text = inp.value.trim();
                 if (!text || !swActiveTicket) return;
                 inp.value = '';
@@ -2620,7 +3820,7 @@
                 btn.textContent = 'Reopening...';
                 btn.disabled = true;
                 try {
-                    const res  = await fetch('/api/client/reopen-ticket', {
+                    const res = await fetch('/api/client/reopen-ticket', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ ticketId: swActiveTicket._id }),
@@ -2630,7 +3830,7 @@
                     if (data.success) {
                         swActiveTicket = data.ticket;
                         document.getElementById('swReopenArea').style.display = 'none';
-                        document.getElementById('swInputArea').style.display  = 'flex';
+                        document.getElementById('swInputArea').style.display = 'flex';
                         const pillEl = document.getElementById('swChatStatusPill');
                         pillEl.textContent = 'Pending';
                         pillEl.style.cssText = swStatusStyle('Pending').replace(/;/g, '; ');
@@ -2641,7 +3841,7 @@
                     } else {
                         alert(data.message || 'Failed to reopen ticket.');
                     }
-                } catch(e) { alert('Error reopening ticket.'); }
+                } catch (e) { alert('Error reopening ticket.'); }
                 btn.textContent = '🔄 Reopen Chat';
                 btn.disabled = false;
             }
@@ -2658,7 +3858,7 @@
                 document.getElementById('swChatSubtitle').textContent = 'VibeSphere Support';
                 document.getElementById('swChatStatusPill').textContent = '';
                 document.getElementById('swChatMessages').innerHTML = '';
-                document.getElementById('swInputArea').style.display  = 'none';
+                document.getElementById('swInputArea').style.display = 'none';
                 document.getElementById('swReopenArea').style.display = 'none';
                 document.getElementById('swBotOptions').innerHTML = '';
 
@@ -2693,7 +3893,7 @@
                 swBubble('user', user.name || 'You', orderId, new Date());
                 swBotTyping();
                 try {
-                    const res  = await fetch('/api/client/verify-order', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ orderId }), credentials:'include' });
+                    const res = await fetch('/api/client/verify-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId }), credentials: 'include' });
                     const data = await res.json();
                     swRemoveTyping();
                     if (data.success) {
@@ -2705,7 +3905,7 @@
                         swBubble('bot', '🤖 VibeSphere Bot', `❌ ${data.message || 'Order not found.'} Please check the ID or skip to describe your issue directly.`, new Date());
                         swShowOrderInput();
                     }
-                } catch(e) {
+                } catch (e) {
                     swRemoveTyping();
                     swBubble('bot', '🤖 VibeSphere Bot', 'Something went wrong verifying the order. Please try again.', new Date());
                     swShowOrderInput();
@@ -2726,11 +3926,11 @@
 
             function swShowSmmOptions(orderId) {
                 swSetOptions([
-                    { icon:'💧', label:'Refill Request (Auto-Queued)',  action: () => swHandleSmmChoice('Refill Request', orderId) },
-                    { icon:'📉', label:'Order Dropped / Drop Issue',     action: () => swHandleSmmChoice('Order Dropped', orderId) },
-                    { icon:'⚡', label:'Speed / Delivery Delay',         action: () => swHandleSmmChoice('Speed Issue', orderId) },
-                    { icon:'💸', label:'Cancel / Refund Request',        action: () => swHandleSmmChoice('Cancel/Refund', orderId) },
-                    { icon:'❓', label:'My issue is not listed',          action: () => swHandleSmmChoice('Issue Not Listed', orderId) }
+                    { icon: '💧', label: 'Refill Request (Auto-Queued)', action: () => swHandleSmmChoice('Refill Request', orderId) },
+                    { icon: '📉', label: 'Order Dropped / Drop Issue', action: () => swHandleSmmChoice('Order Dropped', orderId) },
+                    { icon: '⚡', label: 'Speed / Delivery Delay', action: () => swHandleSmmChoice('Speed Issue', orderId) },
+                    { icon: '💸', label: 'Cancel / Refund Request', action: () => swHandleSmmChoice('Cancel/Refund', orderId) },
+                    { icon: '❓', label: 'My issue is not listed', action: () => swHandleSmmChoice('Issue Not Listed', orderId) }
                 ]);
             }
 
@@ -2739,32 +3939,32 @@
                 if (choice === 'Refill Request') {
                     swBotTyping();
                     try {
-                        const res  = await fetch('/api/client/create-ticket', {
-                            method:'POST', headers:{'Content-Type':'application/json'},
+                        const res = await fetch('/api/client/create-ticket', {
+                            method: 'POST', headers: { 'Content-Type': 'application/json' },
                             // Status: Pending so the thread stays open for follow-ups.
                             // chatActive: true so socket room is live for admin replies.
-                            body: JSON.stringify({ email:user.email, name:user.name||'', subject:`SMM Refill - Order ${orderId}`, issue:`Refill request for order ${orderId}.`, orderId, category:'SMM', subcategory:'Refill Request', actionRequired:'Refill', status:'Open', chatActive:true }),
-                            credentials:'include'
+                            body: JSON.stringify({ email: user.email, name: user.name || '', subject: `SMM Refill - Order ${orderId}`, issue: `Refill request for order ${orderId}.`, orderId, category: 'SMM', subcategory: 'Refill Request', actionRequired: 'Refill', status: 'Open', chatActive: true }),
+                            credentials: 'include'
                         });
                         const data = await res.json();
                         swRemoveTyping();
                         if (data.success) {
                             swActiveTicket = { _id: data.ticketId, subject: `SMM Refill - Order ${orderId}`, status: 'Open', chatActive: true, actionRequired: 'Refill' };
-                            swBubble('bot','🤖 VibeSphere Bot','💧 <strong>Refill request received!</strong> It has been queued. You can send follow-up messages here — our team will update you once it is processed.', new Date());
+                            swBubble('bot', '🤖 VibeSphere Bot', '💧 <strong>Refill request received!</strong> It has been queued. You can send follow-up messages here — our team will update you once it is processed.', new Date());
                             // Keep input open so user can send follow-up messages
                             document.getElementById('swInputArea').style.display = 'flex';
                             document.getElementById('swReopenArea').style.display = 'none';
                             if (window.socket) window.socket.emit('join_support_room', { ticketId: data.ticketId, email: user.email, name: user.name });
-                        } else { swBubble('bot','🤖 VibeSphere Bot','❌ Failed to submit refill request. Please try again.', new Date()); }
-                    } catch(e) { swRemoveTyping(); swBubble('bot','🤖 VibeSphere Bot','Error submitting request.', new Date()); }
+                        } else { swBubble('bot', '🤖 VibeSphere Bot', '❌ Failed to submit refill request. Please try again.', new Date()); }
+                    } catch (e) { swRemoveTyping(); swBubble('bot', '🤖 VibeSphere Bot', 'Error submitting request.', new Date()); }
                 } else if (choice === 'Issue Not Listed') {
                     swBotTyping();
-                    setTimeout(() => { swRemoveTyping(); swBubble('bot','🤖 VibeSphere Bot',"Let's connect you with our team!", new Date()); swShowFallback(); }, 600);
+                    setTimeout(() => { swRemoveTyping(); swBubble('bot', '🤖 VibeSphere Bot', "Let's connect you with our team!", new Date()); swShowFallback(); }, 600);
                 } else {
                     swBotTyping();
                     setTimeout(() => {
                         swRemoveTyping();
-                        swBubble('bot','🤖 VibeSphere Bot',`Please describe your <strong>${choice}</strong> issue in detail:`, new Date());
+                        swBubble('bot', '🤖 VibeSphere Bot', `Please describe your <strong>${choice}</strong> issue in detail:`, new Date());
                         swShowFreeTextInput(async (text) => {
                             await swSubmitTicket(`SMM: ${choice} - Order ${orderId}`, text, choice, 'SMM', orderId, '');
                         });
@@ -2774,20 +3974,20 @@
 
             function swShowCustomOptions(orderId) {
                 swSetOptions([
-                    { icon:'🐛', label:'Bug / Error Fix',              action: () => swAskCustomDetail('Bug/Error Fix', orderId) },
-                    { icon:'🎨', label:'Design Revision',              action: () => swAskCustomDetail('Design Revision', orderId) },
-                    { icon:'🚀', label:'Deployment / Hosting Issue',   action: () => swAskCustomDetail('Deployment Issue', orderId) },
-                    { icon:'💳', label:'Billing / Invoice Query',      action: () => swAskCustomDetail('Billing Query', orderId) },
-                    { icon:'❓', label:'My issue is not listed',        action: () => swShowFallback() }
+                    { icon: '🐛', label: 'Bug / Error Fix', action: () => swAskCustomDetail('Bug/Error Fix', orderId) },
+                    { icon: '🎨', label: 'Design Revision', action: () => swAskCustomDetail('Design Revision', orderId) },
+                    { icon: '🚀', label: 'Deployment / Hosting Issue', action: () => swAskCustomDetail('Deployment Issue', orderId) },
+                    { icon: '💳', label: 'Billing / Invoice Query', action: () => swAskCustomDetail('Billing Query', orderId) },
+                    { icon: '❓', label: 'My issue is not listed', action: () => swShowFallback() }
                 ]);
             }
 
             function swAskCustomDetail(choice, orderId) {
-                swBubble('user', user.name||'You', choice, new Date());
+                swBubble('user', user.name || 'You', choice, new Date());
                 swBotTyping();
                 setTimeout(() => {
                     swRemoveTyping();
-                    swBubble('bot','🤖 VibeSphere Bot',`Please describe your <strong>${choice}</strong> issue:`, new Date());
+                    swBubble('bot', '🤖 VibeSphere Bot', `Please describe your <strong>${choice}</strong> issue:`, new Date());
                     swShowFreeTextInput(async (text) => {
                         await swSubmitTicket(`Custom Project: ${choice} - Order ${orderId}`, text, choice, 'Custom Project', orderId, '');
                     });
@@ -2796,8 +3996,8 @@
 
             function swShowFallback() {
                 swSetOptions([
-                    { icon:'💬', label:'Connect with Live Support Executive', action: () => swConnectLive() },
-                    { icon:'📧', label:'Leave a Message',                     action: () => swShowOfflineInput() }
+                    { icon: '💬', label: 'Connect with Live Support Executive', action: () => swConnectLive() },
+                    { icon: '📧', label: 'Leave a Message', action: () => swShowOfflineInput() }
                 ]);
             }
 
@@ -2815,20 +4015,20 @@
                     const text = (document.getElementById('swFreeText')?.value || '').trim();
                     if (!text) return;
                     el.innerHTML = '';
-                    swBubble('user', user.name||'You', text, new Date());
+                    swBubble('user', user.name || 'You', text, new Date());
                     onSubmit(text);
                 };
             }
 
             function swShowOfflineInput() {
-                swBubble('user', user.name||'You', 'Leave a Message', new Date());
+                swBubble('user', user.name || 'You', 'Leave a Message', new Date());
                 swBotTyping();
                 setTimeout(() => {
                     swRemoveTyping();
-                    swBubble('bot','🤖 VibeSphere Bot','Sure! Please describe your query and we will get back to you shortly.', new Date());
+                    swBubble('bot', '🤖 VibeSphere Bot', 'Sure! Please describe your query and we will get back to you shortly.', new Date());
                     swShowFreeTextInput(async (text) => {
                         await swSubmitTicket(
-                            `Support Ticket - ${user.name||user.email}`,
+                            `Support Ticket - ${user.name || user.email}`,
                             text, 'Standard Query', 'Standard Support',
                             swCurrentVerifiedOrder?.orderId || 'N/A', ''
                         );
@@ -2837,21 +4037,21 @@
             }
 
             async function swConnectLive() {
-                swBubble('user', user.name||'You', 'Connect with Live Support', new Date());
+                swBubble('user', user.name || 'You', 'Connect with Live Support', new Date());
                 swBotTyping();
                 try {
-                    const res  = await fetch('/api/client/create-ticket', {
-                        method:'POST', headers:{'Content-Type':'application/json'},
-                        body: JSON.stringify({ email:user.email, name:user.name||'', subject:`💬 Live Support Chat - Order ${swCurrentVerifiedOrder?.orderId||'N/A'}`, issue:'Live support chat session requested.', orderId:swCurrentVerifiedOrder?.orderId||'N/A', category:'Live Chat', subcategory:'', status:'Open', chatActive:true, isLiveChat:true }),
-                        credentials:'include'
+                    const res = await fetch('/api/client/create-ticket', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: user.email, name: user.name || '', subject: `💬 Live Support Chat - Order ${swCurrentVerifiedOrder?.orderId || 'N/A'}`, issue: 'Live support chat session requested.', orderId: swCurrentVerifiedOrder?.orderId || 'N/A', category: 'Live Chat', subcategory: '', status: 'Open', chatActive: true, isLiveChat: true }),
+                        credentials: 'include'
                     });
                     const data = await res.json();
                     swRemoveTyping();
                     if (data.success) {
-                        swActiveTicket = { _id: data.ticketId, subject:'Live Support Chat', status:'Open', chatActive:true };
+                        swActiveTicket = { _id: data.ticketId, subject: 'Live Support Chat', status: 'Open', chatActive: true };
 
                         // Show the 2-minute connection buffer spinner (bot typing indicator reused as spinner placeholder)
-                        swBubble('bot','🤖 VibeSphere Bot','Searching for an available executive... Please wait.', new Date());
+                        swBubble('bot', '🤖 VibeSphere Bot', 'Searching for an available executive... Please wait.', new Date());
 
                         // Render a dedicated inline spinner bubble
                         const msgs = document.getElementById('swChatMessages');
@@ -2872,8 +4072,8 @@
                         let secondsLeft = 120;
                         window.swAgentSearchTimer = setInterval(() => {
                             secondsLeft--;
-                            const mins = String(Math.floor(secondsLeft / 60)).padStart(1,'0');
-                            const secs = String(secondsLeft % 60).padStart(2,'0');
+                            const mins = String(Math.floor(secondsLeft / 60)).padStart(1, '0');
+                            const secs = String(secondsLeft % 60).padStart(2, '0');
                             const countEl = document.getElementById('swAgentCountdownText');
                             if (countEl) countEl.textContent = `Connecting... ${mins}:${secs}`;
                             if (secondsLeft <= 0) {
@@ -2887,25 +4087,25 @@
                             }
                         }, 1000);
 
-                    } else { swBubble('bot','🤖 VibeSphere Bot','Failed to start live chat. Please try again.', new Date()); }
-                } catch(e) { swRemoveTyping(); swBubble('bot','🤖 VibeSphere Bot','Error starting live chat.', new Date()); }
+                    } else { swBubble('bot', '🤖 VibeSphere Bot', 'Failed to start live chat. Please try again.', new Date()); }
+                } catch (e) { swRemoveTyping(); swBubble('bot', '🤖 VibeSphere Bot', 'Error starting live chat.', new Date()); }
             }
 
             async function swSubmitTicket(subject, issue, subcategory, category, orderId, actionRequired) {
                 swBotTyping();
                 try {
-                    const res  = await fetch('/api/client/create-ticket', {
-                        method:'POST', headers:{'Content-Type':'application/json'},
-                        body: JSON.stringify({ email:user.email, name:user.name||'', subject, issue, orderId, category, subcategory, actionRequired: actionRequired||'', status:'Open', chatActive:false }),
-                        credentials:'include'
+                    const res = await fetch('/api/client/create-ticket', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: user.email, name: user.name || '', subject, issue, orderId, category, subcategory, actionRequired: actionRequired || '', status: 'Open', chatActive: false }),
+                        credentials: 'include'
                     });
                     const data = await res.json();
                     swRemoveTyping();
                     if (data.success) {
-                        swBubble('bot','🤖 VibeSphere Bot',`✅ Your request has been submitted! Our team will respond soon. You can track it in <strong>Your Conversations</strong>.`, new Date());
+                        swBubble('bot', '🤖 VibeSphere Bot', `✅ Your request has been submitted! Our team will respond soon. You can track it in <strong>Your Conversations</strong>.`, new Date());
                         swGoHomeDelayed(2500);
-                    } else { swBubble('bot','🤖 VibeSphere Bot','❌ Failed to submit your request. Please try again.', new Date()); }
-                } catch(e) { swRemoveTyping(); swBubble('bot','🤖 VibeSphere Bot','Submission error. Please try again.', new Date()); }
+                    } else { swBubble('bot', '🤖 VibeSphere Bot', '❌ Failed to submit your request. Please try again.', new Date()); }
+                } catch (e) { swRemoveTyping(); swBubble('bot', '🤖 VibeSphere Bot', 'Submission error. Please try again.', new Date()); }
             }
 
             function swGoHomeDelayed(ms = 2000) {
@@ -2959,7 +4159,7 @@
                         window.swAgentSearchTimer = null;
                     }
                     if (swCurrentView === 'chat' && swActiveTicket) {
-                        swBubble('system','System','This support session has been ended by the agent.', new Date());
+                        swBubble('system', 'System', 'This support session has been ended by the agent.', new Date());
                         swUpdateFooterState('Resolved');
                     }
                 });
@@ -2972,14 +4172,14 @@
                     if (swCurrentView === 'chat' && swActiveTicket && String(swActiveTicket._id) === data.ticketId) {
                         const isResolved = data.status === 'Resolved';
                         const isClosed = data.status === 'Closed';
-                        const msg = isResolved 
+                        const msg = isResolved
                             ? '*Support Executive marked this ticket as Resolved.*'
                             : isClosed
                                 ? '*This ticket is permanently closed. Please open a new ticket for further assistance.*'
                                 : '*Live chat session ended. Ticket remains open for processing.*';
 
                         swBubble('system', 'System', msg, new Date());
-                        
+
                         const endBtn = document.getElementById('swEndChatBtn');
                         if (endBtn) endBtn.style.display = 'none';
 
@@ -3001,7 +4201,7 @@
                         swActiveTicket.chatActive = false;
                         swUpdateFooterState(swActiveTicket.status);
                     }
-                    
+
                     if (typeof swLoadTicketList === 'function') {
                         swLoadTicketList();
                     }
@@ -3018,11 +4218,11 @@
             function swTimeAgo(date) {
                 const diff = Date.now() - date.getTime();
                 const mins = Math.floor(diff / 60000);
-                if (mins < 1)  return 'Just now';
+                if (mins < 1) return 'Just now';
                 if (mins < 60) return `${mins}m ago`;
                 const hrs = Math.floor(mins / 60);
-                if (hrs < 24)  return `${hrs}h ago`;
-                return `${Math.floor(hrs/24)}d ago`;
+                if (hrs < 24) return `${hrs}h ago`;
+                return `${Math.floor(hrs / 24)}d ago`;
             }
 
             window.swEndActiveChat = function () {
@@ -3035,7 +4235,7 @@
             };
 
             // Legacy stubs (so any remaining inline onclick="..." calls don't throw errors)
-            function resetSupportWizard() {}
+            function resetSupportWizard() { }
             function closeSupportTicketsModal() { if (swIsOpen) toggleSupportWidget(); }
             function toggleTicketForm() { swStartNewConversation(); }
             function fetchMyTickets() { swLoadTicketList(); }
@@ -3044,14 +4244,14 @@
             function connectLiveSupport() { swConnectLive(); }
             function showOfflineQueryForm() { swShowOfflineInput(); }
             function sendClientChatMessage() { swSendMessage(); }
-            function handleClientChatKey(e) { if (e.key==='Enter') swSendMessage(); }
+            function handleClientChatKey(e) { if (e.key === 'Enter') swSendMessage(); }
             function closeLiveChatClient() { swGoHome(); }
-            function submitSmmIssue() {}
-            function submitCustomIssue() {}
-            function submitOfflineQuery() {}
-            function toggleSmmProblemFields() {}
-            function toggleCustomProblemFields() {}
-            function postTicketData() {}
+            function submitSmmIssue() { }
+            function submitCustomIssue() { }
+            function submitOfflineQuery() { }
+            function toggleSmmProblemFields() { }
+            function toggleCustomProblemFields() { }
+            function postTicketData() { }
 
             // --- PASSWORD CHANGE LOGIC ---
             function showChangePassword() {

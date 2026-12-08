@@ -1,5 +1,5 @@
 const CACHE_NAME = "vibesphere-offline-v4";
-const OFFLINE_URL = "/offline.html";
+const OFFLINE_URL = "/offline";
 
 // 1. Install Event: Offline page ko cache (save) kar lo
 self.addEventListener("install", (event) => {

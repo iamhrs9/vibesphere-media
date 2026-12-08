@@ -485,9 +485,10 @@
       gtag('config', 'G-T2S183WP4V');
     </script>
     <script src="/js/ga-events.js" defer></script>
+    <link rel="stylesheet" href="/css/home-glass.css?v=6">
 </head>
 
-<body>
+<body class="home-glass-v2 package-detail-glass-v2">
 
     <nav class="global-nav">
         <div class="nav-container">
@@ -497,21 +498,21 @@
 
             <ul class="nav-links" id="nav-menu">
                 <li><a href="/">Home</a></li>
-                <li><a href="/about.html">About</a></li>
-                <li><a href="/services.html">Services</a></li>
-                <li><a href="/packages.html" class="active">Packages</a></li>
-                <li><a href="/contact.html">Contact</a></li>
-                <li><a href="/blog.html">Blog</a></li>
+                <li><a href="/about">About</a></li>
+                <li><a href="/services">Services</a></li>
+                <li><a href="/packages" class="active">Packages</a></li>
+                <li><a href="/contact">Contact</a></li>
+                <li><a href="/blog">Blog</a></li>
                 <li class="smm-mobile-li"><a href="/vibesmm" class="btn-smm"><i class="ri-rocket-line"></i> Boost Socials</a></li>
             </ul>
 
             <div class="nav-actions">
-                <a href="/cart.html" class="cart-btn" title="Your Cart">
+                <a href="/cart" class="cart-btn" title="Your Cart">
                     <i class="ri-shopping-cart-line"></i>
                     <span class="cart-badge" id="cart-count">0</span>
                 </a>
 
-                <a href="/login.html" id="nav-login-btn" class="btn-login">Login</a>
+                <a href="/login" id="nav-login-btn" class="btn-login">Login</a>
 
                 <div id="user-profile" class="account-dropdown-wrapper" style="display: none;">
                     <div class="account-trigger" id="account-trigger">
@@ -519,7 +520,7 @@
                         <i class="ri-arrow-down-s-line"></i>
                     </div>
                     <div class="dropdown-menu hidden" id="account-menu">
-                        <a href="/dashboard.html" class="dropdown-item">
+                        <a href="/dashboard" class="dropdown-item">
                             <i class="ri-dashboard-line"></i> Dashboard
                         </a>
                         <a href="#" class="dropdown-item logout" id="logoutBtn">
@@ -635,7 +636,7 @@
 
                 <div id="login-to-review"
                     style="background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px; padding:20px; text-align:center; margin-bottom:32px;">
-                    <p style="margin:0; font-size:0.9rem; color:#64748b;">Please <a href="/login.html"
+                    <p style="margin:0; font-size:0.9rem; color:#64748b;">Please <a href="/login"
                             style="color:#6B46C1; font-weight:600; text-decoration:none;">Login</a> to share your review
                         with the community.</p>
                 </div>
@@ -714,7 +715,7 @@
 
             loginBtn.addEventListener('click', () => {
                 const redirectTarget = `${window.location.pathname}${window.location.search}`;
-                window.location.href = `/login.html?redirect=${encodeURIComponent(redirectTarget)}`;
+                window.location.href = `/login?redirect=${encodeURIComponent(redirectTarget)}`;
             });
 
             closeBtn.addEventListener('click', closeCartAuthModal);
@@ -756,11 +757,11 @@
                 // Breadcrumb
                 const svc = pkg.serviceId;
                 document.getElementById('breadcrumb').innerHTML =
-                    `<a href="/">Home</a> / <a href="/services">Services</a> / ${svc ? `<a href="/service-details.html?serviceId=${svc._id}">${svc.title}</a>` : 'Service'} / ${pkg.title}`;
+                    `<a href="/">Home</a> / <a href="/services">Services</a> / ${svc ? `<a href="/service-details?serviceId=${svc._id}">${svc.title}</a>` : 'Service'} / ${pkg.title}`;
 
                 if (svc) {
                     const badge = document.getElementById('service-badge');
-                    badge.innerHTML = `<a href="/service-details.html?serviceId=${svc._id}" style="text-decoration:none;color:inherit;">${svc.title}</a>`;
+                    badge.innerHTML = `<a href="/service-details?serviceId=${svc._id}" style="text-decoration:none;color:inherit;">${svc.title}</a>`;
                 }
                 document.getElementById('pkg-title').textContent = pkg.title;
 

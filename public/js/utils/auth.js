@@ -43,7 +43,7 @@ const VibeAuth = {
                 await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
             } catch (e) { }
             VibeAuth._user = null;
-            window.location.href = '/login.html';
+            window.location.href = '/login';
         }
     },
 
@@ -55,7 +55,7 @@ const VibeAuth = {
         // Check again after init
         if (!VibeAuth.isLoggedIn()) {
             const target = redirectUrl || encodeURIComponent(window.location.pathname + window.location.search);
-            window.location.href = `/login.html?redirect=${target}`;
+            window.location.href = `/login?redirect=${target}`;
             return false;
         }
         return true;

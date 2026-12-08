@@ -1647,7 +1647,11 @@
                 }
 
                 function inferToastType(message) {
-                    const text = String(message || '').toLowerCase();
+                    const raw = String(message || '').trim();
+                    if (raw.startsWith('✅')) return 'success';
+                    if (raw.startsWith('❌')) return 'error';
+                    if (raw.startsWith('⚠️')) return 'warning';
+                    const text = raw.toLowerCase();
                     if (text.includes('failed') || text.includes('error') || text.includes('wrong password') || text.includes('denied') || text.includes('delete')) return 'error';
                     if (text.includes('wait') || text.includes('pending') || text.includes('warning') || text.includes('expired')) return 'warning';
                     if (text.includes('saved') || text.includes('approved') || text.includes('success') || text.includes('created') || text.includes('updated') || text.includes('sent') || text.includes('added')) return 'success';
@@ -1817,9 +1821,9 @@
 
                 function getModernStatusClass(status) {
                     const normalized = String(status || '').toLowerCase();
-                    if (['approved', 'published', 'active', 'paid', 'done', 'completed'].includes(normalized)) return 'completed';
+                    if (['approved', 'published', 'active', 'paid', 'done', 'completed'].includes(normalized) || normalized.startsWith('paid')) return 'completed';
                     if (['processing', 'in progress', 'review', 'work pending', 'pending'].includes(normalized)) return 'processing';
-                    if (['banned', 'rejected', 'denied', 'inactive', 'cancelled', 'canceled'].includes(normalized)) return 'banned';
+                    if (['banned', 'rejected', 'denied', 'inactive', 'cancelled', 'canceled', 'failed'].includes(normalized)) return 'banned';
                     if (['draft'].includes(normalized)) return 'draft';
                     return 'pending';
                 }

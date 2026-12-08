@@ -52,7 +52,7 @@ function goToCheckout() {
     // Aur bhi add kar sakte ho
 
     // URL banate waqt Currency bhi saath bhejo
-    window.location.href = `checkout.html?package=${encodeURIComponent(pkg)}&price=${encodeURIComponent(priceStr)}&currency=${currency}&insta=${encodeURIComponent(insta)}`;
+    window.location.href = `/checkout?package=${encodeURIComponent(pkg)}&price=${encodeURIComponent(priceStr)}&currency=${currency}&insta=${encodeURIComponent(insta)}`;
 }
 
 // ==========================================

@@ -362,10 +362,10 @@ const VibeUI = {
                         <i class="ri-arrow-down-s-line accordion-chevron"></i>
                     </div>
                     <div class="mobile-profile-actions">
-                        <a href="/dashboard.html" class="mobile-profile-link">
+                        <a href="/dashboard" class="mobile-profile-link">
                             <i class="ri-dashboard-line"></i> My Orders
                         </a>
-                        <a href="/dashboard.html?tab=settings" class="mobile-profile-link" onclick="localStorage.setItem('dashboard_tab', 'settings')">
+                        <a href="/dashboard?tab=settings" class="mobile-profile-link" onclick="localStorage.setItem('dashboard_tab', 'settings')">
                             <i class="ri-user-settings-line"></i> Account Settings
                         </a>
                         <a href="#" class="mobile-profile-link logout" id="mobileLogoutBtn">
@@ -531,14 +531,14 @@ const VibeUI = {
             dropdown.style.cssText = 'position: absolute; right: 0; top: 110%; background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 16px; box-shadow: 0 10px 30px rgba(108, 99, 255, 0.12); z-index: 10000; min-width: 220px; overflow: hidden; padding: 8px 0; display: flex; flex-direction: column; text-align: left;';
 
             dropdown.innerHTML = `
-                <a href="/dashboard.html?tab=wallet" class="wallet-dropdown-item" style="display: flex; align-items: center; gap: 10px; padding: 12px 18px; color: #334155; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: 0.2s;" onclick="localStorage.setItem('wallet_action', 'topup')">
+                <a href="/dashboard?tab=wallet" class="wallet-dropdown-item" style="display: flex; align-items: center; gap: 10px; padding: 12px 18px; color: #334155; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: 0.2s;" onclick="localStorage.setItem('wallet_action', 'topup')">
                     <i class="ri-add-circle-line" style="color: #6c63ff; font-size: 1.05rem;"></i> Top-up Wallet
                 </a>
-                <a href="/dashboard.html?tab=wallet" class="wallet-dropdown-item" style="display: flex; align-items: center; gap: 10px; padding: 12px 18px; color: #334155; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: 0.2s;" onclick="localStorage.setItem('wallet_action', 'transactions')">
+                <a href="/dashboard?tab=wallet" class="wallet-dropdown-item" style="display: flex; align-items: center; gap: 10px; padding: 12px 18px; color: #334155; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: 0.2s;" onclick="localStorage.setItem('wallet_action', 'transactions')">
                     <i class="ri-receipt-line" style="color: #6c63ff; font-size: 1.05rem;"></i> View Transactions
                 </a>
                 <hr style="border: 0; border-top: 1px solid rgba(108, 99, 255, 0.1); margin: 6px 0;">
-                <a href="/dashboard.html?tab=wallet" class="wallet-dropdown-item" style="display: flex; align-items: center; gap: 10px; padding: 12px 18px; color: #334155; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: 0.2s;">
+                <a href="/dashboard?tab=wallet" class="wallet-dropdown-item" style="display: flex; align-items: center; gap: 10px; padding: 12px 18px; color: #334155; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: 0.2s;">
                     <i class="ri-dashboard-line" style="color: #6c63ff; font-size: 1.05rem;"></i> Wallet Dashboard
                 </a>
             `;
@@ -651,37 +651,39 @@ const VibeUI = {
             container.id = 'vibe-toast-container';
             container.style.cssText = `
                 position: fixed;
-                bottom: 30px;
-                right: 30px;
+                bottom: 92px;
+                right: 24px;
                 display: flex;
                 flex-direction: column;
                 gap: 12px;
                 align-items: flex-end;
                 z-index: 99999999;
                 pointer-events: none;
-                max-width: 380px;
-                width: 90%;
+                max-width: 400px;
+                width: calc(100% - 32px);
             `;
             document.body.appendChild(container);
         }
 
         const escapeHtml = (val) => String(val ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const rawMsg = String(msg ?? '').trim();
+        const cleanedMsg = rawMsg.replace(/^(?:✅|⚠️|❌|ℹ️|♻️)\s*/u, '');
 
-        let bg = 'rgba(15, 23, 42, 0.72)';
-        let border = '1px solid rgba(255, 255, 255, 0.15)';
+        let bg = 'rgba(15, 23, 42, 0.92)';
+        let border = '1px solid rgba(255, 255, 255, 0.18)';
         let color = '#f8fafc';
         let icon = 'ℹ️';
         
-        const lowerMsg = String(msg || '').toLowerCase();
+        const lowerMsg = rawMsg.toLowerCase();
         if (lowerMsg.includes('success') || lowerMsg.includes('✅') || lowerMsg.includes('saved') || lowerMsg.includes('completed') || lowerMsg.includes('added') || lowerMsg.includes('sent')) {
-            bg = 'rgba(16, 185, 129, 0.16)';
-            border = '1px solid rgba(16, 185, 129, 0.28)';
-            color = '#34d399';
+            bg = 'rgba(236, 253, 245, 0.95)';
+            border = '1px solid rgba(16, 185, 129, 0.38)';
+            color = '#065f46';
             icon = '✅';
-        } else if (lowerMsg.includes('error') || lowerMsg.includes('failed') || lowerMsg.includes('❌') || lowerMsg.includes('insufficient') || lowerMsg.includes('invalid') || lowerMsg.includes('missing') || lowerMsg.includes('required') || lowerMsg.includes('⚠️')) {
-            bg = 'rgba(239, 68, 68, 0.16)';
-            border = '1px solid rgba(239, 68, 68, 0.28)';
-            color = '#f87171';
+        } else if (lowerMsg.includes('error') || lowerMsg.includes('failed') || lowerMsg.includes('not be') || lowerMsg.includes('❌') || lowerMsg.includes('insufficient') || lowerMsg.includes('invalid') || lowerMsg.includes('missing') || lowerMsg.includes('required') || lowerMsg.includes('⚠️')) {
+            bg = 'rgba(255, 241, 242, 0.96)';
+            border = '1px solid rgba(239, 68, 68, 0.38)';
+            color = '#991b1b';
             icon = '⚠️';
         }
 
@@ -691,25 +693,25 @@ const VibeUI = {
             background: ${bg};
             border: ${border};
             color: ${color};
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
-            font-size: 0.9rem;
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
+            font-size: 0.88rem;
             font-weight: 600;
-            border-radius: 14px;
-            padding: 14px 24px;
+            border-radius: 16px;
+            padding: 13px 18px;
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             gap: 10px;
             font-family: inherit;
             width: 100%;
             pointer-events: auto;
             opacity: 0;
             transform: translateY(20px);
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         `;
 
-        toast.innerHTML = `<span style="font-size:1.1rem;flex-shrink:0;">${icon}</span> <span style="line-height:1.4;">${escapeHtml(msg)}</span>`;
+        toast.innerHTML = `<span style="font-size:1.05rem;flex-shrink:0;line-height:1.35;">${icon}</span> <span style="line-height:1.45;">${escapeHtml(cleanedMsg || rawMsg)}</span>`;
         container.appendChild(toast);
 
         // Animate entrance
@@ -718,18 +720,18 @@ const VibeUI = {
             toast.style.transform = 'translateY(0)';
         }, 30);
 
-        // Auto-dismiss exactly 3 seconds (3000ms) after it appears
+        // Auto-dismiss after reading time
+        const dismissMs = (cleanedMsg.length > 75 || icon === '⚠️') ? 4800 : 3200;
         setTimeout(() => {
             toast.style.opacity = '0';
-            toast.style.transform = 'translateY(-20px)';
-            // Remove from DOM after fade-out transition completes
+            toast.style.transform = 'translateY(-16px)';
             setTimeout(() => {
                 toast.remove();
                 if (container.children.length === 0) {
                     container.remove();
                 }
             }, 400);
-        }, 3000);
+        }, dismissMs);
     },
     showConfirm: (message, onConfirm, onCancel) => {
         let overlay = document.getElementById('global-confirm-modal');

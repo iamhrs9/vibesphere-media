@@ -29,15 +29,16 @@
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-T2S183WP4V"></script>
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-T2S183WP4V');
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-T2S183WP4V');
     </script>
     <script src="/js/ga-events.js" defer></script>
 
     <link rel="preload" as="image" href="/logo.webp">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/css/home-glass.css?v=21">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     <link rel="icon" type="image/png" href="vibeicon.png">
@@ -79,8 +80,7 @@
     </script>
 </head>
 
-<body>
-
+<body class="home-glass-v2">
 
     <div class="glass-ai-btn" onclick="toggleChat()">
         <i class="ri-robot-2-line"></i>
@@ -108,21 +108,22 @@
 
             <ul class="nav-links" id="nav-menu">
                 <li><a href="/" class="active">Home</a></li>
-                <li><a href="/about.html">About</a></li>
-                <li><a href="/services.html">Services</a></li>
-                <li><a href="/packages.html">Packages</a></li>
-                <li><a href="/contact.html">Contact</a></li>
-                <li><a href="/blog.html">Blog</a></li>
-                <li class="smm-mobile-li"><a href="/vibesmm" class="btn-smm"><i class="ri-rocket-line"></i> Boost Socials</a></li>
+                <li><a href="/about">About</a></li>
+                <li><a href="/services">Services</a></li>
+                <li><a href="/packages">Packages</a></li>
+                <li><a href="/contact">Contact</a></li>
+                <li><a href="/blog">Blog</a></li>
+                <li class="smm-mobile-li"><a href="/vibesmm" class="btn-smm"><i class="ri-rocket-line"></i> Boost
+                        Socials</a></li>
             </ul>
 
             <div class="nav-actions">
-                <a href="/cart.html" class="cart-btn" title="Your Cart">
+                <a href="/cart" class="cart-btn" title="Your Cart">
                     <i class="ri-shopping-cart-line"></i>
                     <span class="cart-badge" id="cart-count">0</span>
                 </a>
 
-                <a href="/login.html" id="nav-login-btn" class="btn-login">Login</a>
+                <a href="/login" id="nav-login-btn" class="btn-login">Login</a>
 
                 <div id="user-profile" class="account-dropdown-wrapper" style="display: none;">
                     <div class="account-trigger" id="account-trigger">
@@ -130,7 +131,7 @@
                         <i class="ri-arrow-down-s-line"></i>
                     </div>
                     <div class="dropdown-menu hidden" id="account-menu">
-                        <a href="/dashboard.html" class="dropdown-item">
+                        <a href="/dashboard" class="dropdown-item">
                             <i class="ri-dashboard-line"></i> Dashboard
                         </a>
                         <a href="#" class="dropdown-item logout" id="logoutBtn">
@@ -148,320 +149,427 @@
 
     <section class="home" id="home">
         <div class="home-content">
-            <h1>We Grow Brands With <br> <span>Smart Digital Strategies.</span></h1>
-            <p>VibeSphere Media helps brands scale through design, data & performance.</p>
+            <div class="hero-accent-line"></div>
+            <h1>We Grow Brands <br>With <span>Smart Digital Strategies.</span></h1>
+            <p>VibeSphere Media helps brands scale through design, data &amp; performance.</p>
 
             <div class="buttons">
-                <a href="/packages" class="btn-primary">Get Started</a>
-                <a href="services" class="btn-secondary">View Services</a>
+                <a href="/packages" class="btn-ref-primary">Get Started <i class="ri-arrow-right-line"></i></a>
+                <a href="/services" class="btn-ref-glass">
+                    <span class="play-dot"><i class="ri-play-fill"></i></span>
+                    View Services
+                </a>
             </div>
 
             <div class="scroll-down">
+                <span class="scroll-mouse"></span>
                 <span>Scroll Down</span>
-                <i class="ri-arrow-down-line"></i>
             </div>
         </div>
 
         <div class="home-image">
-            <div class="growth-engine">
-                <!-- Outer ring segments (SVG arcs) -->
-                <svg class="ge-ring" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
-                    <defs>
-                        <linearGradient id="grad-strategy" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" style="stop-color:#4f46e5" />
-                            <stop offset="100%" style="stop-color:#6366f1" />
-                        </linearGradient>
-                        <linearGradient id="grad-growth" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" style="stop-color:#06b6d4" />
-                            <stop offset="100%" style="stop-color:#22d3ee" />
-                        </linearGradient>
-                        <linearGradient id="grad-revenue" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" style="stop-color:#10b981" />
-                            <stop offset="100%" style="stop-color:#34d399" />
-                        </linearGradient>
-                        <linearGradient id="grad-analytics" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" style="stop-color:#8b5cf6" />
-                            <stop offset="100%" style="stop-color:#a78bfa" />
-                        </linearGradient>
-                        <filter id="ge-shadow" x="-20%" y="-20%" width="140%" height="140%">
-                            <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="rgba(0,0,0,0.15)" />
-                        </filter>
-                    </defs>
-
-                    <!-- Background track -->
-                    <circle cx="200" cy="200" r="155" fill="none" stroke="#e5e7eb" stroke-width="40" opacity="0.4" />
-
-                    <!-- Strategy arc (top-left) -->
-                    <path d="M200,45 A155,155 0 0,1 355,200" fill="none" stroke="url(#grad-strategy)" stroke-width="42"
-                        stroke-linecap="round" filter="url(#ge-shadow)" class="ge-arc ge-arc-1" />
-                    <!-- Growth arc (top-right) -->
-                    <path d="M355,200 A155,155 0 0,1 200,355" fill="none" stroke="url(#grad-growth)" stroke-width="42"
-                        stroke-linecap="round" filter="url(#ge-shadow)" class="ge-arc ge-arc-2" />
-                    <!-- Revenue arc (bottom-right) -->
-                    <path d="M200,355 A155,155 0 0,1 45,200" fill="none" stroke="url(#grad-revenue)" stroke-width="42"
-                        stroke-linecap="round" filter="url(#ge-shadow)" class="ge-arc ge-arc-3" />
-                    <!-- Analytics arc (bottom-left) -->
-                    <path d="M45,200 A155,155 0 0,1 200,45" fill="none" stroke="url(#grad-analytics)" stroke-width="42"
-                        stroke-linecap="round" filter="url(#ge-shadow)" class="ge-arc ge-arc-4" />
-
-                    <!-- Arrow indicators on arcs -->
-                    <polygon points="340,116 352,108 344,126" fill="white" opacity="0.9" class="ge-arrow" />
-                    <polygon points="288,340 300,348 284,348" fill="white" opacity="0.9" class="ge-arrow" />
-                    <polygon points="60,284 52,292 56,274" fill="white" opacity="0.9" class="ge-arrow" />
-                    <polygon points="112,60 108,48 124,56" fill="white" opacity="0.9" class="ge-arrow" />
-
-                    <!-- Arc labels -->
-                    <text x="310" y="130" fill="white" font-size="16" font-weight="700" font-family="Outfit, sans-serif"
-                        transform="rotate(40, 310, 130)">Strategy</text>
-                    <text x="310" y="310" fill="white" font-size="16" font-weight="700" font-family="Outfit, sans-serif"
-                        transform="rotate(-40, 310, 310)">Growth</text>
-                    <text x="62" y="310" fill="white" font-size="16" font-weight="700" font-family="Outfit, sans-serif"
-                        transform="rotate(40, 62, 310)">Revenue</text>
-                    <text x="62" y="130" fill="white" font-size="16" font-weight="700" font-family="Outfit, sans-serif"
-                        transform="rotate(-40, 62, 130)">Analytics</text>
+            <div class="hero-analytics-scene">
+                <div class="hero-ambient-aura"></div>
+                <svg class="hero-orbit-svg" viewBox="0 0 540 380" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="270" cy="195" rx="235" ry="110" transform="rotate(-14 270 195)"
+                        stroke="rgba(139,92,246,0.26)" stroke-width="1.5" />
+                    <circle cx="48" cy="240" r="4" fill="#a78bfa" />
+                    <circle cx="490" cy="145" r="4" fill="#818cf8" />
                 </svg>
 
-                <!-- Center hub -->
-                <div class="ge-center">
-                    <span class="ge-brand">VibeSphere Media</span>
-                    <strong class="ge-title">Growth Engine</strong>
-                    <p class="ge-stat"><span>25%</span> Higher Lead Growth</p>
-                    <div class="ge-play">
-                        <i class="ri-play-fill"></i>
-                    </div>
+                <div class="hero-float-pill">
+                    <i class="ri-line-chart-fill"></i>
+                    <span>Grow Faster</span>
                 </div>
 
-                <!-- Small floating icons around the ring -->
-                <div class="ge-icon ge-icon-1"><i class="ri-bar-chart-2-line"></i></div>
-                <div class="ge-icon ge-icon-2"><i class="ri-global-line"></i></div>
-                <div class="ge-icon ge-icon-3"><i class="ri-line-chart-line"></i></div>
-                <div class="ge-icon ge-icon-4"><i class="ri-code-s-slash-line"></i></div>
+                <div class="hero-mini-tile left">
+                    <i class="ri-bar-chart-grouped-line"></i>
+                </div>
 
-                <!-- Orbital connector lines with animated dots -->
-                <div class="ge-connector ge-conn-1"></div>
-                <div class="ge-connector ge-conn-2"></div>
-                <div class="ge-connector ge-conn-3"></div>
-                <div class="ge-connector ge-conn-4"></div>
+                <div class="hero-growth-card">
+                    <div class="hero-growth-label">Your Growth</div>
+                    <div class="hero-growth-stat">
+                        +248% <i class="ri-arrow-right-up-line up-arrow"></i>
+                    </div>
+                    <svg viewBox="0 0 270 96" fill="none" xmlns="http://www.w3.org/2000/svg"
+                        style="width:100%;height:90px;display:block;">
+                        <defs>
+                            <linearGradient id="growthAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.28" />
+                                <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0" />
+                            </linearGradient>
+                        </defs>
+                        <path
+                            d="M6 82 C 42 78, 55 58, 92 60 C 128 62, 145 34, 184 36 C 216 38, 232 16, 260 12 L 260 92 L 6 92 Z"
+                            fill="url(#growthAreaGrad)" />
+                        <path d="M6 82 C 42 78, 55 58, 92 60 C 128 62, 145 34, 184 36 C 216 38, 232 16, 260 12"
+                            stroke="#6c4cf6" stroke-width="3" stroke-linecap="round" />
+                        <circle cx="184" cy="36" r="5" fill="#6c4cf6" stroke="#ffffff" stroke-width="2" />
+                        <circle cx="260" cy="12" r="5.5" fill="#4f46e5" stroke="#ffffff" stroke-width="2" />
+                    </svg>
+                </div>
 
-                <!-- Animated dot nodes -->
-                <div class="ge-dot ge-dot-1"></div>
-                <div class="ge-dot ge-dot-2"></div>
-                <div class="ge-dot ge-dot-3"></div>
-                <div class="ge-dot ge-dot-4"></div>
+                <div class="hero-bar-tile" aria-hidden="true">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+
+                <div class="hero-mini-tile right">&lt;/&gt;</div>
             </div>
         </div>
     </section>
 
-    <section class="about" id="about">
-        <div class="about-text">
-            <h2>We Don't Follow Trends. <br> We Build Them.</h2>
-            <div class="divider"></div>
+    <section class="platform-trust-strip" id="platformTrustStrip" aria-label="Platforms and technologies we power">
+        <p class="platform-trust-kicker">Powering Brands &amp; Creators Across</p>
+        <div class="platform-trust-row">
+            <span class="platform-chip"><i class="ri-instagram-line"></i> Instagram Growth</span>
+            <span class="platform-chip"><i class="ri-youtube-line"></i> YouTube Scale</span>
+            <span class="platform-chip"><i class="ri-megaphone-line"></i> Meta &amp; Google Ads</span>
+            <span class="platform-chip"><i class="ri-search-eye-line"></i> SEO Optimization</span>
+            <span class="platform-chip"><i class="ri-shopping-bag-3-line"></i> Shopify &amp; E-Com</span>
+            <span class="platform-chip"><i class="ri-code-s-slash-line"></i> React &amp; Node.js</span>
+            <span class="platform-chip"><i class="ri-secure-payment-line"></i> App &amp; Web Payment Integration</span>
         </div>
-
-        <div class="about-card">
-            <h3>Founded in 2022</h3>
-            <ul>
-                <li><i class="ri-checkbox-circle-fill"></i> Results-Driven Approach</li>
-                <li><i class="ri-checkbox-circle-fill"></i> Your Success is Our Mission</li>
-            </ul>
-        </div>
-        <div> <a href="/about.html" class="btn-about">Read About Us &rarr;</a></div>
     </section>
 
-    <section class="services" id="services">
-        <h4 class="section-title">SERVICES SECTION</h4>
+    <section class="ref-services-section" id="services">
+        <span class="ref-pill-eyebrow"><i class="ri-sparkling-2-fill"></i> Our Services</span>
+        <h2 class="ref-section-title">Services <span>We Offer</span></h2>
+        <p class="ref-section-sub">Modern solutions for your brand's growth.</p>
 
-        <div class="services-container">
-            <div class="service-box">
-                <div class="icon-bg"><i class="ri-bar-chart-grouped-line"></i></div>
-                <h3>Performance Marketing</h3>
-                <p>Boost your sales with data-driven agility.</p>
-            </div>
-            <div class="service-box">
-                <div class="icon-bg"><i class="ri-rocket-line"></i></div>
-                <h3>Social Media Growth</h3>
-                <p>Preventing pageting and products.</p>
-            </div>
-            <div class="service-box">
-                <div class="icon-bg"><i class="ri-brush-line"></i></div>
-                <h3>Branding & Identity</h3>
-                <p>Destination media and design complement.</p>
-            </div>
-            <div class="service-box">
-                <div class="icon-bg"><i class="ri-computer-line"></i></div>
-                <h3>Website Development</h3>
-                <p>Modern, fast, and clean code solutions.</p>
-            </div>
-            <div class="service-box">
-                <div class="icon-bg"><i class="ri-video-add-line"></i></div>
-                <h3>Content Creation</h3>
-                <p>High retention editing for Reels & Ads.</p>
-            </div>
-            <div class="service-box">
-                <div class="icon-bg"><i class="ri-line-chart-line"></i></div>
-                <h3>Analytics & CRO</h3>
-                <p>Profit focused digital optimization.</p>
-            </div>
+        <div class="ref-services-grid">
+            <a href="/services" class="ref-service-card">
+                <div class="ref-svc-icon"><i class="ri-bar-chart-grouped-line"></i></div>
+                <div class="ref-svc-copy">
+                    <h3>Performance Marketing</h3>
+                    <p>Boost your sales with data-driven agility.</p>
+                </div>
+                <i class="ri-arrow-right-line ref-svc-arrow"></i>
+            </a>
+
+            <a href="/vibesmm" class="ref-service-card">
+                <div class="ref-svc-icon"><i class="ri-rocket-line"></i></div>
+                <div class="ref-svc-copy">
+                    <h3>Social Media Growth</h3>
+                    <p>Consistent organic reach and creator growth.</p>
+                </div>
+                <i class="ri-arrow-right-line ref-svc-arrow"></i>
+            </a>
+
+            <a href="/services" class="ref-service-card">
+                <div class="ref-svc-icon"><i class="ri-brush-line"></i></div>
+                <div class="ref-svc-copy">
+                    <h3>Branding &amp; Identity</h3>
+                    <p>Memorable design and modern brand systems.</p>
+                </div>
+                <i class="ri-arrow-right-line ref-svc-arrow"></i>
+            </a>
+
+            <a href="/packages" class="ref-service-card">
+                <div class="ref-svc-icon"><i class="ri-computer-line"></i></div>
+                <div class="ref-svc-copy">
+                    <h3>Website Development</h3>
+                    <p>Fast, SEO-optimized and mobile ready websites.</p>
+                </div>
+                <i class="ri-arrow-right-line ref-svc-arrow"></i>
+            </a>
         </div>
-        <div style="margin-top: 30px;">
-            <a href="/services.html" class="btn-about">Explore All Services &rarr;</a>
     </section>
 
-    <section class="web-dev-section" style="background: #ffffff; padding-top: 80px;">
-
-        <div class="web-header">
-            <span class="badge-pill" style="background: #ede9fe; color: #6B46C1;">MOST POPULAR</span>
-            <h2 style="font-size: 2.5rem; color: #333; margin: 15px 0 10px 0; font-weight: 700;">
-                Let's Talk <span style="color: #6B46C1;">Growth.</span>
-            </h2>
-            <p
-                style="color: #666; font-size: 1.1rem; margin-bottom: 40px; max-width: 600px; margin-left: auto; margin-right: auto;">
-                Ready to explode your reach? Choose a plan that fits your goal.
-            </p>
+    <section class="industries-section" id="industriesGrid" aria-label="Industries we serve">
+        <div class="industries-head">
+            <span class="ref-pill-eyebrow"><i class="ri-compass-3-line"></i> Who We Help</span>
+            <h2 class="ref-section-title">Built For <span>Every Growth Stage</span></h2>
         </div>
 
-        <div class="web-grid">
+        <div class="industries-grid">
+            <a href="/vibesmm" class="industry-glass-tile">
+                <span class="industry-icon"><i class="ri-vidicon-line"></i></span>
+                <h3>Creators &amp; Influencers</h3>
+                <p>Password-free Instagram &amp; YouTube reach with steady engagement.</p>
+                <span class="industry-go">Explore VibeSMM <i class="ri-arrow-right-line"></i></span>
+            </a>
 
-            <div class="web-card basic">
-                <div class="card-icon"><i class="ri-image-edit-line"></i></div>
-                <h4>Essential Package</h4>
-                <div class="web-price" id="price-essential">₹1,499 <span class="duration">/ Month</span></div>
-                <ul class="features">
-                    <li><i class="ri-check-line"></i> 4-5 High-Quality Posts/mo</li>
-                    <li><i class="ri-play-circle-line"></i> 1-2 Reels (Basic Editing)</li>
-                    <li><i class="ri-account-circle-line"></i> Profile Setup & Hashtags</li>
-                </ul>
-                <button class="btn-web outline" onclick="window.location.href='packages.html'">View Details</button>
-            </div>
+            <a href="/packages" class="industry-glass-tile">
+                <span class="industry-icon"><i class="ri-shopping-bag-3-line"></i></span>
+                <h3>D2C &amp; E-Commerce</h3>
+                <p>High-converting product pages, SEO &amp; seamless checkout funnels.</p>
+                <span class="industry-go">View Packages <i class="ri-arrow-right-line"></i></span>
+            </a>
 
-            <div class="web-card business">
-                <span class="popular-tag">BEST SELLER</span>
-                <div class="card-icon"><i class="ri-rocket-2-line"></i></div>
-                <h4>Growth Package</h4>
-                <div class="web-price" id="price-growth">₹5,999 <span class="duration">/ Month</span></div>
-                <ul class="features">
-                    <li><i class="ri-check-double-line"></i> 15 Posts (Static & Carousels)</li>
-                    <li><i class="ri-movie-line"></i> 5-6 Reels (Pro Editing)</li>
-                    <li><i class="ri-history-line"></i> 2-3 Story Updates/week</li>
-                </ul>
-                <button class="btn-web filled" onclick="window.location.href='packages.html'">Get Started</button>
-            </div>
+            <a href="/services" class="industry-glass-tile">
+                <span class="industry-icon"><i class="ri-smartphone-line"></i></span>
+                <h3>Apps &amp; SaaS Startups</h3>
+                <p>App &amp; web payment gateway integration with Razorpay, PhonePe &amp; UPI.</p>
+                <span class="industry-go">See Tech Stack <i class="ri-arrow-right-line"></i></span>
+            </a>
 
-            <div class="web-card store">
-                <div class="card-icon"><i class="ri-vip-crown-line"></i></div>
-                <h4>Pro Package</h4>
-                <div class="web-price" id="price-pro">₹9,999 <span class="duration">/ Month</span></div>
-                <ul class="features">
-                    <li><i class="ri-gallery-upload-line"></i> 20 Posts (Carousels & Custom)</li>
-                    <li><i class="ri-video-upload-line"></i> 8-10 Reels (Advanced)</li>
-                    <li><i class="ri-message-2-line"></i> Daily Story & DM Replies</li>
-                </ul>
-                <button class="btn-web outline" onclick="window.location.href='packages.html'">View Details</button>
-            </div>
-
+            <a href="/contact" class="industry-glass-tile">
+                <span class="industry-icon"><i class="ri-store-2-line"></i></span>
+                <h3>Local &amp; Service Brands</h3>
+                <p>Custom business websites &amp; WhatsApp inquiry automation.</p>
+                <span class="industry-go">Get Custom Quote <i class="ri-arrow-right-line"></i></span>
+            </a>
         </div>
+    </section>
 
-        <div style="margin-top: 50px; display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;">
-            <a href="/packages" style="text-decoration: none;">
-                <button
-                    style="background: #333; color: white; border: none; padding: 12px 25px; border-radius: 50px; font-weight: bold; cursor: pointer;">
-                    View All Packages &rarr;
-                </button>
+    <section class="why-banner-wrap" id="about">
+        <div class="why-banner-card">
+            <div class="why-banner-left">
+                <span class="ref-pill-eyebrow"><i class="ri-checkbox-circle-fill"></i> Why Choose Us?</span>
+                <h2>Let's Build Something <br>Extraordinary <span>Together.</span></h2>
+                <p>Trusted by creators, businesses and brands worldwide.</p>
+                <a href="/about" class="why-learn-btn">Learn More <i class="ri-arrow-right-line"></i></a>
+            </div>
+
+            <div class="why-stat-col">
+                <i class="ri-group-line"></i>
+                <strong id="dynamicCount">1200+</strong>
+                <span>Happy Clients</span>
+            </div>
+
+            <div class="why-stat-col">
+                <i class="ri-star-line"></i>
+                <strong id="dynamicAvg">4.9/5</strong>
+                <span>Average Rating</span>
+            </div>
+
+            <div class="why-stat-col">
+                <i class="ri-customer-service-2-line"></i>
+                <strong>24/7</strong>
+                <span>WhatsApp Support</span>
+            </div>
+
+            <div class="why-orb-decor" aria-hidden="true"></div>
+        </div>
+    </section>
+
+    <!-- #9 Popular Packages (Saved for later: uncomment section and loadHomeFeaturedPackages() to enable)
+    <section class="home-packages-section" id="featuredPackages" aria-label="Popular packages">
+        <div class="home-blogs-head">
+            <div>
+                <span class="ref-pill-eyebrow"><i class="ri-vip-crown-line"></i> Transparent Plans</span>
+                <h2 class="ref-section-title">Popular <span>Growth Packages</span></h2>
+                <p class="ref-section-sub">Ready-to-launch plans for websites, branding &amp; digital scaling.</p>
+            </div>
+            <a href="/packages" class="btn-ref-glass home-blogs-all-btn">
+                View All Packages <i class="ri-arrow-right-line"></i>
             </a>
         </div>
 
-    </section>
-
-
-    <section class="web-dev-section" style="background: #f8fafc; border-top: 1px solid #eee;">
-
-        <div class="web-header">
-            <span class="badge-pill" style="background: #e0f2fe; color: #0284c7;">HIGH DEMAND</span>
-            <h2 style="font-size: 2.5rem; color: #333; margin: 15px 0 10px 0; font-weight: 700;">
-                Website <span style="color: #0284c7;">Development</span>
-            </h2>
-            <p style="color: #666; font-size: 1.1rem; margin-bottom: 40px;">
-                Fast, SEO-Optimized & Mobile Ready Websites.
-            </p>
-        </div>
-
-        <div class="web-grid">
-
-            <div class="web-card basic">
-                <div class="card-icon"><i class="ri-layout-2-line"></i></div>
-                <h4>Portfolio / Landing</h4>
-                <div class="web-price" id="price-webBasic">₹4,999 <span class="duration">/ One Time</span></div>
-                <ul class="features">
-                    <li><i class="ri-check-line"></i> 1-5 Page Website</li>
-                    <li><i class="ri-smartphone-line"></i> Mobile Responsive</li>
-                    <!-- <li><i class="ri-whatsapp-line"></i> WhatsApp Chat Button</li> --> <!-- need to update -->
-                    <li><i class="ri-server-line"></i> Free Hosting (1 Year)</li>
-                </ul>
-                <button class="btn-web outline" onclick="window.location.href='packages.html'">Choose Plan</button>
+        <div class="home-packages-grid" id="homePackagesGrid">
+            <div class="home-package-card home-blog-skeleton" aria-hidden="true">
+                <div class="home-blog-body">
+                    <div class="home-blog-line-skel short"></div>
+                    <div class="home-blog-line-skel"></div>
+                    <div class="home-blog-line-skel mid"></div>
+                </div>
             </div>
-
-            <div class="web-card business">
-                <span class="popular-tag">BEST VALUE</span>
-                <div class="card-icon"><i class="ri-briefcase-4-line"></i></div>
-                <h4>Business / Corporate</h4>
-                <div class="web-price" id="price-webBusiness">₹14,999 <span class="duration">/ One Time</span></div>
-                <ul class="features">
-                    <li><i class="ri-check-double-line"></i> 8-12 Pages Design</li>
-                    <li><i class="ri-search-eye-line"></i> SEO Setup (Google Ranking)</li>
-                    <li><i class="ri-admin-line"></i> Admin Panel (Easy Edit)</li>
-                    <li><i class="ri-mail-send-line"></i> Professional Email</li>
-                </ul>
-                <button class="btn-web filled" onclick="window.location.href='packages.html'">Get Started</button>
+            <div class="home-package-card home-blog-skeleton" aria-hidden="true">
+                <div class="home-blog-body">
+                    <div class="home-blog-line-skel short"></div>
+                    <div class="home-blog-line-skel"></div>
+                    <div class="home-blog-line-skel mid"></div>
+                </div>
             </div>
-
-            <div class="web-card store">
-                <div class="card-icon"><i class="ri-store-2-line"></i></div>
-                <h4>E-commerce Store</h4>
-                <div class="web-price" id="price-webStore">₹24,999 <span class="duration">/ One Time</span></div>
-                <ul class="features">
-                    <li><i class="ri-shopping-cart-2-line"></i> Online Store (50 Products)</li>
-                    <li><i class="ri-secure-payment-line"></i> Payment Gateway Setup</li>
-                    <li><i class="ri-truck-line"></i> Order Tracking System</li>
-                    <li><i class="ri-customer-service-2-line"></i> 1 Month Free Support</li>
-                </ul>
-                <button class="btn-web outline" onclick="window.location.href='packages.html'">Choose Plan</button>
+            <div class="home-package-card home-blog-skeleton" aria-hidden="true">
+                <div class="home-blog-body">
+                    <div class="home-blog-line-skel short"></div>
+                    <div class="home-blog-line-skel"></div>
+                    <div class="home-blog-line-skel mid"></div>
+                </div>
             </div>
-
         </div>
     </section>
+    -->
 
+    <section class="results-bento-section" id="clientResults" aria-label="Proven client results">
+        <div class="results-bento-head">
+            <span class="ref-pill-eyebrow"><i class="ri-award-fill"></i> Proven Results</span>
+            <h2 class="ref-section-title">Real Outcomes We <span>Delivered</span></h2>
+            <p class="ref-section-sub">Verified growth, seamless checkout stacks, and fast web engineering across brands &amp; creators.</p>
+        </div>
 
+        <div class="results-bento-grid">
+            <div class="result-glass-card">
+                <div class="result-top-row">
+                    <span class="result-niche-pill"><i class="ri-instagram-line"></i> Creators &amp; D2C</span>
+                    <span class="result-time-chip">90 Days</span>
+                </div>
+                <div class="result-metric">+185% <span>Organic Reach</span></div>
+                <p>Structured Reels storytelling paired with targeted growth campaigns turned stagnant profiles into daily lead magnets.</p>
+            </div>
+
+            <div class="result-glass-card">
+                <div class="result-top-row">
+                    <span class="result-niche-pill"><i class="ri-secure-payment-line"></i> App &amp; Web Payments</span>
+                    <span class="result-time-chip">Live Sync</span>
+                </div>
+                <div class="result-metric">99.4% <span>Checkout Success</span></div>
+                <p>Integrated UPI QR, Razorpay, PhonePe &amp; Wallet systems into custom web and mobile apps with instant webhook verification.</p>
+            </div>
+
+            <div class="result-glass-card">
+                <div class="result-top-row">
+                    <span class="result-niche-pill"><i class="ri-flashlight-line"></i> Web &amp; SEO</span>
+                    <span class="result-time-chip">Under 1.2s Load</span>
+                </div>
+                <div class="result-metric">3.2x <span>Lead Conversion</span></div>
+                <p>Redesigned conversion funnels, SEO architecture &amp; WhatsApp inquiry automation for modern clinics, SaaS &amp; D2C stores.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="quick-brief-section" id="instantBriefBar" aria-label="Quick WhatsApp strategy request">
+        <div class="quick-brief-card">
+            <div class="quick-brief-head">
+                <span class="ref-pill-eyebrow"><i class="ri-whatsapp-line"></i> Free 1-on-1 Roadmap</span>
+                <h3>Tell Us What You Need &amp; Get an Instant Reply</h3>
+            </div>
+
+            <div class="quick-goal-chips" role="group" aria-label="Select service interest">
+                <button type="button" class="quick-goal-chip active" data-goal="Website Development" onclick="selectQuickGoal(this)">
+                    <i class="ri-code-s-slash-line"></i> Website Dev
+                </button>
+                <button type="button" class="quick-goal-chip" data-goal="App &amp; Web Payment Integration" onclick="selectQuickGoal(this)">
+                    <i class="ri-secure-payment-line"></i> Payment Integration
+                </button>
+                <button type="button" class="quick-goal-chip" data-goal="Social Media Growth" onclick="selectQuickGoal(this)">
+                    <i class="ri-rocket-line"></i> Social Growth
+                </button>
+                <button type="button" class="quick-goal-chip" data-goal="SEO &amp; Performance Ads" onclick="selectQuickGoal(this)">
+                    <i class="ri-bar-chart-grouped-line"></i> SEO &amp; Ads
+                </button>
+            </div>
+
+            <div class="quick-brief-row">
+                <input type="text" id="quickBriefNote" class="quick-brief-input"
+                    placeholder="Optional: Share your website, app, or Instagram link...">
+                <button type="button" class="quick-brief-btn" onclick="sendQuickWhatsAppBrief()">
+                    <i class="ri-whatsapp-line"></i> Get Free Roadmap
+                </button>
+            </div>
+        </div>
+    </section>
 
     <section class="reviews" id="reviews">
         <div class="review-header">
-            <span class="badge-pill">WALL OF LOVE</span>
-            <h2>Trusted by <span class="highlight">Creators Like You.</span></h2>
+            <span class="ref-pill-eyebrow"><i class="ri-chat-smile-3-fill"></i> Testimonials</span>
+            <h2>Trusted by <span class="highlight">Creators</span> Like You.</h2>
             <p>See what the community is saying in real-time!</p>
 
-            <button onclick="openReviewModal()" class="btn-primary" style="margin-top: 10px;">
-                <i class="ri-edit-box-line"></i> Write a Review
+            <button onclick="openReviewModal()" class="btn-ref-glass" style="cursor:pointer;margin-top:4px;">
+                <i class="ri-edit-box-line" style="color:#6c4cf6;"></i> Write a Review
             </button>
         </div>
 
-        <div class="marquee-container">
-            <div class="marquee-track" id="reviewTrack">
-                <div class="loading-text">Loading Reviews...</div>
+        <div class="reviews-carousel-shell">
+            <button type="button" class="review-nav-arrow" onclick="scrollReviewsCarousel(-1)"
+                aria-label="Previous reviews">
+                <i class="ri-arrow-left-s-line"></i>
+            </button>
+            <div class="marquee-container" id="reviewCarouselViewport">
+                <div class="marquee-track" id="reviewTrack">
+                    <div class="live-review-card">
+                        <p>Loading Reviews...</p>
+                    </div>
+                </div>
             </div>
+            <button type="button" class="review-nav-arrow" onclick="scrollReviewsCarousel(1)" aria-label="Next reviews">
+                <i class="ri-arrow-right-s-line"></i>
+            </button>
+        </div>
+    </section>
+
+    <section class="home-blogs-section" id="latestBlogs" aria-label="Latest growth insights">
+        <div class="home-blogs-head">
+            <div>
+                <span class="ref-pill-eyebrow"><i class="ri-article-line"></i> Growth Playbooks</span>
+                <h2 class="ref-section-title">Latest <span>Insights &amp; Guides</span></h2>
+                <p class="ref-section-sub">Fresh playbooks on Instagram growth, fast web engineering &amp; checkout optimization.</p>
+            </div>
+            <a href="/blog" class="btn-ref-glass home-blogs-all-btn">
+                All Articles <i class="ri-arrow-right-line"></i>
+            </a>
         </div>
 
-        <div class="trust-bar">
-            <div class="trust-item">
-                <h2 id="dynamicAvg">4.9/5</h2>
-                <p>Average Rating</p>
+        <div class="home-blogs-grid" id="homeBlogGrid">
+            <div class="home-blog-card home-blog-skeleton" aria-hidden="true">
+                <div class="home-blog-thumb-skeleton"></div>
+                <div class="home-blog-body">
+                    <div class="home-blog-line-skel short"></div>
+                    <div class="home-blog-line-skel"></div>
+                    <div class="home-blog-line-skel mid"></div>
+                </div>
             </div>
-            <div class="trust-item">
-                <h2 id="dynamicCount">1200+</h2>
-                <p>Happy Clients</p>
+            <div class="home-blog-card home-blog-skeleton" aria-hidden="true">
+                <div class="home-blog-thumb-skeleton"></div>
+                <div class="home-blog-body">
+                    <div class="home-blog-line-skel short"></div>
+                    <div class="home-blog-line-skel"></div>
+                    <div class="home-blog-line-skel mid"></div>
+                </div>
             </div>
-            <div class="trust-item">
-                <h2>24/7</h2>
-                <p>WhatsApp Support</p>
+            <div class="home-blog-card home-blog-skeleton" aria-hidden="true">
+                <div class="home-blog-thumb-skeleton"></div>
+                <div class="home-blog-body">
+                    <div class="home-blog-line-skel short"></div>
+                    <div class="home-blog-line-skel"></div>
+                    <div class="home-blog-line-skel mid"></div>
+                </div>
             </div>
+        </div>
+    </section>
+
+    <section class="home-faq-section" id="homeFaq" aria-label="Frequently asked questions">
+        <div class="home-faq-head">
+            <span class="ref-pill-eyebrow"><i class="ri-question-answer-line"></i> Quick Answers</span>
+            <h2 class="ref-section-title">Frequently Asked <span>Questions</span></h2>
+            <p class="ref-section-sub">Everything you need to know before starting a campaign, website, or payment integration.</p>
+        </div>
+
+        <div class="home-faq-list">
+            <details class="home-faq-item" open>
+                <summary>
+                    <span>Do you ever ask for my Instagram or social account password?</span>
+                    <i class="ri-add-line" aria-hidden="true"></i>
+                </summary>
+                <div class="home-faq-body">
+                    Never. Every social growth and VibeSMM service is 100% password-free — we only require your public profile URL or post link.
+                </div>
+            </details>
+
+            <details class="home-faq-item">
+                <summary>
+                    <span>Can you integrate Razorpay, PhonePe, or UPI into my website or mobile app?</span>
+                    <i class="ri-add-line" aria-hidden="true"></i>
+                </summary>
+                <div class="home-faq-body">
+                    Yes! We handle end-to-end App &amp; Web payment integration — including Razorpay, PhonePe, UPI QR flows, wallet ledgers, and webhook verification — tailored to your tech stack.
+                </div>
+            </details>
+
+            <details class="home-faq-item">
+                <summary>
+                    <span>How fast do VibeSMM and digital service orders start?</span>
+                    <i class="ri-add-line" aria-hidden="true"></i>
+                </summary>
+                <div class="home-faq-body">
+                    Automated VibeSMM orders typically start within minutes after payment confirmation, while custom web engineering and branding timelines are shared upfront (usually 5–10 business days).
+                </div>
+            </details>
+
+            <details class="home-faq-item">
+                <summary>
+                    <span>How do I track orders or reach support if I need help?</span>
+                    <i class="ri-add-line" aria-hidden="true"></i>
+                </summary>
+                <div class="home-faq-body">
+                    Every order status and transaction syncs directly inside your <a href="/dashboard">Client Dashboard</a>, backed by 24/7 WhatsApp support and transparent <a href="/refundpolicy">Refund Policy</a> coverage.
+                </div>
+            </details>
         </div>
     </section>
 
@@ -482,7 +590,8 @@
                 </div>
 
                 <input type="text" id="revName" placeholder="Your Name" required>
-                <input type="text" id="revInsta" placeholder="Role / Business / City (e.g. Founder, D2C Brand)" required>
+                <input type="text" id="revInsta" placeholder="Role / Business / City (e.g. Founder, D2C Brand)"
+                    required>
 
                 <div class="star-rating" id="starContainer">
                     <span onclick="setRating(1)">★</span>
@@ -523,37 +632,44 @@
                 style="margin-top: 10px; background: transparent; border: none; color: #666; cursor: pointer;">Cancel</button>
         </div>
     </div>
-    <footer
-        style="background: #ffffff; color: #333; padding: 40px 5%; text-align: center; border-top: 1px solid #eaeaea; margin-top: 50px;">
-        <div style="margin-bottom: 20px;">
-            <h2 style="color: #333; font-weight: 700; margin-bottom: 5px;">VibeSphere Media</h2>
-            <p style="color: #666; font-size: 0.9rem;">Growing Brands Digitally.</p>
+    <section class="bottom-cta-section" id="bottomCtaStrip" aria-label="Get started with VibeSphere">
+        <div class="bottom-cta-card">
+            <div class="bottom-cta-copy">
+                <span class="ref-pill-eyebrow"><i class="ri-rocket-2-fill"></i> Ready to Launch?</span>
+                <h2>Ready to Scale Your <span>Brand &amp; Tech?</span></h2>
+                <p>Launch a high-converting website, integrate App &amp; Web payments, or boost your social reach today.</p>
+            </div>
+            <div class="bottom-cta-actions">
+                <a href="/contact" class="btn-ref-primary">Start a Project <i class="ri-arrow-right-line"></i></a>
+                <a href="/packages" class="btn-ref-glass"><i class="ri-stack-line" style="color:#6c4cf6;"></i> Explore Packages</a>
+            </div>
+            <div class="bottom-cta-glow" aria-hidden="true"></div>
         </div>
-        <div style="display: flex; justify-content: center; gap: 25px; flex-wrap: wrap; margin-bottom: 25px;">
-            <a href="/" style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">Home</a>
-            <a href="/login" style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">Login</a>
+    </section>
 
-            <a href="/blog" style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">Blog</a>
-
-            <a href="/about" style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">About</a>
-            <a href="privacy-policy.html"
-                style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">Privacy Policy</a>
-            <a href="/terms&conditions"
-                style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">Terms & Conditions</a>
-            <a href="/refundpolicy"
-                style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">Refund Policy</a>
-            <a href="/contact" style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">Contact
-                Support</a>
-            <a href="/verify-staff"
-                style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">Verify Staff</a>
-            <a href="/careers"
-                style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">Careers</a>
-
+    <footer class="ref-footer">
+        <div style="margin-bottom: 12px;">
+            <h2 style="color: #17153b; font-weight: 700; margin-bottom: 4px;">VibeSphere Media</h2>
+            <p style="color: #5a5d7c; font-size: 0.9rem; margin: 0;">Growing Brands Digitally.</p>
         </div>
+        <div class="ref-footer-links">
+            <a href="/">Home</a>
+            <a href="/vibesmm">VibeSMM</a>
+            <a href="/packages">Packages</a>
+            <a href="/services">Services</a>
+            <a href="/login">Login</a>
+            <a href="/blog">Blog</a>
+            <a href="/about">About</a>
+            <a href="/privacy-policy">Privacy Policy</a>
+            <a href="/terms&conditions">Terms &amp; Conditions</a>
+            <a href="/refundpolicy">Refund Policy</a>
+            <a href="/contact">Contact Support</a>
+            <a href="/verify-staff">Verify Staff</a>
+            <a href="/careers">Careers</a>
         </div>
-        <div style="border-top: 1px solid #f0f0f0; padding-top: 20px;">
-            <p style="font-size: 0.8rem; color: #888;">&copy; 2026 VibeSphere Media. All rights reserved.
-                Built with ❤️ by <strong style="color: #101011; font-weight: 600;">VibeSphere Creative Lab</strong>
+        <div style="border-top: 1px solid rgba(108, 76, 246, 0.1); padding-top: 16px;">
+            <p style="font-size: 0.8rem; color: #7b7f9e; margin: 0;">&copy; 2026 VibeSphere Media. All rights reserved.
+                Built with ❤️ by <strong style="color: #17153b; font-weight: 600;">VibeSphere Creative Lab</strong>
             </p>
         </div>
     </footer>
@@ -627,7 +743,8 @@
 
                 if (data.stats) {
                     document.getElementById('dynamicAvg').innerText = data.stats.average + "/5";
-                    document.getElementById('dynamicCount').innerText = data.stats.count + "+";
+                    const cleanCount = String(data.stats.count || '1200+').replace(/\++$/, '');
+                    document.getElementById('dynamicCount').innerText = cleanCount + "+";
                 }
 
                 if (reviews.length === 0) {
@@ -647,7 +764,7 @@
                 let cardsHTML = reviews.map(review => {
                     const initial = (review.name || 'U').charAt(0).toUpperCase();
                     const grad = gradients[initial.charCodeAt(0) % gradients.length];
-                    const avatarHTML = review.avatar 
+                    const avatarHTML = review.avatar
                         ? `<img src="${review.avatar}" class="user-avatar-small" alt="${review.name}" onerror="this.outerHTML='<div class=\\'default-avatar\\' style=\\'background:${grad}\\'>${initial}</div>'">`
                         : `<div class="default-avatar" style="background:${grad}">${initial}</div>`;
 
@@ -666,7 +783,7 @@
 
                 // Seamless infinite loop (duplicate 2x for translateX -50%)
                 track.innerHTML = cardsHTML + cardsHTML;
-                
+
                 // Smooth, calm reading speed (~4 seconds per card)
                 const scrollDuration = Math.max(50, Math.round(reviews.length * 4.5));
                 track.style.animation = `scroll ${scrollDuration}s linear infinite`;
@@ -676,6 +793,11 @@
         function updateCharCount(field) {
             document.getElementById('charCounter').innerText = `${field.value.length} / 200`;
         }
+        function scrollReviewsCarousel(dir) {
+            const vp = document.getElementById('reviewCarouselViewport');
+            if (!vp) return;
+            vp.scrollBy({ left: dir * 310, behavior: 'smooth' });
+        }
         function openReviewModal() { document.getElementById('reviewModal').style.display = 'flex'; }
         function closeReviewModal() { document.getElementById('reviewModal').style.display = 'none'; }
 
@@ -683,6 +805,156 @@
             setRating(5);
             loadReviews();
         };
+
+        function escapeHomeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, function (ch) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+            });
+        }
+
+        async function loadHomeFeaturedPackages() {
+            const section = document.getElementById('featuredPackages');
+            const grid = document.getElementById('homePackagesGrid');
+            if (!section || !grid) return;
+
+            try {
+                const res = await fetch('/api/packages');
+                if (!res.ok) throw new Error('Failed to load packages');
+                const data = await res.json();
+                if (!data || !data.success || !Array.isArray(data.packages)) {
+                    section.style.display = 'none';
+                    return;
+                }
+
+                let list = data.packages.filter(pkg => {
+                    if (!pkg || !pkg._id) return false;
+                    const t = String(pkg.title || '').toLowerCase();
+                    const isSmmRelated = pkg.isSmm || t.includes('smm') || t.includes('social boost') || t.includes('followers') || t.includes('likes');
+                    return !isSmmRelated;
+                });
+
+                list.sort((a, b) => Number(Boolean(b.isPopular || b.isFeatured)) - Number(Boolean(a.isPopular || a.isFeatured)));
+                const topThree = list.slice(0, 3);
+
+                if (topThree.length === 0) {
+                    section.style.display = 'none';
+                    return;
+                }
+
+                grid.innerHTML = topThree.map(pkg => {
+                    const priceVal = Number(pkg.geo?.price || 0);
+                    const currency = pkg.geo?.currency || 'INR';
+                    const symbol = currency === 'INR' ? '₹' : '$';
+                    const suffix = pkg.pricing?.isOneTime ? 'one-time' : '/mo';
+                    const category = escapeHomeHtml(pkg.serviceId?.title || 'Growth Plan');
+                    const title = escapeHomeHtml(pkg.title || 'Package');
+                    const desc = escapeHomeHtml(pkg.description || 'Complete execution with dedicated support and fast turnaround.');
+                    const isPopular = Boolean(pkg.isPopular || pkg.isFeatured);
+                    const features = Array.isArray(pkg.features) ? pkg.features.slice(0, 3) : [];
+                    const featuresHtml = features.length
+                        ? `<ul class="home-pkg-features">${features.map(f => `<li><i class="ri-check-line"></i><span>${escapeHomeHtml(f)}</span></li>`).join('')}</ul>`
+                        : '';
+
+                    return `
+                    <div class="home-package-card ${isPopular ? 'is-popular' : ''}">
+                        <div class="home-pkg-top">
+                            <span class="home-pkg-cat">${category}</span>
+                            ${isPopular ? '<span class="home-pkg-badge">Most Popular</span>' : ''}
+                        </div>
+                        <h3>${title}</h3>
+                        <p class="home-pkg-desc">${desc}</p>
+                        <div class="home-pkg-price">
+                            <span class="amt">${symbol}${priceVal.toLocaleString()}</span>
+                            <span class="suf">${suffix}</span>
+                        </div>
+                        ${featuresHtml}
+                        <a href="/package-detail?packageId=${encodeURIComponent(pkg._id)}" class="home-pkg-btn">
+                            View Details <i class="ri-arrow-right-up-line"></i>
+                        </a>
+                    </div>`;
+                }).join('');
+            } catch (_) {
+                section.style.display = 'none';
+            }
+        }
+
+        async function loadHomeLatestBlogs() {
+            const section = document.getElementById('latestBlogs');
+            const grid = document.getElementById('homeBlogGrid');
+            if (!section || !grid) return;
+
+            try {
+                const res = await fetch('/api/blogs?lang=en', { cache: 'no-store' });
+                if (!res.ok) throw new Error('Failed to load blogs');
+                const data = await res.json();
+                const published = (Array.isArray(data) ? data : []).filter(b => b && b.status !== 'Draft' && b.slug).slice(0, 3);
+
+                if (published.length === 0) {
+                    section.style.display = 'none';
+                    return;
+                }
+
+                const fallbackCover = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ede9fe"/><stop offset="100%" stop-color="#e0f2fe"/></linearGradient></defs><rect width="800" height="440" fill="url(#g)"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#5b3df5" font-family="sans-serif" font-size="26" font-weight="700">VibeSphere Insights</text></svg>');
+
+                grid.innerHTML = published.map(blog => {
+                    let dateStr = 'Recent';
+                    try {
+                        const d = new Date(blog.date);
+                        if (!isNaN(d.getTime())) {
+                            dateStr = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                        }
+                    } catch (_) { }
+
+                    const title = escapeHomeHtml(blog.title || blog.titleHinglish || blog.titleHindi || 'Untitled Article');
+                    const category = escapeHomeHtml(blog.category || 'Growth Guide');
+                    const rawDesc = String(blog.metaDesc || blog.content || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+                    const excerpt = escapeHomeHtml(rawDesc.length > 105 ? rawDesc.slice(0, 102) + '...' : (rawDesc || 'Practical digital growth and web engineering insights from VibeSphere Media.'));
+                    const imgSrc = escapeHomeHtml(blog.image || fallbackCover);
+                    const href = `/blog/${encodeURIComponent(blog.slug)}`;
+
+                    return `
+                    <a href="${href}" class="home-blog-card">
+                        <div class="home-blog-thumb">
+                            <img src="${imgSrc}" referrerpolicy="no-referrer" alt="${title}" loading="lazy" data-fallback="${fallbackCover}" onerror="this.onerror=null;this.src=this.dataset.fallback">
+                        </div>
+                        <div class="home-blog-body">
+                            <div class="home-blog-meta">
+                                <span class="home-blog-cat">${category}</span>
+                                <span class="home-blog-date">${escapeHomeHtml(dateStr)}</span>
+                            </div>
+                            <h3>${title}</h3>
+                            <p>${excerpt}</p>
+                            <span class="home-blog-read">Read Article <i class="ri-arrow-right-line"></i></span>
+                        </div>
+                    </a>`;
+                }).join('');
+            } catch (_) {
+                section.style.display = 'none';
+            }
+        }
+
+        function selectQuickGoal(btn) {
+            if (!btn) return;
+            document.querySelectorAll('#instantBriefBar .quick-goal-chip').forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function sendQuickWhatsAppBrief() {
+            const activeChip = document.querySelector('#instantBriefBar .quick-goal-chip.active');
+            const goal = activeChip ? (activeChip.dataset.goal || activeChip.textContent.trim()) : 'Digital Growth';
+            const noteInput = document.getElementById('quickBriefNote');
+            const note = noteInput ? noteInput.value.trim() : '';
+            const msg = note
+                ? `Hi VibeSphere Media! I'm interested in *${goal}*. Details: ${note}`
+                : `Hi VibeSphere Media! I'm interested in *${goal}* and would like a quick roadmap.`;
+            window.open(`https://wa.me/918302485826?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // #9 Saved for later: uncomment when packages showcase should go live
+            // loadHomeFeaturedPackages();
+            loadHomeLatestBlogs();
+        });
     </script>
     <script>
         // Register Service Worker for Offline Page
@@ -750,8 +1022,8 @@
             }
         }
     </style>
-    <script src="/js/utils/auth.js"></script>
-    <script src="/js/utils/global-ui.js"></script>
+    <script src="/js/utils/auth.js" defer></script>
+    <script src="/js/utils/global-ui.js" defer></script>
 </body>
 
 </html>

@@ -947,9 +947,10 @@
       gtag('config', 'G-T2S183WP4V');
     </script>
     <script src="/js/ga-events.js" defer></script>
+    <link rel="stylesheet" href="/css/home-glass.css?v=6">
 </head>
 
-<body>
+<body class="home-glass-v2 read-blog-glass-v2">
 
     <div class="blog-read-progress-track" aria-hidden="true">
         <div id="blogReadProgressFill" class="blog-read-progress-fill"></div>
@@ -957,7 +958,7 @@
 
     <header>
         <div class="nav-inner">
-            <a href="/blog.html" id="backToBlogLink" class="back-btn"><i class="ri-arrow-left-line"></i> <span id="backToBlogText">Back to Blog</span></a>
+            <a href="/blog" id="backToBlogLink" class="back-btn"><i class="ri-arrow-left-line"></i> <span id="backToBlogText">Back to Blog</span></a>
             <div class="nav-right-group">
                 <div class="vs-lang-switcher" id="readBlogLangSwitcher">
                     <button type="button" class="vs-lang-trigger" id="readBlogLangTrigger" aria-haspopup="listbox" aria-expanded="false">
@@ -1037,9 +1038,9 @@
         </div>
         <div style="display: flex; justify-content: center; gap: 25px; flex-wrap: wrap; margin-bottom: 25px;">
             <a href="/" style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">Home</a>
-            <a href="/blog.html"
+            <a href="/blog"
                 style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">Blog</a>
-                        <a href="privacy-policy.html"
+                        <a href="/privacy-policy"
                 style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">Privacy Policy</a>
             <a href="/terms&conditions"
                 style="color: #555; text-decoration: none; font-weight: 500; transition: 0.3s;">Terms</a>
@@ -1275,7 +1276,7 @@
 
         function trackBlogViewOnce(blogSlug) {
             const cleanSlug = decodeURIComponent(String(blogSlug || '').trim());
-            if (!cleanSlug || cleanSlug === 'read-blog.html') return;
+            if (!cleanSlug || cleanSlug === 'read-blog.html' || cleanSlug === 'read-blog') return;
             try {
                 const key = `vs_blog_viewed_${cleanSlug}`;
                 if (sessionStorage.getItem(key)) return;
@@ -1326,7 +1327,7 @@
             const backLink = document.getElementById('backToBlogLink');
             const backText = document.getElementById('backToBlogText');
             const shareText = document.getElementById('shareLabelText');
-            if (backLink) backLink.href = currentReadLang === 'en' ? '/blog.html' : `/blog.html?lang=${encodeURIComponent(currentReadLang)}`;
+            if (backLink) backLink.href = currentReadLang === 'en' ? '/blog' : `/blog?lang=${encodeURIComponent(currentReadLang)}`;
             if (backText) backText.textContent = ui.back;
             if (shareText) shareText.textContent = ui.share;
 

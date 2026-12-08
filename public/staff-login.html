@@ -224,7 +224,7 @@
                 if (data.success) {
                     btn.innerText = "Success! Redirecting...";
                     btn.style.background = "#16a34a";
-                    setTimeout(() => { window.location.href = 'staff-dashboard.html'; }, 1000);
+                    setTimeout(() => { window.location.href = '/staff-dashboard'; }, 1000);
                 } else {
                     errorMsg.innerText = data.message || "Invalid Email or Password";
                     errorMsg.style.display = 'block';

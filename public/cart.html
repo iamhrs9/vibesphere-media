@@ -283,9 +283,10 @@
       gtag('config', 'G-T2S183WP4V');
     </script>
     <script src="/js/ga-events.js" defer></script>
+    <link rel="stylesheet" href="/css/home-glass.css?v=6">
 </head>
 
-<body>
+<body class="home-glass-v2 cart-glass-v2">
 
     <nav class="global-nav">
         <div class="nav-container">
@@ -295,21 +296,21 @@
 
             <ul class="nav-links" id="nav-menu">
                 <li><a href="/">Home</a></li>
-                <li><a href="/about.html">About</a></li>
-                <li><a href="/services.html">Services</a></li>
-                <li><a href="/packages.html">Packages</a></li>
-                <li><a href="/contact.html">Contact</a></li>
-                <li><a href="/blog.html">Blog</a></li>
+                <li><a href="/about">About</a></li>
+                <li><a href="/services">Services</a></li>
+                <li><a href="/packages">Packages</a></li>
+                <li><a href="/contact">Contact</a></li>
+                <li><a href="/blog">Blog</a></li>
                 <li class="smm-mobile-li"><a href="/vibesmm" class="btn-smm"><i class="ri-rocket-line"></i> Boost Socials</a></li>
             </ul>
 
             <div class="nav-actions">
-                <a href="/cart.html" class="cart-btn active" title="Your Cart">
+                <a href="/cart" class="cart-btn active" title="Your Cart">
                     <i class="ri-shopping-cart-line"></i>
                     <span class="cart-badge" id="cart-count">0</span>
                 </a>
 
-                <a href="/login.html" id="nav-login-btn" class="btn-login">Login</a>
+                <a href="/login" id="nav-login-btn" class="btn-login">Login</a>
 
                 <div id="user-profile" class="account-dropdown-wrapper" style="display: none;">
                     <div class="account-trigger" id="account-trigger">
@@ -317,7 +318,7 @@
                         <i class="ri-arrow-down-s-line"></i>
                     </div>
                     <div class="dropdown-menu hidden" id="account-menu">
-                        <a href="/dashboard.html" class="dropdown-item">
+                        <a href="/dashboard" class="dropdown-item">
                             <i class="ri-dashboard-line"></i> Dashboard
                         </a>
                         <a href="#" class="dropdown-item logout" id="logoutBtn">
@@ -379,7 +380,7 @@
                     <i class="ri-shopping-cart-line"></i>
                     <p style="font-size:1.1rem;font-weight:600;color:#1a0533">Your guest cart is empty!</p>
                     <p>Add packages now and checkout without creating an account.</p>
-                    <a href="/services.html" class="btn-browse">Browse Services</a>
+                    <a href="/services" class="btn-browse">Browse Services</a>
                 </div>`;
                         return;
                     }
@@ -399,7 +400,7 @@
                     <i class="ri-shopping-cart-line"></i>
                     <p style="font-size:1.1rem;font-weight:600;color:#1a0533">Your cart is empty!</p>
                     <p>Explore our services and find the perfect package for your business.</p>
-                    <a href="/services.html" class="btn-browse">Browse Services</a>
+                    <a href="/services" class="btn-browse">Browse Services</a>
                 </div>`;
                     return;
                 }

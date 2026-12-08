@@ -66,6 +66,7 @@
         rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/css/home-glass.css?v=10">
     <style>
         /* Base Resets */
         * {
@@ -622,7 +623,7 @@
     <script src="/js/ga-events.js" defer></script>
 </head>
 
-<body>
+<body class="home-glass-v2 service-details-glass-v2">
 
     <div class="glass-ai-btn" onclick="toggleChat()">
         <i class="ri-robot-2-line"></i>
@@ -650,21 +651,21 @@
 
             <ul class="nav-links" id="nav-menu">
                 <li><a href="/">Home</a></li>
-                <li><a href="/about.html">About</a></li>
-                <li><a href="/services.html">Services</a></li>
-                <li><a href="/packages.html">Packages</a></li>
-                <li><a href="/contact.html">Contact</a></li>
-                <li><a href="/blog.html">Blog</a></li>
+                <li><a href="/about">About</a></li>
+                <li><a href="/services">Services</a></li>
+                <li><a href="/packages">Packages</a></li>
+                <li><a href="/contact">Contact</a></li>
+                <li><a href="/blog">Blog</a></li>
                 <li class="smm-mobile-li"><a href="/vibesmm" class="btn-smm"><i class="ri-rocket-line"></i> Boost Socials</a></li>
             </ul>
 
             <div class="nav-actions">
-                <a href="/cart.html" class="cart-btn" title="Your Cart">
+                <a href="/cart" class="cart-btn" title="Your Cart">
                     <i class="ri-shopping-cart-line"></i>
                     <span class="cart-badge" id="cart-count">0</span>
                 </a>
 
-                <a href="/login.html" id="nav-login-btn" class="btn-login">Login</a>
+                <a href="/login" id="nav-login-btn" class="btn-login">Login</a>
 
                 <div id="user-profile" class="account-dropdown-wrapper" style="display: none;">
                     <div class="account-trigger" id="account-trigger">
@@ -672,7 +673,7 @@
                         <i class="ri-arrow-down-s-line"></i>
                     </div>
                     <div class="dropdown-menu hidden" id="account-menu">
-                        <a href="/dashboard.html" class="dropdown-item">
+                        <a href="/dashboard" class="dropdown-item">
                             <i class="ri-dashboard-line"></i> Dashboard
                         </a>
                         <a href="#" class="dropdown-item logout" id="logoutBtn">
@@ -834,7 +835,7 @@
 
             loginBtn.addEventListener('click', () => {
                 const redirectTarget = `${window.location.pathname}${window.location.search}`;
-                window.location.href = `/login.html?redirect=${encodeURIComponent(redirectTarget)}`;
+                window.location.href = `/login?redirect=${encodeURIComponent(redirectTarget)}`;
             });
 
             closeBtn.addEventListener('click', closeCartAuthModal);
@@ -1002,7 +1003,7 @@
                         </ul>
                         
                         <div style="display:flex; gap:10px; margin-top:auto;">
-                            <a href="/package-detail.html?packageId=${pkg._id}" class="btn-pkg-buy" style="flex:1;">Details</a>
+                            <a href="/package-detail?packageId=${pkg._id}" class="btn-pkg-buy" style="flex:1;">Details</a>
                             <button onclick="addToCart('${pkg._id}')" class="btn-pkg-buy" style="flex:2; background:#0891b2; border:none; cursor:pointer;">
                                 <i class="ri-shopping-cart-line"></i> Add to Cart
                             </button>

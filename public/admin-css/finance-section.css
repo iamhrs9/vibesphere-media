@@ -1,49 +1,158 @@
+        /* ==========================================
+           💹 FINANCE GLASS UI WORKSPACE
+           ========================================== */
+        .finance-glass-hero {
+            position: relative;
+            overflow: hidden;
+            border-radius: 24px;
+            padding: 22px 24px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.93), rgba(236, 253, 245, 0.82) 55%, rgba(238, 242, 255, 0.85));
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 18px 45px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        }
+
+        .finance-glass-hero::before {
+            content: "";
+            position: absolute;
+            width: 260px;
+            height: 260px;
+            top: -120px;
+            right: -60px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.2), rgba(79, 70, 229, 0.06) 65%, transparent 72%);
+            pointer-events: none;
+        }
+
+        .finance-hero-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #047857;
+            background: rgba(209, 250, 229, 0.8);
+            border: 1px solid rgba(110, 231, 183, 0.55);
+            margin-bottom: 8px;
+        }
+
         .finance-metrics {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 16px;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px;
+            margin-top: 18px;
         }
 
         .finance-card,
         .chart-card,
+        .finance-glass-panel,
         .editor-shell,
         .editor-settings,
         .resource-dropzone,
         .chat-sidebar-shell,
         .chat-window-shell {
-            background: rgba(255, 255, 255, 0.94);
-            border: 1px solid rgba(226, 232, 240, 0.92);
-            box-shadow: var(--shadow-sm);
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.93), rgba(248, 250, 252, 0.88));
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
             border-radius: 22px;
         }
 
         .finance-card {
-            padding: 18px;
+            padding: 16px 18px;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .finance-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 32px rgba(15, 23, 42, 0.08);
         }
 
         .finance-card .label {
             color: var(--muted);
-            font-size: 0.82rem;
-            margin-bottom: 10px;
-            display: block;
+            font-size: 0.73rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
         }
 
         .finance-card .amount {
-            font-size: 1.65rem;
+            font-size: 1.48rem;
             font-weight: 800;
-            letter-spacing: -0.04em;
+            letter-spacing: -0.03em;
+            line-height: 1.15;
         }
 
-        .chart-card {
-            padding: 18px;
+        .finance-card .sub {
+            margin-top: 4px;
+            font-size: 0.73rem;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        .chart-card,
+        .finance-glass-panel {
+            padding: 20px;
+        }
+
+        .finance-form-control {
+            width: 100%;
+            height: 40px;
+            min-height: 40px;
+            padding: 0 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(203, 213, 225, 0.85);
+            background: rgba(255, 255, 255, 0.9);
+            color: #0f172a;
+            font-size: 0.86rem;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .finance-form-control:focus {
+            border-color: rgba(79, 70, 229, 0.6);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+        }
+
+        .finance-shell .modern-table-shell {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 250, 252, 0.9));
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            box-shadow: 0 18px 45px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        }
+
+        .finance-shell .modern-table-shell .table-responsive {
+            background: transparent;
+            border: none;
+            box-shadow: none;
+        }
+
+        .finance-shell .approvals-filter {
+            min-height: 36px;
+            height: 36px;
+            padding: 0 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(203, 213, 225, 0.85);
+            background: rgba(255, 255, 255, 0.88);
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #0f172a;
         }
 
         .finance-chart-frame {
             position: relative;
             width: 100%;
-            height: 400px;
-            min-height: 400px;
-            max-height: 400px;
+            height: 370px;
+            min-height: 370px;
+            max-height: 370px;
             overflow: hidden;
         }
 
@@ -55,52 +164,100 @@
 
         .finance-grid {
             display: grid;
-            grid-template-columns: 1.35fr 1fr;
+            grid-template-columns: 1.45fr 1fr;
             gap: 18px;
         }
 
         .transaction-list-table .credit {
-            color: var(--success);
+            color: #059669;
             font-weight: 800;
         }
 
         .transaction-list-table .debit {
-            color: #111827;
+            color: #dc2626;
             font-weight: 800;
         }
 
         .finance-filter-tabs {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             flex-wrap: wrap;
-            padding: 6px;
-            border: 1px solid rgba(226, 232, 240, 0.92);
-            background: rgba(255, 255, 255, 0.96);
-            border-radius: 18px;
-            box-shadow: var(--shadow-sm);
+            padding: 5px;
+            border: 1px solid rgba(203, 213, 225, 0.75);
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+            border-radius: 999px;
         }
 
         .finance-filter-btn {
             border: 1px solid transparent;
-            background: white;
+            background: transparent;
             color: var(--muted);
-            border-radius: 14px;
-            padding: 9px 14px;
-            font-size: 0.82rem;
+            border-radius: 999px;
+            min-height: 32px;
+            height: 32px;
+            padding: 0 14px;
+            font-size: 0.79rem;
             font-weight: 700;
             cursor: pointer;
-            transition: 0.18s ease;
+            transition: 0.16s ease;
             white-space: nowrap;
         }
 
         .finance-filter-btn:hover {
             color: var(--text);
-            background: #f8fafc;
+            background: rgba(255, 255, 255, 0.85);
         }
 
         .finance-filter-btn.active {
-            color: #1d4ed8;
-            background: #eff6ff;
-            border-color: rgba(59, 130, 246, 0.18);
+            color: #fff;
+            background: linear-gradient(135deg, #4f46e5, #2563eb);
+            box-shadow: 0 6px 14px rgba(79, 70, 229, 0.22);
+        }
+
+        .finance-action-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            min-height: 32px;
+            height: 32px;
+            padding: 0 12px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            font-size: 0.77rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.16s ease;
+        }
+
+        .finance-action-pill.approve {
+            background: linear-gradient(135deg, #16a34a, #059669);
+            color: #fff;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.22);
+        }
+
+        .finance-action-pill.reject {
+            background: rgba(255, 241, 242, 0.95);
+            color: #be123c;
+            border-color: rgba(254, 205, 211, 0.95);
+        }
+
+        .finance-action-pill.reject:hover {
+            background: #ffe4e6;
+        }
+
+        @media (max-width: 1200px) {
+            .finance-metrics {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .finance-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .finance-metrics {
+                grid-template-columns: 1fr;
+            }
         }

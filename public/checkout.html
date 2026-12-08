@@ -13,6 +13,7 @@
         rel="stylesheet">
     <!-- Confetti Script -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js" defer></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     <style>
@@ -1904,9 +1905,10 @@
       gtag('config', 'G-T2S183WP4V');
     </script>
     <script src="/js/ga-events.js" defer></script>
+    <link rel="stylesheet" href="/css/home-glass.css?v=11">
 </head>
 
-<body>
+<body class="home-glass-v2 checkout-glass-v2">
     <svg aria-hidden="true" focusable="false" class="checkout-logo-sprite">
         <symbol id="logo-upi" viewBox="0 0 64 64">
             <rect x="4" y="10" width="56" height="44" rx="14" fill="#ffffff" stroke="#e5e7eb" />
@@ -2234,6 +2236,15 @@
                                         <div id="manualPaymentAmount" class="text-2xl font-black text-[#6d3ef4]">₹0.00</div>
                                         <div class="text-[10px] text-gray-400 mt-0.5">Please pay exactly this amount to avoid delays.</div>
                                     </div>
+                                    <div id="manualUpiActionsWrap" class="hidden space-y-2 p-2.5 rounded-xl bg-white/90 border border-indigo-100">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-xs font-semibold text-gray-600 truncate">UPI: <strong id="manualUpiIdText" class="text-gray-900"></strong></span>
+                                            <button type="button" id="manualCopyUpiBtn" onclick="copyManualUpiId()" class="px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold hover:bg-indigo-100 transition whitespace-nowrap">Copy UPI</button>
+                                        </div>
+                                        <a id="manualUpiPayAppLink" href="#" class="inline-flex items-center justify-center gap-1.5 w-full py-1.5 px-3 rounded-lg bg-[#6d3ef4] text-white text-xs font-bold hover:opacity-95 transition">
+                                            <i class="ri-smartphone-line"></i> Open UPI App to Pay
+                                        </a>
+                                    </div>
                                     
                                     <div class="space-y-3 pt-2 border-t border-gray-200/50">
                                         <div>
@@ -2286,7 +2297,7 @@
                                     class="font-medium text-[#6d3ef4] hover:text-[#5b21b6] focus-visible:text-[#5b21b6] focus-visible:outline-none"
                                     href="/terms">Terms &amp; Conditions</a> and <a
                                     class="font-medium text-[#6d3ef4] hover:text-[#5b21b6] focus-visible:text-[#5b21b6] focus-visible:outline-none"
-                                    href="privacy-policy.html">Privacy Policy.</a></span>
+                                    href="/privacy-policy">Privacy Policy.</a></span>
                         </div>
                     </section>
                 </section>
@@ -2553,12 +2564,12 @@
                     <!-- Actions -->
                     <div class="w-full flex flex-col gap-3 mt-4 border-t border-gray-100 pt-6">
                         <div class="flex gap-3">
-                            <a href="/dashboard.html?tab=orders"
+                            <a href="/dashboard?tab=orders"
                                 class="flex-1 bg-gradient-to-r from-[#6d3ef4] to-[#7f4ef5] text-white px-4 py-3.5 rounded-xl font-bold tracking-wide shadow-lg shadow-[#6d3ef4]/20 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#6d3ef4]/30 transition-all duration-200 flex items-center justify-center gap-2 text-sm">
                                 <i class="ri-dashboard-line text-lg"></i>
                                 Dashboard
                             </a>
-                            <a href="/index.html"
+                            <a href="/"
                                 class="flex-1 bg-white border border-gray-200 text-gray-700 px-4 py-3.5 rounded-xl font-bold tracking-wide hover:border-[#6d3ef4] hover:text-[#6d3ef4] hover:bg-[#6d3ef4]/5 transition-all duration-200 flex items-center justify-center gap-2 text-sm">
                                 <i class="ri-home-4-line text-lg"></i>
                                 Home
@@ -3308,40 +3319,82 @@
             }
         }
         
+        async function copyManualUpiId() {
+            const upi = document.getElementById('manualUpiIdText')?.textContent?.trim();
+            if (!upi) return;
+            try {
+                await navigator.clipboard.writeText(upi);
+                const btn = document.getElementById('manualCopyUpiBtn');
+                if (btn) {
+                    const prev = btn.textContent;
+                    btn.textContent = 'Copied ✓';
+                    setTimeout(() => { btn.textContent = prev; }, 1400);
+                }
+            } catch (e) { }
+        }
+
         async function setupManualPaymentView() {
+            const qrLoader = document.getElementById('manualQrLoader');
+            const qrImage = document.getElementById('manualQrImage');
             try {
                 // Get current total
                 const finalAmount = checkoutPayableTotal > 0 ? checkoutPayableTotal : Number(price.replace(/[^0-9.-]+/g, ''));
                 if (finalAmount <= 0) return;
-                
-                // Get UPI ID
+
+                // Get Admin-configured UPI ID / QR
                 const res = await fetch('/api/config/manual-payment');
                 const data = await res.json();
-                const upiId = data.upiId || 'yourname@upi';
-                
+                const upiId = String(data.upiId || '').trim();
+                const payeeName = String(data.payeeName || 'VibeSphere').trim() || 'VibeSphere';
+                const uploadedQrUrl = String(data.qrImageUrl || '').trim();
+
                 const amountEl = document.getElementById('manualPaymentAmount');
-                const qrImage = document.getElementById('manualQrImage');
-                const qrLoader = document.getElementById('manualQrLoader');
-                
+                const upiWrap = document.getElementById('manualUpiActionsWrap');
+                const upiTextEl = document.getElementById('manualUpiIdText');
+                const payAppLink = document.getElementById('manualUpiPayAppLink');
+
                 amountEl.textContent = '₹' + finalAmount.toFixed(2);
-                
-                // Generate QR Code dynamically using a reliable API
-                const upiString = `upi://pay?pa=${upiId}&pn=VibeSphere&am=${finalAmount.toFixed(2)}&cu=INR`;
-                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(upiString)}`;
-                
+
+                const upiString = upiId
+                    ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payeeName)}&am=${finalAmount.toFixed(2)}&cu=INR`
+                    : '';
+
+                if (upiWrap && upiTextEl && payAppLink) {
+                    if (upiId) {
+                        upiTextEl.textContent = upiId;
+                        payAppLink.href = upiString;
+                        upiWrap.classList.remove('hidden');
+                    } else {
+                        upiWrap.classList.add('hidden');
+                    }
+                }
+
                 qrImage.onload = () => {
-                    qrLoader.classList.add('hidden');
+                    if (qrLoader) qrLoader.classList.add('hidden');
                     qrImage.classList.remove('hidden');
                 };
                 qrImage.onerror = () => {
-                    qrLoader.classList.add('hidden');
-                    qrImage.alt = "Failed to load QR code. Please use UPI ID directly.";
+                    if (qrLoader) qrLoader.classList.add('hidden');
+                    qrImage.alt = upiId ? `Pay to ${upiId}` : 'Manual UPI not configured yet';
                     qrImage.classList.remove('hidden');
                 };
-                qrImage.src = qrUrl;
+
+                if (uploadedQrUrl) {
+                    qrImage.src = uploadedQrUrl;
+                } else if (upiString) {
+                    if (window.QRCode && typeof window.QRCode.toDataURL === 'function') {
+                        const dataUrl = await window.QRCode.toDataURL(upiString, { width: 300, margin: 1 });
+                        qrImage.src = dataUrl;
+                    } else {
+                        qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(upiString)}`;
+                    }
+                } else {
+                    if (qrLoader) qrLoader.classList.add('hidden');
+                    qrImage.alt = 'Manual UPI is not configured yet. Please use Online Payment or contact support.';
+                    qrImage.classList.remove('hidden');
+                }
             } catch (e) {
                 console.error("Failed to setup manual payment", e);
-                const qrLoader = document.getElementById('manualQrLoader');
                 if (qrLoader) qrLoader.classList.add('hidden');
             }
         }
@@ -3538,7 +3591,7 @@
                         const guestItems = getGuestCartItems();
                         if (!guestItems.length) {
                             alert("Your guest cart is empty. Please add items before checkout.");
-                            window.location.href = '/cart.html';
+                            window.location.href = '/cart';
                             return;
                         }
 
@@ -3553,7 +3606,7 @@
                                 cartItems = guestItems;
                             } else {
                                 alert("Your cart is empty. Please add items before checkout.");
-                                window.location.href = '/cart.html';
+                                window.location.href = '/cart';
                                 return;
                             }
                         } else {
@@ -3562,7 +3615,7 @@
 
                             if (!data.success || !data.cart || data.cart.items.length === 0) {
                                 alert("Your cart is empty. Please add items before checkout.");
-                                window.location.href = '/cart.html';
+                                window.location.href = '/cart';
                                 return;
                             }
 
@@ -3602,7 +3655,7 @@
                 } catch (err) {
                     console.error("Failed to fetch cart:", err);
                     alert("Error loading cart. Please try again or login.");
-                    window.location.href = '/cart.html';
+                    window.location.href = '/cart';
                 }
             }
 
