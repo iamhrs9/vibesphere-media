@@ -1487,8 +1487,9 @@
                 badge.textContent = "";
             }
 
-            const descriptionText = normalizeText(service.description);
+            const descriptionText = normalizeText(variant.description) || normalizeText(service.description);
             if (descriptionText) {
+                description.style.whiteSpace = "pre-line";
                 description.textContent = descriptionText;
                 description.style.display = "block";
             } else {

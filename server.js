@@ -7022,6 +7022,7 @@ const smmVariantSchema = new mongoose.Schema({
     minQty: { type: Number, required: true },
     maxQty: { type: Number, required: true },
     legacyServiceIds: { type: [String], default: [] }, // Internal compatibility map for legacy links
+    description: { type: String, default: '' },
     providerId: { type: mongoose.Schema.Types.ObjectId, ref: 'SmmProvider', default: null },
     providerServiceId: { type: String, default: '' },
     providerRate: { type: Number, default: 0 },
@@ -7315,6 +7316,7 @@ function normalizeSmmVariant(rawVariant = {}, fallback = {}) {
         minQty,
         maxQty,
         legacyServiceIds: uniqueSmmStrings(rawVariant.legacyServiceIds || fallback.legacyServiceIds || []),
+        description: trimSmmText(rawVariant.description ?? fallback.description),
         providerId: rawVariant.providerId ?? fallback.providerId ?? null,
         providerServiceId: trimSmmText(rawVariant.providerServiceId ?? fallback.providerServiceId),
         providerRate: normalizeSmmPrice(rawVariant.providerRate, normalizeSmmPrice(fallback.providerRate, 0)),
@@ -8061,10 +8063,45 @@ async function callSmmProviderApi(provider, action, params = {}) {
     }
 }
 
+function sanitizeProviderServiceDescription(rawHtmlOrText = '', providerName = '') {
+    let text = String(rawHtmlOrText || '').trim();
+    if (!text) return '';
+    text = text
+        .replace(/<\s*br\s*\/?>/gi, '\n')
+        .replace(/<\/\s*(?:p|div|li|tr|h[1-6])\s*>/gi, '\n')
+        .replace(/<li\b[^>]*>/gi, '• ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&amp;/gi, '&')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;/gi, "'");
+
+    // Strip any supplier domains / links / telegram promos so white-label branding stays clean
+    text = text
+        .replace(/https?:\/\/(?:www\.)?(?!(?:instagram\.com|youtube\.com|youtu\.be|facebook\.com|fb\.com|x\.com|twitter\.com|t\.me|telegram\.me|tiktok\.com|linkedin\.com|open\.spotify\.com|snapchat\.com|threads\.net)\b)[^\s<]+/gi, '')
+        .replace(/\b[a-z0-9-]+smm[a-z0-9.-]*\.[a-z]{2,}\b/gi, '')
+        .replace(/\bsmmreseller(?:\.in|\.com)?\b/gi, '');
+
+    if (providerName && providerName.length >= 4) {
+        text = text.replace(new RegExp(escapeRegex(providerName), 'gi'), 'VibeSphere');
+    }
+
+    return text
+        .split(/\r?\n/)
+        .map((line) => line.replace(/[ \t]{2,}/g, ' ').trim())
+        .filter((line) => line && !/^important:?$/i.test(line))
+        .slice(0, 14)
+        .join('\n')
+        .slice(0, 900);
+}
+
 function mapProviderRemoteService(item = {}, provider = {}, overrideMarkupPercent = null) {
     const extId = String(item.service ?? item.id ?? '').trim();
     const rawName = trimSmmText(item.name || item.title, `Service #${extId}`);
-    const descPlain = trimSmmText(String(item.desc || item.description || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' '));
+    const cleanVariantDesc = sanitizeProviderServiceDescription(item.desc || item.description || '', provider?.name || '');
+    const descPlain = cleanVariantDesc.replace(/\s+/g, ' ').trim();
     const initialCat = trimSmmText(item.category, '');
     const platform = detectSmmPlatformFromProvider(initialCat, rawName);
     const rawCategory = initialCat || `${platform} General`;
@@ -8109,6 +8146,7 @@ function mapProviderRemoteService(item = {}, provider = {}, overrideMarkupPercen
         supportsDrip,
         refill: refillLabel,
         speed: speedLabel,
+        description: cleanVariantDesc,
         hasDynamicInput: needsCustomComments,
         inputType: needsCustomComments ? 'textarea' : 'none',
         inputLabel: needsCustomComments ? 'Enter Custom Comments / List (1 per line)' : ''
@@ -8354,6 +8392,8 @@ app.post('/api/admin/smm/providers/:id/import', checkAuth, async (req, res) => {
                         v.supportsRefill = fresh.supportsRefill;
                         v.supportsCancel = fresh.supportsCancel;
                         if (fresh.refill) v.refill = fresh.refill;
+                        if (fresh.speed) v.speed = fresh.speed;
+                        if (fresh.description) v.description = fresh.description;
                         dirty = true;
                         updatedCount += 1;
                     }
@@ -8397,6 +8437,7 @@ app.post('/api/admin/smm/providers/:id/import', checkAuth, async (req, res) => {
                         name: item.name,
                         speed: item.speed || '',
                         refill: item.refill,
+                        description: item.description || '',
                         hasDynamicInput: item.hasDynamicInput,
                         inputType: item.inputType,
                         inputLabel: item.inputLabel,

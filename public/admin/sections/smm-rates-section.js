@@ -1146,7 +1146,8 @@
             providerRate: variant.providerRate != null ? Number(variant.providerRate) : 0,
             providerType: variant.providerType || '',
             supportsRefill: Boolean(variant.supportsRefill),
-            supportsCancel: Boolean(variant.supportsCancel)
+            supportsCancel: Boolean(variant.supportsCancel),
+            description: normalizeText(variant.description)
         };
     }
 
@@ -1778,7 +1779,8 @@
             providerRate: Number(variant.providerRate || 0),
             providerType: variant.providerType || '',
             supportsRefill: Boolean(variant.supportsRefill),
-            supportsCancel: Boolean(variant.supportsCancel)
+            supportsCancel: Boolean(variant.supportsCancel),
+            description: normalizeText(variant.description)
         }));
 
         const invalidVariant = normalizedVariants.find((variant) => {
