@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shree Ram Jewellers | Since 1994 • Pure Silver & Heritage Jewellery</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cormorant Garamond & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            burgundy: {
+              DEFAULT: '#5A141E',
+              dark: '#430D15',
+              light: '#761E2B',
+            },
+            champagne: {
+              DEFAULT: '#FBF8F3',
+              warm: '#F5EFE6',
+              deep: '#EDE3D5',
+            },
+            gold: {
+              DEFAULT: '#C59B47',
+              dark: '#A98031',
+              light: '#DFC283',
+              soft: '#F4EBDD',
+            },
+            charcoal: {
+              DEFAULT: '#1F1A17',
+              muted: '#5C524B',
+            }
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            'luxury': '0 10px 30px -10px rgba(90, 20, 30, 0.08)',
+            'gold-glow': '0 8px 24px -6px rgba(197, 155, 71, 0.35)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom subtle Indian motif & scrollbar styling */
+    body {
+      background-color: #FBF8F3;
+      color: #1F1A17;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .font-serif-luxury {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    /* Mughal Arch Category Frame */
+    .mughal-arch {
+      border-radius: 999px 999px 14px 14px;
+    }
+
+    /* Delicate decorative border pattern under top bar */
+    .lace-border {
+      background-image: radial-gradient(circle at 6px 0, transparent 4px, #C59B47 4.5px, #C59B47 5.5px, transparent 6px);
+      background-size: 12px 6px;
+      height: 6px;
+      opacity: 0.45;
+    }
+
+    /* Subtle architectural arch watermark on hero left */
+    .hero-arch-watermark {
+      background-image: url("data:image/svg+xml,%3Csvg width='180' height='420' viewBox='0 0 180 420' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M10 420V140C10 75 55 35 90 12C125 35 170 75 170 140V420' stroke='%23C59B47' stroke-opacity='0.22' stroke-width='1.5'/%3E%3Cpath d='M24 420V146C24 88 62 52 90 32C118 52 156 88 156 146V420' stroke='%23C59B47' stroke-opacity='0.16' stroke-width='1' stroke-dasharray='4 4'/%3E%3Ccircle cx='90' cy='78' r='18' stroke='%23C59B47' stroke-opacity='0.18' stroke-width='1'/%3E%3Ccircle cx='90' cy='78' r='8' stroke='%23C59B47' stroke-opacity='0.22' stroke-width='1'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: left center;
+    }
+
+    /* Hide horizontal scrollbar on mobile category strip */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-gold/25 selection:text-burgundy pb-16 lg:pb-0">
+
+  <!-- ========================================================= -->
+  <!-- 1. TOP ANNOUNCEMENT & LIVE BULLION RATE BAR               -->
+  <!-- ========================================================= -->
+  <div class="bg-burgundy text-champagne text-xs tracking-wide relative z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col md:flex-row items-center justify-between gap-1.5">
+      <!-- Live Daily Rates -->
+      <div class="flex flex-wrap items-center justify-center md:justify-start gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-center md:text-left max-w-full">
+        <span class="inline-flex items-center gap-1 text-gold-light font-semibold">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          RATE:
+        </span>
+        <span class="text-champagne/95"><span class="hidden sm:inline">Pure Silver </span>(999) <strong class="text-white font-semibold">₹94,500/kg</strong></span>
+        <span class="text-gold/60">|</span>
+        <span class="text-champagne/95"><span class="hidden sm:inline">Sterling Silver </span>(925) <strong class="text-white font-semibold">₹87,200/kg</strong></span>
+        <span class="text-gold/60 hidden sm:inline">|</span>
+        <span class="text-champagne/95 hidden sm:inline">22K Gold <strong class="text-white font-semibold">₹76,400/10g</strong></span>
+      </div>
+
+      <!-- Right Contact & Shipping Info -->
+      <div class="hidden md:flex items-center gap-3 text-champagne/90 whitespace-nowrap">
+        <span>Free Shipping Pan-India</span>
+        <span class="text-gold/60">|</span>
+        <button onclick="openVisitModal()" class="hover:text-gold-light transition-colors flex items-center gap-1 font-medium">
+          <i data-lucide="video" class="w-3.5 h-3.5 text-gold-light"></i>
+          Book WhatsApp Video Call: +91 98765 XXXXX
+        </button>
+      </div>
+    </div>
+    <div class="lace-border w-full"></div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 2. BALANCED LUXURY HEADER (CENTERED LOGO, CLEAN ACTIONS)  -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-30 bg-champagne/95 backdrop-blur-md border-b border-gold/25 transition-all">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <!-- Top Row: Left Store Location / Mobile Menu | Center Brand Logo (True Centered) | Right Minimal Icons -->
+      <div class="grid grid-cols-[44px_1fr_44px] lg:grid-cols-3 items-center gap-1 sm:gap-2 py-3 lg:py-4">
+
+        <!-- Left Side (Desktop: Store Location Pill; Mobile: Hamburger) -->
+        <div class="flex items-center justify-start">
+          <button onclick="toggleMobileDrawer(true)" aria-label="Open menu" class="lg:hidden p-1.5 -ml-1 text-charcoal hover:text-burgundy rounded-lg">
+            <i data-lucide="menu" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+          </button>
+
+          <a href="#showroom-location" class="hidden lg:inline-flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full border border-gold/40 bg-gradient-to-r from-champagne-warm to-champagne hover:border-burgundy/40 hover:shadow-sm transition-all group">
+            <span class="w-7 h-7 rounded-full bg-burgundy text-gold-light flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+            </span>
+            <span class="flex flex-col text-left leading-tight">
+              <span class="text-[9.5px] font-bold uppercase tracking-[0.14em] text-gold-dark flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                Store Location
+              </span>
+              <span class="text-xs font-semibold text-charcoal group-hover:text-burgundy transition-colors">
+                Main Sarafa Bazaar
+              </span>
+            </span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-gold-dark/70 group-hover:translate-x-0.5 group-hover:text-burgundy transition-all"></i>
+          </a>
+        </div>
+
+        <!-- Center Brand Identity (Mathematically Dead-Centered) -->
+        <div class="min-w-0 flex flex-col items-center justify-center text-center">
+          <a href="#" class="group inline-flex flex-col items-center max-w-full">
+            <!-- Custom Lotus Emblem with Delicate Gold Wings -->
+            <svg class="w-28 h-5 sm:w-44 sm:h-7 text-gold mb-0.5 transition-transform duration-300 group-hover:scale-105" viewBox="0 0 220 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="lotusWingLeft" x1="0" y1="0" x2="72" y2="0" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#C59B47" stop-opacity="0"/>
+                  <stop offset="100%" stop-color="#C59B47" stop-opacity="0.75"/>
+                </linearGradient>
+                <linearGradient id="lotusWingRight" x1="148" y1="0" x2="220" y2="0" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#C59B47" stop-opacity="0.75"/>
+                  <stop offset="100%" stop-color="#C59B47" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <line x1="6" y1="35" x2="76" y2="35" stroke="url(#lotusWingLeft)" stroke-width="1.1"/>
+              <line x1="144" y1="35" x2="214" y2="35" stroke="url(#lotusWingRight)" stroke-width="1.1"/>
+              <path d="M110 5C113.5 16 118.5 23 110 33C101.5 23 106.5 16 110 5Z" stroke="currentColor" stroke-width="1.7" fill="#C59B47" fill-opacity="0.16"/>
+              <path d="M96 12C102 19 106.5 25 104 35C96.5 29 94.5 20 96 12Z" stroke="currentColor" stroke-width="1.45"/>
+              <path d="M124 12C118 19 113.5 25 116 35C123.5 29 125.5 20 124 12Z" stroke="currentColor" stroke-width="1.45"/>
+              <path d="M83 22C91.5 25.5 97.5 29.5 98.5 37C90 34.5 85 28.5 83 22Z" stroke="currentColor" stroke-width="1.35"/>
+              <path d="M137 22C128.5 25.5 122.5 29.5 121.5 37C130 34.5 135 28.5 137 22Z" stroke="currentColor" stroke-width="1.35"/>
+              <circle cx="110" cy="40" r="2.2" fill="#5A141E"/>
+            </svg>
+            <span class="font-serif-luxury text-[14px] min-[390px]:text-[15.5px] min-[430px]:text-[17px] sm:text-2xl lg:text-[26px] font-bold tracking-[0.03em] sm:tracking-[0.06em] text-burgundy leading-none whitespace-nowrap">
+              SHREE RAM JEWELLERS
+            </span>
+            <span class="text-[7px] min-[390px]:text-[7.5px] sm:text-[10px] tracking-[0.09em] sm:tracking-[0.22em] text-charcoal-muted uppercase font-medium mt-1 whitespace-nowrap">
+              SINCE 1994 • PURE SILVER &amp; HERITAGE
+            </span>
+          </a>
+        </div>
+
+        <!-- Right Side: Desktop Search+Wishlist+Bag | Mobile Bag Only (Search & Like moved to left floating dock) -->
+        <div class="flex items-center justify-end gap-0 lg:gap-2.5 shrink-0">
+          <button onclick="toggleSearchOverlay(true)" aria-label="Search jewellery" class="hidden lg:inline-flex p-2 text-charcoal hover:text-burgundy hover:bg-champagne-warm rounded-full transition-colors" title="Search Jewellery">
+            <i data-lucide="search" class="w-5 h-5 stroke-[1.75]"></i>
+          </button>
+
+          <button onclick="toggleWishlistFilter()" id="wishlist-header-btn" aria-label="Saved items" class="hidden lg:inline-flex relative p-2 text-charcoal hover:text-burgundy hover:bg-champagne-warm rounded-full transition-colors" title="Saved Wishlist">
+            <i data-lucide="heart" class="w-5 h-5 stroke-[1.75]"></i>
+            <span id="wishlist-count" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-burgundy text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+
+          <button onclick="toggleCartDrawer(true)" aria-label="Shopping bag" class="relative p-1.5 sm:p-2 text-charcoal hover:text-burgundy hover:bg-champagne-warm rounded-full transition-colors" title="Shopping Bag">
+            <i data-lucide="shopping-bag" class="w-5 h-5 stroke-[1.75]"></i>
+            <span id="cart-count" class="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 w-4 h-4 rounded-full bg-gold text-white text-[10px] font-bold flex items-center justify-center">1</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Compact Store Location Strip -->
+      <div class="lg:hidden border-t border-gold/15 py-1.5 flex items-center justify-center">
+        <a href="#showroom-location" class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-champagne-warm/80 border border-gold/30 text-[10.5px] font-medium text-charcoal hover:text-burgundy transition-colors">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <i data-lucide="map-pin" class="w-3 h-3 text-gold-dark"></i>
+          <span>Store Location: <strong class="font-semibold">Main Sarafa Bazaar</strong></span>
+          <i data-lucide="chevron-right" class="w-3 h-3 text-gold-dark/70"></i>
+        </a>
+      </div>
+
+      <!-- Desktop Sub-Navigation Bar -->
+      <nav class="hidden lg:flex items-center justify-center gap-7 py-2.5 border-t border-gold/20 text-[13.5px] font-medium text-charcoal">
+        <button onclick="filterByCategory('All')" class="nav-link hover:text-burgundy transition-colors">New Arrivals</button>
+        <button onclick="filterByCategory('Statement Chokers')" class="nav-link hover:text-burgundy transition-colors">Necklaces &amp; Chokers</button>
+        <button onclick="filterByCategory('Antique Jhumkas')" class="nav-link hover:text-burgundy transition-colors">Jhumkas &amp; Earrings</button>
+        <button onclick="filterByCategory('Silver Kadas & Bangles')" class="nav-link hover:text-burgundy transition-colors">Bangles &amp; Kadas</button>
+        <button onclick="filterByCategory('Polki & Kundan')" class="nav-link hover:text-burgundy transition-colors">Silver Bridal</button>
+        <button onclick="filterByCategory('Rings & Toe Rings')" class="nav-link hover:text-burgundy transition-colors">Rings &amp; Gifting</button>
+        <button onclick="filterByCategory('Men\'s Collection')" class="nav-link hover:text-burgundy transition-colors">Men's Silver</button>
+        <a href="#trust-section" class="hover:text-burgundy transition-colors">Store Locator</a>
+        <span class="h-4 w-px bg-gold/30"></span>
+        <button onclick="openVisitModal()" class="px-4 py-1.5 rounded-full bg-gold hover:bg-gold-dark text-white text-xs font-semibold tracking-wide shadow-sm transition-all">
+          Book Store Visit
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 3. HERO BANNER (HERITAGE CREAM + ANTIQUE CHOKER SHOWCASE) -->
+  <!-- ========================================================= -->
+  <section class="relative overflow-hidden bg-gradient-to-r from-[#F9F4EC] via-[#F5EDE0] to-[#EDE1CF] border-b border-gold/20">
+    <!-- Left Architectural Arch Watermark -->
+    <div class="hero-arch-watermark absolute inset-y-0 left-0 w-48 pointer-events-none hidden md:block"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+
+        <!-- Left Editorial Column (6 cols) -->
+        <div class="lg:col-span-6 space-y-5 relative z-10 order-2 lg:order-1">
+          <!-- Pill Badge -->
+          <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-gold/50 bg-champagne/90 text-[9.5px] sm:text-[11px] font-semibold tracking-[0.07em] sm:tracking-[0.12em] text-gold-dark uppercase shadow-xs whitespace-nowrap">
+            <span>✦</span>
+            <span>ESTD. 1994 • 100% HALLMARKED 925 SILVER</span>
+          </div>
+
+          <div class="space-y-2">
+            <p class="text-xs sm:text-sm font-semibold tracking-[0.18em] text-burgundy uppercase">
+              THE HERITAGE SILVER COLLECTION
+            </p>
+            <h1 class="font-serif-luxury text-4xl sm:text-5xl lg:text-[62px] font-semibold text-charcoal leading-[1.06]">
+              Timeless Craft,<br />
+              <span class="text-burgundy italic font-normal">Eternal Grace</span>
+            </h1>
+          </div>
+
+          <p class="text-charcoal-muted text-sm sm:text-base max-w-xl leading-relaxed">
+            Handcrafted 925 Sterling Silver, Antique Polki &amp; Modern Essentials. Exquisite heirloom pieces designed by master karigars to be cherished for generations.
+          </p>
+
+          <!-- Trust Metrics Inline -->
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-[13px] font-medium text-charcoal pt-1">
+            <span class="inline-flex items-center gap-1.5">
+              <i data-lucide="star" class="w-4 h-4 fill-gold text-gold"></i>
+              4.9/5 Rated
+            </span>
+            <span class="text-gold">•</span>
+            <span class="inline-flex items-center gap-1.5">
+              <i data-lucide="users" class="w-4 h-4 text-burgundy"></i>
+              25,000+ Happy Customers
+            </span>
+            <span class="text-gold">•</span>
+            <span class="inline-flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-gold-dark"></i>
+              Lifetime Exchange Guarantee
+            </span>
+          </div>
+
+          <!-- Dual CTAs -->
+          <div class="flex flex-wrap items-center gap-3.5 pt-2">
+            <a href="#collections" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-gold hover:bg-gold-dark text-white text-xs sm:text-sm font-semibold tracking-wider uppercase shadow-gold-glow transition-all">
+              <span>EXPLORE COLLECTIONS</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
+            <button onclick="enquireWhatsApp('Namaste Shree Ram Jewellers! I would like to explore your Heritage 925 Silver collection.')" class="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-lg border border-gold/60 bg-champagne/80 hover:bg-white text-charcoal text-xs sm:text-sm font-semibold tracking-wide uppercase transition-all">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="w-4 h-4 text-emerald-600 shrink-0"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.016-1.313-4.984-4.359-5.141-4.563-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.531.25.609.859 2.109.938 2.266.078.156.125.344.031.547-.094.203-.156.328-.313.5-.156.172-.313.391-.453.516-.156.141-.313.297-.141.609.172.313.781 1.297 1.672 2.094 1.156 1.031 2.125 1.359 2.438 1.516.313.156.484.125.672-.078.188-.203.781-.906.984-1.219.203-.313.422-.266.703-.156.281.109 1.813.859 2.125 1.016.313.156.516.234.594.359.078.125.078.734-.172 1.438z"/></svg>
+              <span>CHAT ON WHATSAPP</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Visual Showcase Column (6 cols) -->
+        <div class="lg:col-span-6 relative order-1 lg:order-2">
+          <div class="relative rounded-2xl overflow-hidden shadow-luxury border border-gold/30 bg-[#EAE0D2] aspect-[4/3] sm:aspect-[16/11] lg:aspect-[5/4]">
+            <img
+              src="https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=1200&q=85"
+              onerror="this.src='https://placehold.co/900x700/EDE3D5/5A141E?text=Heritage+925+Silver+Choker+%26+Jhumkas'"
+              alt="Antique 925 Sterling Silver Choker and Jhumkas on Silk"
+              class="w-full h-full object-cover object-center transform hover:scale-103 transition-transform duration-700"
+            />
+            <!-- Subtle warm vignette -->
+            <div class="absolute inset-0 bg-gradient-to-t from-charcoal/25 via-transparent to-transparent"></div>
+
+            <!-- Floating Frosted Hallmark Card (Bottom Right) -->
+            <div class="absolute bottom-4 right-4 bg-champagne/92 backdrop-blur-md border border-gold/50 rounded-xl px-3.5 py-2.5 shadow-lg flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-full bg-gold/15 border border-gold/40 flex items-center justify-center text-burgundy">
+                <i data-lucide="award" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <p class="text-xs font-bold text-charcoal leading-tight">925 Hallmarked</p>
+                <p class="text-[11px] text-charcoal-muted leading-tight">Certified Pure Silver</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 4. SHOP BY CATEGORY (6 MUGHAL ARCH GOLD-BORDERED CARDS)    -->
+  <!-- ========================================================= -->
+  <section id="collections" class="py-12 sm:py-16 bg-champagne">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-end justify-between mb-8 sm:mb-10">
+        <div class="w-full text-center sm:text-left">
+          <span class="text-[11px] font-semibold tracking-[0.2em] text-gold-dark uppercase block mb-1">Curated Crafts</span>
+          <h2 class="font-serif-luxury text-3xl sm:text-4xl font-semibold text-charcoal">Shop by Category</h2>
+        </div>
+        <button onclick="filterByCategory('All')" class="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-burgundy hover:text-gold-dark whitespace-nowrap">
+          <span>View All Designs</span>
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <!-- 6 Arched Category Cards -->
+      <div id="category-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-5">
+        <!-- Injected via JS for interactive active state -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 5. FEATURED JEWELLERY CATALOG + TRANSPARENT RATE BREAKUP  -->
+  <!-- ========================================================= -->
+  <section id="catalog-section" class="py-12 sm:py-16 bg-champagne-warm/60 border-t border-gold/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Section Header & Active Filter Pill -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <span class="text-[11px] font-semibold tracking-[0.2em] text-burgundy uppercase block mb-1">Live Silver Rate Linked Pricing</span>
+          <h2 id="catalog-heading" class="font-serif-luxury text-3xl sm:text-4xl font-semibold text-charcoal">
+            Signature Heritage Pieces
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="active-filter-badge" class="hidden items-center gap-2 px-3 py-1.5 rounded-full bg-burgundy text-white text-xs font-medium">
+            <span id="active-filter-text">Category</span>
+            <button onclick="filterByCategory('All')" class="hover:text-gold-light">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <select id="sort-select" onchange="renderProducts()" class="px-3.5 py-2 rounded-lg border border-gold/40 bg-champagne text-xs font-medium text-charcoal focus:outline-none focus:border-burgundy">
+            <option value="featured">Sort: Featured</option>
+            <option value="price-low">Price: Low to High</option>
+            <option value="price-high">Price: High to Low</option>
+            <option value="weight">Silver Weight (g)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Product Grid -->
+      <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Products rendered dynamically via JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 6. WHY CHOOSE SHREE RAM JEWELLERS (TRUST STRIP)           -->
+  <!-- ========================================================= -->
+  <section id="trust-section" class="py-10 bg-champagne border-t border-b border-gold/25">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col lg:flex-row items-center justify-between gap-6">
+        <h3 class="font-serif-luxury text-2xl sm:text-[26px] font-semibold text-charcoal text-center lg:text-left whitespace-nowrap">
+          Why Choose Shree Ram Jewellers?
+        </h3>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 w-full lg:w-auto">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-gold-soft border border-gold/40 flex items-center justify-center text-gold-dark shrink-0">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+            </div>
+            <span class="text-xs sm:text-[13px] font-medium text-charcoal">100% Certified 925 Silver</span>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-gold-soft border border-gold/40 flex items-center justify-center text-gold-dark shrink-0">
+              <i data-lucide="truck" class="w-4 h-4"></i>
+            </div>
+            <span class="text-xs sm:text-[13px] font-medium text-charcoal">COD &amp; Insured Delivery</span>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-gold-soft border border-gold/40 flex items-center justify-center text-gold-dark shrink-0">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </div>
+            <span class="text-xs sm:text-[13px] font-medium text-charcoal">Custom Handcrafted Designs</span>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-gold-soft border border-gold/40 flex items-center justify-center text-gold-dark shrink-0">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </div>
+            <span class="text-xs sm:text-[13px] font-medium text-charcoal">Lifetime Exchange Guarantee</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 7. FOOTER                                                 -->
+  <!-- ========================================================= -->
+  <footer class="bg-burgundy text-champagne/90 pt-12 pb-20 lg:pb-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-gold/20">
+        <div>
+          <h4 class="font-serif-luxury text-2xl font-bold text-white tracking-wider">SHREE RAM JEWELLERS</h4>
+          <p class="text-[11px] tracking-[0.2em] text-gold-light uppercase mt-1">Since 1994 • Pure Silver &amp; Heritage</p>
+          <p class="text-xs text-champagne/75 mt-4 leading-relaxed">
+            Crafting hallmarked 925 sterling silver, antique oxidized bridal chokers, and bespoke family heirlooms with transparent bullion pricing since 1994.
+          </p>
+        </div>
+
+        <div>
+          <h5 class="text-xs font-semibold uppercase tracking-widest text-gold-light mb-3">Collections</h5>
+          <ul class="space-y-2 text-xs text-champagne/80">
+            <li><button onclick="filterByCategory('Antique Jhumkas')" class="hover:text-white">Antique Jhumkas</button></li>
+            <li><button onclick="filterByCategory('Statement Chokers')" class="hover:text-white">Statement Chokers</button></li>
+            <li><button onclick="filterByCategory('Silver Kadas & Bangles')" class="hover:text-white">Silver Kadas &amp; Bangles</button></li>
+            <li><button onclick="filterByCategory('Polki & Kundan')" class="hover:text-white">Polki &amp; Kundan Bridal</button></li>
+            <li><button onclick="filterByCategory('Men\'s Collection')" class="hover:text-white">Men's Sterling Silver</button></li>
+          </ul>
+        </div>
+
+        <div>
+          <h5 class="text-xs font-semibold uppercase tracking-widest text-gold-light mb-3">Customer Care</h5>
+          <ul class="space-y-2 text-xs text-champagne/80">
+            <li><button onclick="openVisitModal()" class="hover:text-white">Book Video Call Appointment</button></li>
+            <li><button onclick="openRateModal(products[0].id)" class="hover:text-white">Silver Price Breakup Guide</button></li>
+            <li><a href="#trust-section" class="hover:text-white">925 Hallmark Verification</a></li>
+            <li><a href="#trust-section" class="hover:text-white">Lifetime Exchange Policy</a></li>
+          </ul>
+        </div>
+
+        <div id="showroom-location">
+          <h5 class="text-xs font-semibold uppercase tracking-widest text-gold-light mb-3">Visit Our Showroom</h5>
+          <p class="text-xs text-champagne/80 leading-relaxed">
+            Main Sarafa Bazaar, Heritage Chowk<br />
+            Open Mon – Sun: 10:30 AM – 8:30 PM
+          </p>
+          <p class="text-xs text-gold-light font-semibold mt-3">
+            WhatsApp &amp; Orders: +91 98765 XXXXX
+          </p>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] text-champagne/60 gap-2">
+        <p>© 2026 Shree Ram Jewellers. All Rights Reserved. BIS 925 Hallmarked.</p>
+        <p>Prices dynamically synced with daily 925 Sterling Silver &amp; 22K Gold rates.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- MOBILE FLOATING LEFT DOCK: SEARCH & WISHLIST              -->
+  <!-- ========================================================= -->
+  <div class="lg:hidden fixed left-2.5 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center select-none" aria-label="Mobile quick actions">
+    <div class="w-11 py-1.5 rounded-full bg-champagne/40 backdrop-blur-md border border-gold/50 shadow-lg ring-1 ring-white/40 flex flex-col items-center gap-1.5">
+      <button type="button" onclick="toggleSearchOverlay(true)" aria-label="Search jewellery" title="Search Jewellery" class="w-8 h-8 rounded-full bg-white/55 hover:bg-white/85 text-burgundy backdrop-blur-sm border border-white/50 flex items-center justify-center shadow-xs active:scale-95 transition-all">
+        <i data-lucide="search" class="w-4 h-4 stroke-[2]"></i>
+      </button>
+      <span class="w-5 h-px bg-gold/45"></span>
+      <button type="button" onclick="toggleWishlistFilter()" id="wishlist-header-btn-mobile" aria-label="Saved wishlist" title="Saved Wishlist" class="relative w-8 h-8 rounded-full bg-white/55 hover:bg-white/85 text-burgundy backdrop-blur-sm border border-white/50 flex items-center justify-center shadow-xs active:scale-95 transition-all">
+        <i data-lucide="heart" class="w-4 h-4 stroke-[2]"></i>
+        <span id="wishlist-count-mobile" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-gold text-white text-[9px] font-bold flex items-center justify-center shadow-xs">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- FLOATING WHATSAPP HELP PILL (BOTTOM RIGHT)                -->
+  <!-- ========================================================= -->
+  <button
+    onclick="enquireWhatsApp('Namaste Shree Ram Jewellers! I need assistance with a silver jewellery design.')"
+    aria-label="Chat on WhatsApp"
+    class="fixed bottom-[64px] lg:bottom-6 right-3.5 sm:right-6 z-40 bg-white/95 hover:bg-champagne border border-gold/40 shadow-xl rounded-full p-1 sm:pl-2.5 sm:pr-4 sm:py-2 flex items-center sm:gap-2.5 transition-transform hover:scale-105 group"
+  >
+    <span class="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-sm">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="w-5 h-5 shrink-0"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.016-1.313-4.984-4.359-5.141-4.563-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.531.25.609.859 2.109.938 2.266.078.156.125.344.031.547-.094.203-.156.328-.313.5-.156.172-.313.391-.453.516-.156.141-.313.297-.141.609.172.313.781 1.297 1.672 2.094 1.156 1.031 2.125 1.359 2.438 1.516.313.156.484.125.672-.078.188-.203.781-.906.984-1.219.203-.313.422-.266.703-.156.281.109 1.813.859 2.125 1.016.313.156.516.234.594.359.078.125.078.734-.172 1.438z"/></svg>
+    </span>
+    <span class="hidden sm:block text-left">
+      <span class="block text-xs font-bold text-charcoal leading-tight">Need Help?</span>
+      <span class="block text-[11px] text-emerald-700 font-medium leading-tight">Chat on WhatsApp</span>
+    </span>
+  </button>
+
+  <!-- ========================================================= -->
+  <!-- MOBILE STICKY BOTTOM NAVIGATION BAR (MATCHING MOCKUP)     -->
+  <!-- ========================================================= -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-champagne/95 backdrop-blur-md border-t border-gold/30 grid grid-cols-5 py-1.5 px-1 text-[10px] font-medium text-charcoal-muted">
+    <a href="#" onclick="filterByCategory('All')" class="flex flex-col items-center justify-center gap-0.5 text-gold-dark font-semibold">
+      <i data-lucide="home" class="w-4 h-4"></i>
+      <span>Home</span>
+    </a>
+    <a href="#collections" class="flex flex-col items-center justify-center gap-0.5 hover:text-burgundy">
+      <i data-lucide="layout-grid" class="w-4 h-4"></i>
+      <span>Categories</span>
+    </a>
+    <button onclick="enquireWhatsApp('Namaste Shree Ram Jewellers!')" class="flex flex-col items-center justify-center gap-0.5 text-emerald-700">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="w-4 h-4 shrink-0"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.016-1.313-4.984-4.359-5.141-4.563-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.531.25.609.859 2.109.938 2.266.078.156.125.344.031.547-.094.203-.156.328-.313.5-.156.172-.313.391-.453.516-.156.141-.313.297-.141.609.172.313.781 1.297 1.672 2.094 1.156 1.031 2.125 1.359 2.438 1.516.313.156.484.125.672-.078.188-.203.781-.906.984-1.219.203-.313.422-.266.703-.156.281.109 1.813.859 2.125 1.016.313.156.516.234.594.359.078.125.078.734-.172 1.438z"/></svg>
+      <span>WhatsApp</span>
+    </button>
+    <button onclick="openVisitModal()" class="flex flex-col items-center justify-center gap-0.5 hover:text-burgundy">
+      <i data-lucide="badge-percent" class="w-4 h-4"></i>
+      <span>Book Visit</span>
+    </button>
+    <button onclick="toggleCartDrawer(true)" class="flex flex-col items-center justify-center gap-0.5 hover:text-burgundy">
+      <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+      <span>Bag</span>
+    </button>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- MODALS & DRAWERS (SEARCH, CART, PRICE BREAKUP, VISIT)     -->
+  <!-- ========================================================= -->
+
+  <!-- 1. Sleek Search Overlay -->
+  <div id="search-overlay" class="hidden fixed inset-0 z-50 bg-charcoal/50 backdrop-blur-xs flex items-start justify-center pt-20 px-4">
+    <div class="bg-champagne border border-gold/40 rounded-2xl w-full max-w-xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3">
+        <div class="flex items-center gap-2.5 flex-1">
+          <i data-lucide="search" class="w-5 h-5 text-burgundy"></i>
+          <input
+            id="search-input"
+            type="text"
+            oninput="handleSearch(this.value)"
+            placeholder="Search antique jhumkas, choker, kada, men's chain..."
+            class="w-full bg-transparent text-sm text-charcoal placeholder:text-charcoal-muted focus:outline-none"
+          />
+        </div>
+        <button onclick="toggleSearchOverlay(false)" class="p-1.5 text-charcoal-muted hover:text-burgundy rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="pt-3 flex flex-wrap items-center gap-2 text-xs">
+        <span class="text-charcoal-muted">Popular:</span>
+        <button onclick="quickSearch('Choker')" class="px-2.5 py-1 rounded-full bg-champagne-warm hover:bg-gold/20 text-charcoal">Bridal Choker</button>
+        <button onclick="quickSearch('Jhumka')" class="px-2.5 py-1 rounded-full bg-champagne-warm hover:bg-gold/20 text-charcoal">Oxidized Jhumkas</button>
+        <button onclick="quickSearch('Kada')" class="px-2.5 py-1 rounded-full bg-champagne-warm hover:bg-gold/20 text-charcoal">Silver Kada</button>
+        <button onclick="quickSearch('Polki')" class="px-2.5 py-1 rounded-full bg-champagne-warm hover:bg-gold/20 text-charcoal">Polki Set</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Mobile Navigation Drawer -->
+  <div id="mobile-drawer" class="hidden fixed inset-0 z-50 bg-charcoal/50 backdrop-blur-xs">
+    <div class="bg-champagne w-72 max-w-[82vw] h-full p-6 flex flex-col justify-between shadow-2xl border-r border-gold/30">
+      <div>
+        <div class="flex items-center justify-between pb-4 border-b border-gold/25">
+          <span class="font-serif-luxury text-lg font-bold text-burgundy">SHREE RAM JEWELLERS</span>
+          <button onclick="toggleMobileDrawer(false)" class="p-1.5 text-charcoal hover:text-burgundy">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="py-4 space-y-3 text-sm font-medium text-charcoal">
+          <button onclick="filterByCategory('All'); toggleMobileDrawer(false)" class="block w-full text-left py-1.5 hover:text-burgundy">All Heritage Collections</button>
+          <button onclick="filterByCategory('Antique Jhumkas'); toggleMobileDrawer(false)" class="block w-full text-left py-1.5 hover:text-burgundy">Antique Jhumkas</button>
+          <button onclick="filterByCategory('Statement Chokers'); toggleMobileDrawer(false)" class="block w-full text-left py-1.5 hover:text-burgundy">Statement Chokers</button>
+          <button onclick="filterByCategory('Silver Kadas & Bangles'); toggleMobileDrawer(false)" class="block w-full text-left py-1.5 hover:text-burgundy">Silver Kadas &amp; Bangles</button>
+          <button onclick="filterByCategory('Polki & Kundan'); toggleMobileDrawer(false)" class="block w-full text-left py-1.5 hover:text-burgundy">Polki &amp; Kundan</button>
+          <button onclick="filterByCategory('Rings & Toe Rings'); toggleMobileDrawer(false)" class="block w-full text-left py-1.5 hover:text-burgundy">Rings &amp; Toe Rings</button>
+          <button onclick="filterByCategory('Men\'s Collection'); toggleMobileDrawer(false)" class="block w-full text-left py-1.5 hover:text-burgundy">Men's Silver Collection</button>
+        </div>
+      </div>
+
+      <div class="space-y-2.5 pt-4 border-t border-gold/25">
+        <button onclick="toggleMobileDrawer(false); openVisitModal()" class="w-full py-2.5 rounded-lg bg-gold text-white text-xs font-semibold uppercase tracking-wider">
+          Book Store / Video Visit
+        </button>
+        <p class="text-[11px] text-center text-charcoal-muted">925 Sterling Silver • Since 1994</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Shopping Bag Slide-Over Drawer -->
+  <div id="cart-drawer" class="hidden fixed inset-0 z-50 bg-charcoal/50 backdrop-blur-xs flex justify-end">
+    <div class="bg-champagne w-full max-w-md h-full flex flex-col justify-between shadow-2xl border-l border-gold/30">
+      <div class="p-5 border-b border-gold/25 flex items-center justify-between">
+        <div>
+          <h3 class="font-serif-luxury text-2xl font-semibold text-charcoal">Your Jewellery Bag</h3>
+          <p class="text-xs text-charcoal-muted">Insured Pan-India Delivery • 925 Certified</p>
+        </div>
+        <button onclick="toggleCartDrawer(false)" class="p-2 text-charcoal-muted hover:text-burgundy rounded-full">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="cart-items-container" class="flex-1 overflow-y-auto p-5 space-y-4">
+        <!-- Cart items injected via JS -->
+      </div>
+
+      <div class="p-5 border-t border-gold/25 bg-champagne-warm/80 space-y-3">
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-charcoal-muted">Estimated Total (incl. 3% GST)</span>
+          <span id="cart-total" class="font-serif-luxury text-2xl font-bold text-burgundy">₹0</span>
+        </div>
+        <button onclick="checkoutViaWhatsApp()" class="w-full py-3 rounded-lg bg-burgundy hover:bg-burgundy-dark text-white text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="w-4 h-4 text-emerald-300 shrink-0"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.016-1.313-4.984-4.359-5.141-4.563-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.531.25.609.859 2.109.938 2.266.078.156.125.344.031.547-.094.203-.156.328-.313.5-.156.172-.313.391-.453.516-.156.141-.313.297-.141.609.172.313.781 1.297 1.672 2.094 1.156 1.031 2.125 1.359 2.438 1.516.313.156.484.125.672-.078.188-.203.781-.906.984-1.219.203-.313.422-.266.703-.156.281.109 1.813.859 2.125 1.016.313.156.516.234.594.359.078.125.078.734-.172 1.438z"/></svg>
+          <span>Confirm Order via WhatsApp</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Transparent Silver Rate Breakup Modal -->
+  <div id="rate-modal" class="hidden fixed inset-0 z-50 bg-charcoal/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-champagne border border-gold/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-[10px] font-bold tracking-widest uppercase text-gold-dark">100% Transparent Billing</span>
+          <h3 id="modal-product-title" class="font-serif-luxury text-2xl font-semibold text-charcoal mt-0.5">Product Name</h3>
+        </div>
+        <button onclick="closeRateModal()" class="p-1 text-charcoal-muted hover:text-burgundy">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="rate-breakup-body" class="bg-champagne-warm rounded-xl p-4 border border-gold/25 space-y-2.5 text-xs">
+        <!-- Breakup injected via JS -->
+      </div>
+
+      <p class="text-[11px] text-charcoal-muted leading-relaxed">
+        *Calculated at today's Sterling Silver (925) rate of <strong>₹87.20/gram</strong>. Includes BIS 925 hallmarking certificate &amp; lifetime exchange value.
+      </p>
+    </div>
+  </div>
+
+  <!-- 5. Book Store Visit / Video Call Modal -->
+  <div id="visit-modal" class="hidden fixed inset-0 z-50 bg-charcoal/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-champagne border border-gold/40 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-start justify-between mb-4">
+        <div>
+          <span class="text-[10px] font-bold tracking-widest uppercase text-burgundy">Personalised Consultation</span>
+          <h3 class="font-serif-luxury text-2xl font-semibold text-charcoal">Book Showroom or Video Visit</h3>
+        </div>
+        <button onclick="closeVisitModal()" class="p-1 text-charcoal-muted hover:text-burgundy">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitVisitBooking(event)" class="space-y-3.5 text-xs">
+        <div>
+          <label class="block font-semibold text-charcoal mb-1">Your Name</label>
+          <input id="visit-name" type="text" required placeholder="e.g., Ananya Sharma" class="w-full px-3.5 py-2.5 rounded-lg border border-gold/40 bg-white focus:outline-none focus:border-burgundy" />
+        </div>
+        <div>
+          <label class="block font-semibold text-charcoal mb-1">Consultation Type</label>
+          <select id="visit-type" class="w-full px-3.5 py-2.5 rounded-lg border border-gold/40 bg-white focus:outline-none focus:border-burgundy">
+            <option value="WhatsApp Live Video Call">WhatsApp Live Video Call (See Designs Live)</option>
+            <option value="In-Store Showroom Visit">In-Store Showroom Visit</option>
+            <option value="Custom Bridal / Gifting Order">Custom Bridal / Gifting Order</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-charcoal mb-1">Preferred Date</label>
+          <input id="visit-date" type="date" required class="w-full px-3.5 py-2.5 rounded-lg border border-gold/40 bg-white focus:outline-none focus:border-burgundy" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-lg bg-gold hover:bg-gold-dark text-white font-semibold uppercase tracking-wider shadow-gold-glow transition-all mt-2">
+          Confirm via WhatsApp
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Box (No alert() used!) -->
+  <div id="toast-box" class="hidden fixed top-24 right-4 z-50 bg-burgundy text-white text-xs font-medium px-4 py-3 rounded-xl shadow-xl border border-gold/40 flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-gold-light"></i>
+    <span id="toast-message">Added to bag</span>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                              -->
+  <!-- ========================================================= -->
+  <script>
+    // Live Rate Constants (925 Sterling Silver per gram)
+    const SILVER_925_PER_GRAM = 87.20;
+    const WHATSAPP_NUMBER = "9198765XXXXX";
+
+    // 6 Mughal Arch Categories matching mockup
+    const categories = [
+      {
+        name: "Antique Jhumkas",
+        image: "https://images.unsplash.com/photo-1630019852942-f89202989a59?auto=format&fit=crop&w=600&q=80",
+        fallback: "https://placehold.co/400x460/EDE3D5/5A141E?text=Antique+Jhumkas"
+      },
+      {
+        name: "Statement Chokers",
+        image: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=600&q=80",
+        fallback: "https://placehold.co/400x460/EDE3D5/5A141E?text=Statement+Chokers"
+      },
+      {
+        name: "Silver Kadas & Bangles",
+        image: "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=600&q=80",
+        fallback: "https://placehold.co/400x460/EDE3D5/5A141E?text=Silver+Kadas"
+      },
+      {
+        name: "Polki & Kundan",
+        image: "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=600&q=80",
+        fallback: "https://placehold.co/400x460/EDE3D5/5A141E?text=Polki+%26+Kundan"
+      },
+      {
+        name: "Rings & Toe Rings",
+        image: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=600&q=80",
+        fallback: "https://placehold.co/400x460/EDE3D5/5A141E?text=Rings+%26+Toe+Rings"
+      },
+      {
+        name: "Men's Collection",
+        image: "https://images.unsplash.com/photo-1622434641406-a158123450f9?auto=format&fit=crop&w=600&q=80",
+        fallback: "https://placehold.co/400x460/EDE3D5/5A141E?text=Men%27s+Silver"
+      }
+    ];
+
+    // Curated 925 Silver & Heritage Catalogue
+    const products = [
+      {
+        id: 1,
+        name: "Maharani Pearl & Kundan Choker Set",
+        category: "Statement Chokers",
+        weightGrams: 78.5,
+        makingPerGram: 42,
+        tag: "Bestseller",
+        image: "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=700&q=80"
+      },
+      {
+        id: 2,
+        name: "Temple Nakshi Oxidized Jhumkas",
+        category: "Antique Jhumkas",
+        weightGrams: 24.0,
+        makingPerGram: 38,
+        tag: "925 Hallmark",
+        image: "https://images.unsplash.com/photo-1630019852942-f89202989a59?auto=format&fit=crop&w=700&q=80"
+      },
+      {
+        id: 3,
+        name: "Rajwada Carved Silver Kada Pair",
+        category: "Silver Kadas & Bangles",
+        weightGrams: 64.0,
+        makingPerGram: 35,
+        tag: "Heirloom",
+        image: "https://images.unsplash.com/photo-1573408301185-9146fe634ad0?auto=format&fit=crop&w=700&q=80"
+      },
+      {
+        id: 4,
+        name: "Nizam Uncut Polki Bridal Haar",
+        category: "Polki & Kundan",
+        weightGrams: 92.0,
+        makingPerGram: 48,
+        tag: "Bridal Edit",
+        image: "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=700&q=80"
+      },
+      {
+        id: 5,
+        name: "Vintage Filigree Adjustable Ring",
+        category: "Rings & Toe Rings",
+        weightGrams: 9.8,
+        makingPerGram: 45,
+        tag: "Daily Wear",
+        image: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=700&q=80"
+      },
+      {
+        id: 6,
+        name: "Royal Curb 925 Sterling Men's Chain",
+        category: "Men's Collection",
+        weightGrams: 46.5,
+        makingPerGram: 30,
+        tag: "Solid 925",
+        image: "https://images.unsplash.com/photo-1622434641406-a158123450f9?auto=format&fit=crop&w=700&q=80"
+      },
+      {
+        id: 7,
+        name: "Peacock Motif Bridal Chandbali",
+        category: "Antique Jhumkas",
+        weightGrams: 31.2,
+        makingPerGram: 40,
+        tag: "New Arrival",
+        image: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=700&q=80"
+      },
+      {
+        id: 8,
+        name: "Mughal Floral Toe Ring (Bichiya) Set",
+        category: "Rings & Toe Rings",
+        weightGrams: 11.5,
+        makingPerGram: 36,
+        tag: "Gift Ready",
+        image: "https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?auto=format&fit=crop&w=700&q=80"
+      }
+    ];
+
+    // State
+    let selectedCategory = "All";
+    let searchQuery = "";
+    let showWishlistOnly = false;
+    let wishlist = new Set([2]);
+    let cart = [{ id: 1, qty: 1 }];
+
+    // Helper: Calculate Transparent Price Breakup
+    function calculatePrice(product) {
+      const silverValue = Math.round(product.weightGrams * SILVER_925_PER_GRAM);
+      const makingCharges = Math.round(product.weightGrams * product.makingPerGram);
+      const subTotal = silverValue + makingCharges;
+      const gst = Math.round(subTotal * 0.03);
+      const total = subTotal + gst;
+      return { silverValue, makingCharges, subTotal, gst, total };
+    }
+
+    function formatINR(num) {
+      return "₹" + num.toLocaleString("en-IN");
+    }
+
+    // Render 6 Mughal Arch Categories
+    function renderCategories() {
+      const grid = document.getElementById("category-grid");
+      grid.innerHTML = categories.map(cat => {
+        const isActive = selectedCategory === cat.name;
+        return `
+          <button
+            onclick="filterByCategory('${cat.name.replace(/'/g, "\\'")}')"
+            class="group text-center bg-white p-2.5 sm:p-3 rounded-2xl border transition-all duration-300 ${isActive ? 'border-burgundy ring-2 ring-gold/40 shadow-luxury' : 'border-gold/35 hover:border-gold hover:shadow-luxury'}"
+          >
+            <div class="mughal-arch overflow-hidden border border-gold/40 aspect-[4/4.4] bg-champagne-warm mb-2.5">
+              <img
+                src="${cat.image}"
+                onerror="this.src='${cat.fallback}'"
+                alt="${cat.name}"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+            </div>
+            <p class="text-xs sm:text-[13px] font-semibold text-charcoal group-hover:text-burgundy transition-colors line-clamp-1">
+              ${cat.name}
+            </p>
+          </button>
+        `;
+      }).join("");
+    }
+
+    // Render Products
+    function renderProducts() {
+      const grid = document.getElementById("product-grid");
+      const sortBy = document.getElementById("sort-select").value;
+
+      let filtered = products.filter(p => {
+        const matchesCat = selectedCategory === "All" || p.category === selectedCategory;
+        const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.category.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesWish = !showWishlistOnly || wishlist.has(p.id);
+        return matchesCat && matchesSearch && matchesWish;
+      });
+
+      if (sortBy === "price-low") {
+        filtered.sort((a, b) => calculatePrice(a).total - calculatePrice(b).total);
+      } else if (sortBy === "price-high") {
+        filtered.sort((a, b) => calculatePrice(b).total - calculatePrice(a).total);
+      } else if (sortBy === "weight") {
+        filtered.sort((a, b) => b.weightGrams - a.weightGrams);
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-12 bg-champagne rounded-2xl border border-gold/30">
+            <p class="font-serif-luxury text-2xl text-charcoal mb-2">No jewellery pieces matched your filter</p>
+            <button onclick="resetAllFilters()" class="px-4 py-2 rounded-full bg-gold text-white text-xs font-semibold">Reset Filters</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(product => {
+        const price = calculatePrice(product);
+        const isWished = wishlist.has(product.id);
+        return `
+          <div class="group bg-champagne rounded-2xl border border-gold/30 overflow-hidden hover:shadow-luxury hover:border-gold transition-all flex flex-col justify-between">
+            <div>
+              <!-- Image Container -->
+              <div class="relative aspect-[4/4] bg-champagne-warm overflow-hidden">
+                <img
+                  src="${product.image}"
+                  onerror="this.src='https://placehold.co/600x600/EDE3D5/5A141E?text=Shree+Ram+925+Silver'"
+                  alt="${product.name}"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-champagne/92 backdrop-blur-xs border border-gold/40 text-[10px] font-semibold tracking-wider uppercase text-burgundy">
+                  ${product.tag}
+                </span>
+                <button
+                  onclick="toggleWishlist(${product.id})"
+                  aria-label="Save to wishlist"
+                  class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-xs transition-transform active:scale-90"
+                >
+                  <i data-lucide="heart" class="w-4 h-4 ${isWished ? 'fill-burgundy text-burgundy' : 'text-charcoal'}"></i>
+                </button>
+              </div>
+
+              <!-- Content -->
+              <div class="p-4">
+                <div class="flex items-center justify-between text-[11px] text-charcoal-muted mb-1">
+                  <span>${product.category}</span>
+                  <span class="font-semibold text-gold-dark">925 Silver • ${product.weightGrams}g</span>
+                </div>
+
+                <h3 class="font-serif-luxury text-xl font-semibold text-charcoal leading-snug line-clamp-1">
+                  ${product.name}
+                </h3>
+
+                <div class="mt-2.5 flex items-baseline justify-between">
+                  <div>
+                    <span class="text-base font-bold text-burgundy">${formatINR(price.total)}</span>
+                    <span class="text-[10px] text-charcoal-muted block">Incl. 3% GST &amp; Making</span>
+                  </div>
+                  <button onclick="openRateModal(${product.id})" class="text-[11px] font-semibold text-gold-dark underline hover:text-burgundy">
+                    Price Breakup
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="px-4 pb-4 pt-1 grid grid-cols-2 gap-2">
+              <button
+                onclick="addToCart(${product.id})"
+                class="py-2 px-3 rounded-lg bg-gold hover:bg-gold-dark text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
+              >
+                <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
+                <span>Add to Bag</span>
+              </button>
+              <button
+                onclick="enquireWhatsApp('Namaste Shree Ram Jewellers! I am interested in *${product.name}* (${product.weightGrams}g, approx ${formatINR(price.total)}). Please share live video/details.')"
+                class="py-2 px-3 rounded-lg border border-gold/50 hover:bg-champagne-warm text-charcoal text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="w-3.5 h-3.5 text-emerald-600 shrink-0"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.016-1.313-4.984-4.359-5.141-4.563-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.531.25.609.859 2.109.938 2.266.078.156.125.344.031.547-.094.203-.156.328-.313.5-.156.172-.313.391-.453.516-.156.141-.313.297-.141.609.172.313.781 1.297 1.672 2.094 1.156 1.031 2.125 1.359 2.438 1.516.313.156.484.125.672-.078.188-.203.781-.906.984-1.219.203-.313.422-.266.703-.156.281.109 1.813.859 2.125 1.016.313.156.516.234.594.359.078.125.078.734-.172 1.438z"/></svg>
+                <span>WhatsApp</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      lucide.createIcons();
+    }
+
+    // Filtering & Search Actions
+    function filterByCategory(category) {
+      selectedCategory = category;
+      showWishlistOnly = false;
+      updateFilterUI();
+      renderCategories();
+      renderProducts();
+      document.getElementById("catalog-section").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function toggleWishlistFilter() {
+      showWishlistOnly = !showWishlistOnly;
+      updateFilterUI();
+      renderProducts();
+      document.getElementById("catalog-section").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function resetAllFilters() {
+      selectedCategory = "All";
+      searchQuery = "";
+      showWishlistOnly = false;
+      document.getElementById("search-input").value = "";
+      updateFilterUI();
+      renderCategories();
+      renderProducts();
+    }
+
+    function updateFilterUI() {
+      const badge = document.getElementById("active-filter-badge");
+      const text = document.getElementById("active-filter-text");
+      const heading = document.getElementById("catalog-heading");
+
+      if (showWishlistOnly) {
+        badge.classList.remove("hidden");
+        badge.classList.add("inline-flex");
+        text.textContent = "Saved Wishlist";
+        heading.textContent = "Your Saved Heirlooms";
+      } else if (selectedCategory !== "All") {
+        badge.classList.remove("hidden");
+        badge.classList.add("inline-flex");
+        text.textContent = selectedCategory;
+        heading.textContent = selectedCategory;
+      } else if (searchQuery) {
+        badge.classList.remove("hidden");
+        badge.classList.add("inline-flex");
+        text.textContent = `Search: "${searchQuery}"`;
+        heading.textContent = "Search Results";
+      } else {
+        badge.classList.add("hidden");
+        badge.classList.remove("inline-flex");
+        heading.textContent = "Signature Heritage Pieces";
+      }
+    }
+
+    // Wishlist Toggle
+    function toggleWishlist(id) {
+      if (wishlist.has(id)) {
+        wishlist.delete(id);
+        showToast("Removed from saved items");
+      } else {
+        wishlist.add(id);
+        showToast("Saved to your wishlist");
+      }
+      ["wishlist-count", "wishlist-count-mobile"].forEach((badgeId) => {
+        const badge = document.getElementById(badgeId);
+        if (!badge) return;
+        badge.textContent = wishlist.size;
+        badge.classList.toggle("hidden", wishlist.size === 0);
+      });
+      renderProducts();
+    }
+
+    // Cart Logic
+    function addToCart(id) {
+      const existing = cart.find(item => item.id === id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ id, qty: 1 });
+      }
+      updateCartUI();
+      showToast("Added to your jewellery bag");
+    }
+
+    function updateCartQty(id, delta) {
+      const idx = cart.findIndex(item => item.id === id);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) {
+        cart.splice(idx, 1);
+      }
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById("cart-count").textContent = totalItems;
+
+      const container = document.getElementById("cart-items-container");
+      if (cart.length === 0) {
+        container.innerHTML = `<p class="text-center text-sm text-charcoal-muted py-12">Your jewellery bag is currently empty.</p>`;
+        document.getElementById("cart-total").textContent = "₹0";
+        return;
+      }
+
+      let grandTotal = 0;
+      container.innerHTML = cart.map(item => {
+        const product = products.find(p => p.id === item.id);
+        const price = calculatePrice(product);
+        const itemTotal = price.total * item.qty;
+        grandTotal += itemTotal;
+        return `
+          <div class="flex gap-3.5 bg-white p-3 rounded-xl border border-gold/30">
+            <img src="${product.image}" alt="${product.name}" class="w-16 h-16 rounded-lg object-cover bg-champagne-warm shrink-0" />
+            <div class="flex-1 min-w-0">
+              <h4 class="font-serif-luxury text-base font-semibold text-charcoal truncate">${product.name}</h4>
+              <p class="text-[11px] text-charcoal-muted">925 Silver • ${product.weightGrams}g</p>
+              <div class="flex items-center justify-between mt-2">
+                <span class="text-xs font-bold text-burgundy">${formatINR(itemTotal)}</span>
+                <div class="flex items-center gap-2 border border-gold/40 rounded-lg px-2 py-0.5 text-xs">
+                  <button onclick="updateCartQty(${product.id}, -1)" class="font-bold text-charcoal hover:text-burgundy">-</button>
+                  <span>${item.qty}</span>
+                  <button onclick="updateCartQty(${product.id}, 1)" class="font-bold text-charcoal hover:text-burgundy">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("cart-total").textContent = formatINR(grandTotal);
+    }
+
+    function checkoutViaWhatsApp() {
+      if (cart.length === 0) {
+        showToast("Please add an item first");
+        return;
+      }
+      const lines = cart.map(item => {
+        const p = products.find(prod => prod.id === item.id);
+        return `• ${p.name} (${p.weightGrams}g) x${item.qty}`;
+      }).join("%0A");
+      const total = document.getElementById("cart-total").textContent;
+      enquireWhatsApp(`Namaste Shree Ram Jewellers! I would like to place an order:%0A${lines}%0AEstimated Total: ${total}`);
+    }
+
+    // Transparent Price Breakup Modal
+    function openRateModal(productId) {
+      const product = products.find(p => p.id === productId);
+      const price = calculatePrice(product);
+      document.getElementById("modal-product-title").textContent = product.name;
+      document.getElementById("rate-breakup-body").innerHTML = `
+        <div class="flex justify-between">
+          <span class="text-charcoal-muted">Net 925 Silver Weight</span>
+          <span class="font-semibold text-charcoal">${product.weightGrams} grams</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-charcoal-muted">Silver Value (@ ₹${SILVER_925_PER_GRAM}/g)</span>
+          <span class="font-semibold text-charcoal">${formatINR(price.silverValue)}</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-charcoal-muted">Handcrafted Making Charges</span>
+          <span class="font-semibold text-charcoal">${formatINR(price.makingCharges)}</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-charcoal-muted">GST (3%)</span>
+          <span class="font-semibold text-charcoal">${formatINR(price.gst)}</span>
+        </div>
+        <div class="flex justify-between pt-2 border-t border-gold/30 text-sm">
+          <span class="font-bold text-charcoal">Final All-Inclusive Price</span>
+          <span class="font-bold text-burgundy">${formatINR(price.total)}</span>
+        </div>
+      `;
+      document.getElementById("rate-modal").classList.remove("hidden");
+    }
+
+    function closeRateModal() {
+      document.getElementById("rate-modal").classList.add("hidden");
+    }
+
+    // Overlays & Drawers
+    function toggleSearchOverlay(show) {
+      const el = document.getElementById("search-overlay");
+      el.classList.toggle("hidden", !show);
+      if (show) {
+        setTimeout(() => document.getElementById("search-input").focus(), 50);
+      }
+    }
+
+    function handleSearch(val) {
+      searchQuery = val.trim();
+      updateFilterUI();
+      renderProducts();
+    }
+
+    function quickSearch(term) {
+      document.getElementById("search-input").value = term;
+      handleSearch(term);
+      toggleSearchOverlay(false);
+      document.getElementById("catalog-section").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function toggleMobileDrawer(show) {
+      document.getElementById("mobile-drawer").classList.toggle("hidden", !show);
+    }
+
+    function toggleCartDrawer(show) {
+      document.getElementById("cart-drawer").classList.toggle("hidden", !show);
+    }
+
+    function openVisitModal() {
+      document.getElementById("visit-modal").classList.remove("hidden");
+    }
+
+    function closeVisitModal() {
+      document.getElementById("visit-modal").classList.add("hidden");
+    }
+
+    function submitVisitBooking(e) {
+      e.preventDefault();
+      const name = document.getElementById("visit-name").value;
+      const type = document.getElementById("visit-type").value;
+      const date = document.getElementById("visit-date").value;
+      closeVisitModal();
+      enquireWhatsApp(`Namaste Shree Ram Jewellers! My name is ${name}. I want to book a *${type}* on *${date}*.`);
+    }
+
+    function enquireWhatsApp(message) {
+      if (WHATSAPP_NUMBER.includes("X")) {
+        showToast("Demo Preview: WhatsApp enquiry ready for +91 98765 XXXXX");
+        return;
+      }
+      const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(decodeURIComponent(message))}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toast-box");
+      document.getElementById("toast-message").textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 2500);
+    }
+
+    // Initialize Page
+    window.addEventListener("DOMContentLoaded", () => {
+      renderCategories();
+      renderProducts();
+      updateCartUI();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

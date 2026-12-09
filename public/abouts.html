@@ -7,7 +7,7 @@
 
     <title>About Us — Our Agency & Divisions | VibeSphere Media</title>
     <meta name="description"
-        content="Learn about VibeSphere Media — a full-service Digital Marketing & Web Engineering Agency founded in 2022 in Indore, Madhya Pradesh, India. Discover our specialized divisions helping 1200+ brands grow.">
+        content="Learn about VibeSphere Media — a full-service Digital Marketing & Web Engineering Agency founded in 2022 in Indore, Madhya Pradesh, India. Discover our specialized divisions helping 250+ brands grow.">
     <meta name="keywords"
         content="VibeSphere Media About, Digital Marketing Agency India, Social Media Agency India, Web Development Studio, Brand Growth Agency">
     <meta name="author" content="VibeSphere Media">
@@ -18,7 +18,7 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="About VibeSphere Media — Digital Growth & Engineering Studio">
     <meta property="og:description"
-        content="From a small digital workspace to serving 1200+ brands globally. Explore the divisions powering VibeSphere Media.">
+        content="From a small digital workspace to serving 250+ brands globally. Explore the divisions powering VibeSphere Media.">
     <meta property="og:url" content="https://vibespheremedia.in/about">
     <meta property="og:image" content="https://vibespheremedia.in/logo.webp">
     <meta property="og:site_name" content="VibeSphere Media">
@@ -27,7 +27,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="About VibeSphere Media | Digital Agency">
     <meta name="twitter:description"
-        content="Our story: from zero to 1200+ happy brands. Explore the teams driving digital growth.">
+        content="Our story: from zero to 250+ happy brands. Explore the teams driving digital growth.">
     <meta name="twitter:image" content="https://vibespheremedia.in/logo.webp">
 
     <!-- JSON-LD: Organization Schema (Agency-only, no personal names) -->
@@ -328,7 +328,7 @@
     </script>
     <script src="/js/ga-events.js" defer></script>
     <link rel="stylesheet" href="/css/vibe-theme.css?v=11">
-    <link rel="stylesheet" href="/css/home-glass.css?v=43">
+    <link rel="stylesheet" href="/css/home-glass.css?v=44">
 </head>
 
 <body class="home-glass-v2 about-glass-v2">
@@ -382,7 +382,7 @@
     <header class="hero-about">
         <span class="badge">EST. 2022 • DIGITAL GROWTH STUDIO</span>
         <h1>Not Just an Agency. <br>We Are a <span style="color:#6c63ff;">Growth Engine.</span></h1>
-        <p>Built as a dedicated digital marketing and web engineering collective serving 1200+ businesses worldwide with measurable execution.</p>
+        <p>Built as a dedicated digital marketing and web engineering collective serving 250+ businesses worldwide with measurable execution.</p>
     </header>
 
     <section class="about-section">
@@ -397,12 +397,12 @@
 
             <p>Instead of operating like typical service vendors, our agency was structured around long-term client partnerships—combining clear deliverables, transparent workflows, and dedicated support desks.</p>
 
-            <p>Today, VibeSphere Media operates across strategy, full-stack development, creative design, and campaign management, supporting 1200+ growing brands and creators across India and beyond.</p>
+            <p>Today, VibeSphere Media operates across strategy, full-stack development, creative design, and campaign management, supporting 250+ growing brands and creators across India and beyond.</p>
 
             <div class="stats-grid">
                 <div class="stat-box">
-                    <h3 id="client-count">1200+</h3>
-                    <p>Happy Clients</p>
+                    <h3 id="client-count">250+</h3>
+                    <p>Creators &amp; Brands</p>
                 </div>
                 <div class="stat-box">
                     <h3>3+ Years</h3>
@@ -500,7 +500,7 @@
                 const data = await res.json();
                 const countText = data.stats.count;
                 const countNum = parseInt(countText);
-                animateValue("client-count", 1100, countNum, 2000);
+                animateValue("client-count", 180, isNaN(countNum) ? 250 : countNum, 1500);
             } catch (error) {
                 console.error("Stats update failed", error);
             }

@@ -4017,3 +4017,166 @@ body.home-glass-v2 .quick-brief-btn:hover {
         font-size: 0.75rem;
     }
 }
+
+/* ---------------- HERO CRAFT MONOGRAMS & SHOWREEL MODAL ---------------- */
+body.home-glass-v2 .hero-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary);
+    font-size: 0.76rem;
+    background: var(--surface-pill);
+}
+
+[data-theme="dark"] body.home-glass-v2 .hero-avatar {
+    color: #FFF0DC;
+    background: #3B0D12;
+}
+
+body.home-glass-v2 .hero-showreel-pill,
+body.home-glass-v2 .hero-reel-audio-pill {
+    cursor: pointer;
+    font-family: inherit;
+}
+
+body.home-glass-v2 .showreel-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(20, 6, 8, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+body.home-glass-v2 .showreel-modal-card {
+    width: 100%;
+    max-width: 780px;
+    background: var(--surface-card, #FFF8EE);
+    color: var(--text-body);
+    border: 1px solid var(--border-subtle);
+    border-radius: 26px;
+    padding: 28px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] body.home-glass-v2 .showreel-modal-card {
+    background: #1C080B;
+    border-color: rgba(255, 240, 220, 0.16);
+}
+
+body.home-glass-v2 .showreel-modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+body.home-glass-v2 .showreel-modal-head h3 {
+    margin: 0 0 6px;
+    font-size: 1.45rem;
+    color: var(--text-heading);
+}
+
+body.home-glass-v2 .showreel-modal-head p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+body.home-glass-v2 .showreel-close-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-pill);
+    color: var(--text-heading);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+body.home-glass-v2 .showreel-card-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+body.home-glass-v2 .showreel-pillar {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    padding: 16px;
+}
+
+[data-theme="dark"] body.home-glass-v2 .showreel-pillar {
+    background: #240A0E;
+    border-color: rgba(255, 240, 220, 0.14);
+}
+
+body.home-glass-v2 .showreel-pillar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+body.home-glass-v2 .showreel-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--primary);
+    color: #FFF0DC;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+}
+
+body.home-glass-v2 .showreel-tag {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface-pill);
+    color: var(--text-heading);
+}
+
+body.home-glass-v2 .showreel-pillar h4 {
+    margin: 0 0 6px;
+    font-size: 0.98rem;
+    color: var(--text-heading);
+}
+
+body.home-glass-v2 .showreel-pillar p {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+body.home-glass-v2 .showreel-modal-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+    body.home-glass-v2 .showreel-card-grid {
+        grid-template-columns: 1fr;
+    }
+
+    body.home-glass-v2 .showreel-modal-card {
+        padding: 20px;
+    }
+}

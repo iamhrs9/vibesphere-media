@@ -10,5 +10,6 @@ Disallow: /checkout
 Disallow: /login
 Disallow: /magic-login
 Disallow: /api/
+Disallow: /demo/
 
 Sitemap: https://vibespheremedia.in/sitemap.xml

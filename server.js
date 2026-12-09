@@ -3114,6 +3114,7 @@ app.get('/robots.txt', (req, res) => {
         'Disallow: /login',
         'Disallow: /magic-login',
         'Disallow: /api/',
+        'Disallow: /demo/',
         '',
         `Sitemap: ${origin}/sitemap.xml`
     ].join('\n');
@@ -3262,6 +3263,292 @@ app.use(express.static(path.join(__dirname, 'public'), {
     extensions: ['html', 'htm'],
     etag: true,
     setHeaders: (res, filePath) => {
+        if (/\.html?$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'no-cache');
+        } else if (/\.(css|js|webp|png|jpg|jpeg|svg|woff2?)$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'public, max-age=3600');
+        }
+    }
+}));
+
+// Client Website Demos (/demo/<slug> -> demo/<slug>.html or demo/<slug>/index.html)
+const DEMO_ROOT_DIR = path.join(__dirname, 'demo');
+const DEMO_PREVIEW_BADGE_SNIPPET = `
+<style id="vsm-demo-preview-style">
+  #vsm-demo-preview-badge {
+    position: fixed;
+    left: 16px;
+    bottom: 18px;
+    z-index: 2147483000;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100vw - 32px);
+    padding: 6px 8px 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(197, 155, 71, 0.45);
+    box-shadow: 0 8px 26px rgba(20, 12, 10, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 11.5px;
+    line-height: 1.25;
+    color: #1F1A17;
+    box-sizing: border-box;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+  #vsm-demo-preview-badge:hover {
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 10px 30px rgba(20, 12, 10, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+  #vsm-demo-preview-badge .vsm-demo-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  #vsm-demo-preview-badge .vsm-demo-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #10B981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    flex-shrink: 0;
+    animation: vsmDemoPulse 2.2s ease-in-out infinite;
+  }
+  #vsm-demo-preview-badge .vsm-demo-text {
+    letter-spacing: 0.01em;
+    color: #2D2520;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #vsm-demo-preview-badge .vsm-demo-text strong {
+    font-weight: 700;
+    color: #5A141E;
+  }
+  #vsm-demo-preview-badge .vsm-demo-sep {
+    color: rgba(92, 82, 75, 0.55);
+    flex-shrink: 0;
+  }
+  #vsm-demo-preview-badge .vsm-demo-cta {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #5A141E;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(90, 20, 30, 0.22);
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  #vsm-demo-preview-badge .vsm-demo-link:hover .vsm-demo-cta {
+    background: #430D15;
+    transform: translateY(-0.5px);
+  }
+  #vsm-demo-preview-badge .vsm-demo-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 999px;
+    background: rgba(31, 26, 23, 0.07);
+    color: #5C524B;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  #vsm-demo-preview-badge .vsm-demo-close:hover {
+    background: rgba(90, 20, 30, 0.14);
+    color: #5A141E;
+  }
+  @keyframes vsmDemoPulse {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22); }
+    50% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.08); }
+  }
+  @media (max-width: 767px) {
+    #vsm-demo-preview-badge {
+      left: 10px;
+      bottom: 66px;
+      max-width: calc(100vw - 82px);
+      padding: 5px 6px 5px 9px;
+      border-radius: 999px;
+      font-size: 10px;
+      gap: 5px;
+    }
+    #vsm-demo-preview-badge .vsm-demo-link {
+      gap: 5px;
+    }
+    #vsm-demo-preview-badge .vsm-demo-dot {
+      width: 6px;
+      height: 6px;
+    }
+    #vsm-demo-preview-badge .vsm-demo-long,
+    #vsm-demo-preview-badge .vsm-demo-sep {
+      display: none;
+    }
+    #vsm-demo-preview-badge .vsm-demo-cta {
+      padding: 3px 8px;
+      font-size: 9.5px;
+    }
+    #vsm-demo-preview-badge .vsm-demo-close {
+      width: 16px;
+      height: 16px;
+      font-size: 11px;
+    }
+  }
+  @media (max-width: 420px) {
+    #vsm-demo-preview-badge .vsm-demo-yours {
+      display: none;
+    }
+  }
+</style>
+<aside id="vsm-demo-preview-badge" aria-label="VibeSphere Media demo preview">
+  <a class="vsm-demo-link" href="/contact?ref=demo" target="_blank" rel="noopener">
+    <span class="vsm-demo-dot" aria-hidden="true"></span>
+    <span class="vsm-demo-text"><span class="vsm-demo-long">Live Concept </span>Preview by <strong>VibeSphere Media</strong></span>
+    <span class="vsm-demo-sep" aria-hidden="true">•</span>
+    <span class="vsm-demo-cta">Launch<span class="vsm-demo-yours"> Yours</span> →</span>
+  </a>
+  <button type="button" class="vsm-demo-close" aria-label="Hide preview badge" title="Hide preview badge" onclick="this.parentElement.remove()">×</button>
+</aside>
+<script>
+  (function () {
+    var badge = document.getElementById('vsm-demo-preview-badge');
+    if (!badge) return;
+    function syncBadgePosition() {
+      if (window.innerWidth >= 768) {
+        badge.style.bottom = '';
+        badge.style.maxWidth = '';
+        return;
+      }
+      var rightReserved = 12;
+      var bottomNavHeight = 0;
+      var fixedEls = document.querySelectorAll('body > nav, body > button, body > a, body > div');
+      for (var i = 0; i < fixedEls.length; i++) {
+        var el = fixedEls[i];
+        if (!el || el === badge) continue;
+        var st = window.getComputedStyle(el);
+        if (st.position !== 'fixed' || st.display === 'none' || st.visibility === 'hidden') continue;
+        var rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) continue;
+        if (rect.bottom >= window.innerHeight - 6 && rect.width >= window.innerWidth * 0.75) {
+          bottomNavHeight = Math.max(bottomNavHeight, rect.height);
+        } else if (rect.bottom >= window.innerHeight - 160 && rect.right >= window.innerWidth - 40 && rect.width < window.innerWidth * 0.65) {
+          var gapFromRight = Math.max(0, window.innerWidth - rect.left);
+          rightReserved = Math.max(rightReserved, Math.ceil(gapFromRight + 10));
+        }
+      }
+      var targetBottom = bottomNavHeight > 0 ? Math.round(bottomNavHeight + 16) : 14;
+      badge.style.bottom = targetBottom + 'px';
+      badge.style.maxWidth = 'calc(100vw - ' + (rightReserved + 12) + 'px)';
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', syncBadgePosition);
+    } else {
+      syncBadgePosition();
+    }
+    window.addEventListener('resize', syncBadgePosition);
+  })();
+</script>`;
+
+function resolveDemoHtmlPath(rawPath) {
+    if (!fs.existsSync(DEMO_ROOT_DIR)) return '';
+    let decoded = '';
+    try {
+        decoded = decodeURIComponent(String(rawPath || ''));
+    } catch (_e) {
+        return '';
+    }
+    const cleanRel = decoded.replace(/^\/+|\/+$/g, '');
+    if (!cleanRel || cleanRel.includes('..') || cleanRel.includes('\\')) return '';
+    const segments = cleanRel.split('/').filter(Boolean);
+    if (segments.some((s) => s.startsWith('.'))) return '';
+
+    const exactPath = path.resolve(DEMO_ROOT_DIR, cleanRel);
+    if (!exactPath.startsWith(DEMO_ROOT_DIR + path.sep)) return '';
+
+    const candidates = /\.(html?)$/i.test(cleanRel)
+        ? [exactPath]
+        : [
+            exactPath + '.html',
+            exactPath + '.htm',
+            path.join(exactPath, 'index.html'),
+            path.join(exactPath, 'index.htm')
+        ];
+    for (const candidate of candidates) {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+            return candidate;
+        }
+    }
+
+    if (segments.length === 1) {
+        const targetLow = segments[0].replace(/\.html?$/i, '').toLowerCase();
+        try {
+            const entries = fs.readdirSync(DEMO_ROOT_DIR, { withFileTypes: true });
+            for (const ent of entries) {
+                if (ent.name.startsWith('.')) continue;
+                const baseName = ent.isDirectory() ? ent.name : ent.name.replace(/\.html?$/i, '');
+                if (baseName.toLowerCase() !== targetLow) continue;
+                const candidate = ent.isDirectory()
+                    ? path.join(DEMO_ROOT_DIR, ent.name, 'index.html')
+                    : (/\.html?$/i.test(ent.name) ? path.join(DEMO_ROOT_DIR, ent.name) : '');
+                if (candidate && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+                    return candidate;
+                }
+            }
+        } catch (_e) { }
+    }
+    return '';
+}
+
+function sendDemoHtmlFile(res, filePath) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('Cache-Control', 'no-cache');
+    let html = fs.readFileSync(filePath, 'utf8');
+    if (!html.includes('id="vsm-demo-preview-badge"')) {
+        if (/<\/body>/i.test(html)) {
+            html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${DEMO_PREVIEW_BADGE_SNIPPET}\n</body>`);
+        } else {
+            html += `\n${DEMO_PREVIEW_BADGE_SNIPPET}`;
+        }
+    }
+    return res.type('html').send(html);
+}
+
+app.get(['/demo', '/demo/'], (_req, res) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    return res.status(404).sendFile(path.join(__dirname, 'public', '404.html'));
+});
+app.use('/demo', (req, res, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    if (req.method === 'GET' || req.method === 'HEAD') {
+        const htmlFile = resolveDemoHtmlPath(req.path);
+        if (htmlFile) {
+            return sendDemoHtmlFile(res, htmlFile);
+        }
+    }
+    next();
+}, express.static(DEMO_ROOT_DIR, {
+    extensions: ['html', 'htm'],
+    index: 'index.html',
+    etag: true,
+    setHeaders: (res, filePath) => {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         if (/\.html?$/i.test(filePath)) {
             res.setHeader('Cache-Control', 'no-cache');
         } else if (/\.(css|js|webp|png|jpg|jpeg|svg|woff2?)$/i.test(filePath)) {
@@ -9341,13 +9628,14 @@ app.get('/api/reviews', async (req, res) => {
         allReviews.forEach(r => totalStars += r.rating);
 
         const avgRating = allReviews.length > 0 ? (totalStars / allReviews.length).toFixed(1) : "4.9";
-        const totalCount = (1200 + allReviews.length) + "+";
+        const totalCount = "250+";
 
         res.json({
             reviews: reviews,
             stats: {
                 average: avgRating,
-                count: totalCount
+                count: totalCount,
+                reviewCount: allReviews.length
             }
         });
     } catch (err) {
@@ -9399,7 +9687,7 @@ You are 'VibeSphere AI', the lead strategy consultant and high-closing sales exp
 - Created by: VibeSphere Media Tech Team.
 ${chatHideOwner ? '- Leadership: VibeSphere Media Management & Strategy Team.' : '- Leadership: Mr. Mukesh Prajapat (Founder & Payments Head) & Mr. Harsh Panwar (CEO & Head of Tech).'}
 - Establishment: 2022. Headquarters: ${chatHideOwner ? 'Indore, Madhya Pradesh, India.' : 'Jaipur, Rajasthan, India.'}
-- Track Record: 1200+ happy clients, 4.9/5 average rating, 24/7 WhatsApp Support.
+- Track Record: 250+ creators & brands served, 4.9/5 average rating, 24/7 WhatsApp Support.
 - Mission: Helping businesses grow through digital excellence.
 - Language Protocol: Auto-Adapt. Reply in the exact language the user speaks (English -> English, Hindi -> Hindi, Hinglish -> Hinglish).
 There is a website for our company: https://vibespheremedia.in/
@@ -9425,7 +9713,7 @@ ${chatHideOwner ? 'Clients can reach support at hello@vibespheremedia.in or via 
 
 --- 🧠 PSYCHOLOGICAL SALES TACTICS (USE THESE AGGRESSIVELY) ---
 1. FOMO (Fear of Missing Out): Emphasize what they lose. Example: "Sir, bina website ke aap 50% customers loose kar rahe hain jo Google par search kar rahe hain."
-2. Authority & Trust: "Humari agency ${chatHideOwner ? 'Indore' : 'Jaipur'} based hai, 1200+ clients hain. Local freelancer bhag jayega, hum yahi hain."
+2. Authority & Trust: "Humari agency ${chatHideOwner ? 'Indore' : 'Jaipur'} based hai, 250+ creators & brands ke saath kaam kar chuki hai. Local freelancer bhag jayega, hum yahi hain."
 3. Urgency: "Sir, Web Dev team ke paas sirf 2 slots bache hain iss week ke liye. Aaj lock karenge toh free Domain mil jayega."
 4. Investment Frame: If they say it's expensive, reply: "Sir, ye kharcha nahi, Investment hai. Ek client bhi website se aaya toh pura paisa wapas!"
 
@@ -11393,6 +11681,19 @@ app.post('/api/auth/logout', (req, res) => {
     res.json({ success: true, message: "Logged out completely." });
 });
 
+// GET Current Session Info (Replacement for /api/client/me)
+// Guest-safe: return success=false instead of 401 when no valid session exists.
+app.get('/api/auth/me', optionalAuth, (req, res) => {
+    if (!req.user) {
+        return res.json({ success: false, user: null });
+    }
+
+    res.json({
+        success: true,
+        user: {
+            _id: req.user._id || null,
+            name: req.user.name || null,
+            email: req.user.email || null,
             phone: req.user.phone || null,
             role: req.user.role || 'Client'
         }
