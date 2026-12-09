@@ -308,17 +308,17 @@
 }
 
 .global-nav .logo-img {
-    height: 82px !important;
+    height: 44px !important;
     width: auto !important;
-    margin: -20px 0 !important;
+    margin: 0 !important;
     object-fit: contain;
     display: block;
 }
 
 @media (max-width: 640px) {
     .global-nav .logo-img {
-        height: 58px !important;
-        margin: -12px 0 !important;
+        height: 34px !important;
+        margin: 0 !important;
     }
 }
 

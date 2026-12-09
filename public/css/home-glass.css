@@ -66,9 +66,9 @@ body.home-glass-v2 .global-nav .logo-link {
 }
 
 body.home-glass-v2 .global-nav .logo-img {
-    height: 82px !important;
+    height: 44px !important;
     width: auto !important;
-    margin: -20px 0 !important;
+    margin: 0 !important;
     object-fit: contain;
     display: block;
 }
@@ -2615,9 +2615,10 @@ body.auth-glass-v2 nav {
 }
 
 body.auth-glass-v2 nav .logo-img {
-    height: 76px !important;
+    height: 44px !important;
     width: auto !important;
-    margin: -16px 0 !important;
+    margin: 0 !important;
+    object-fit: contain;
 }
 
 body.auth-glass-v2 .auth-box,
@@ -3847,8 +3848,8 @@ body.home-glass-v2 .quick-brief-btn:hover {
     }
 
     body.home-glass-v2 .global-nav .logo-img {
-        height: 58px !important;
-        margin: -12px 0 !important;
+        height: 34px !important;
+        margin: 0 !important;
     }
 
     body.home-glass-v2 .global-nav .nav-actions {

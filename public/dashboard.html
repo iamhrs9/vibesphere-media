@@ -5,7 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Dashboard | VibeSphere</title>
-    <link rel="icon" type="image/png" href="/assets/images/New%20favicon%20light.png">
+    <link rel="icon" type="image/png" href="/assets/favicon-new-light/favicon-96x96.png" sizes="96x96">
+    <link rel="icon" type="image/png" href="/assets/favicon-new-light/web-app-manifest-192x192.png" sizes="192x192">
+    <link rel="shortcut icon" href="/assets/favicon-new-light/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/favicon-new-light/apple-touch-icon.png">
+    <link rel="manifest" href="/assets/favicon-new-light/site.webmanifest">
     <script>
         (function () {
             try {
@@ -1227,7 +1231,7 @@
         gtag('config', 'G-T2S183WP4V');
     </script>
     <script src="/js/ga-events.js" defer></script>
-    <link rel="stylesheet" href="/css/vibe-theme.css?v=10">
+    <link rel="stylesheet" href="/css/vibe-theme.css?v=11">
     <link rel="stylesheet" href="/css/portals-theme.css?v=2">
 </head>
 
@@ -1236,7 +1240,7 @@
     <div class="dashboard-wrapper" style="display: none;">
         <nav>
             <a href="/" class="logo-area">
-                <img src="/assets/images/new%20logo%20light.png" alt="Logo" class="logo-img" data-theme-logo>
+                <img src="/assets/images/logo-light-mode.webp" alt="Logo" class="logo-img" data-theme-logo>
             </a>
 
             <div class="nav-right">
@@ -1369,7 +1373,7 @@
                     <div class="wallet-hero-top">
                         <div>
                             <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-                                <img src="/assets/images/New%20logo%20Dark.png" alt="VibeSphere"
+                                <img src="/assets/images/logo-dark-mode.webp" alt="VibeSphere"
                                     style="height:38px;opacity:0.95;">
                                 <span
                                     style="font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;opacity:0.6;font-weight:600;">VibeSphere
@@ -2461,7 +2465,7 @@
             <p id="offlineDescription"></p>
         </div>
         <script src="/js/utils/auth.js"></script>
-        <script src="/js/utils/global-ui.js?v=6"></script>
+        <script src="/js/utils/global-ui.js?v=7"></script>
         <script src="/socket.io/socket.io.js"></script>
         <script>
             // ==========================================
@@ -2860,7 +2864,7 @@
                             currency: rzpOrder.currency,
                             name: 'VibeSphere Media',
                             description: 'Wallet Balance Top-up',
-                            image: '/logo.webp',
+                            image: '/assets/favicon-new-light/web-app-manifest-192x192.png',
                             order_id: rzpOrder.id,
                             handler: async function (response) {
                                 btn.innerHTML = 'Verifying... <i class="ri-loader-4-line ri-spin"></i>';

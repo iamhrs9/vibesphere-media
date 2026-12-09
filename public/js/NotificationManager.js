@@ -36,7 +36,7 @@ class NotificationManager {
 
         const options = {
             body: body,
-            icon: '/images/vibeicon.png', // Assuming a favicon exists, otherwise fallback to default
+            icon: '/assets/favicon-new-light/web-app-manifest-192x192.png',
             vibrate: [200, 100, 200]
         };
 

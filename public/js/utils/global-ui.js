@@ -1,8 +1,16 @@
 const VIBE_THEME_KEY = 'vibeTheme';
-const VIBE_LIGHT_LOGO = '/assets/images/new%20logo%20light.png';
-const VIBE_DARK_LOGO = '/assets/images/New%20logo%20Dark.png';
-const VIBE_LIGHT_FAVICON = '/assets/images/New%20favicon%20light.png';
-const VIBE_DARK_FAVICON = '/assets/images/New%20favicon%20Dark.png';
+const VIBE_LIGHT_LOGO = '/assets/images/logo-light-mode.webp';
+const VIBE_DARK_LOGO = '/assets/images/logo-dark-mode.webp';
+const VIBE_LIGHT_FAVICON = '/assets/favicon-new-light/favicon-96x96.png';
+const VIBE_DARK_FAVICON = '/assets/favicon-new-dark/favicon-96x96.png';
+const VIBE_LIGHT_FAVICON_192 = '/assets/favicon-new-light/web-app-manifest-192x192.png';
+const VIBE_DARK_FAVICON_192 = '/assets/favicon-new-dark/web-app-manifest-192x192.png';
+const VIBE_LIGHT_FAVICON_ICO = '/assets/favicon-new-light/favicon.ico';
+const VIBE_DARK_FAVICON_ICO = '/assets/favicon-new-dark/favicon.ico';
+const VIBE_LIGHT_APPLE_ICON = '/assets/favicon-new-light/apple-touch-icon.png';
+const VIBE_DARK_APPLE_ICON = '/assets/favicon-new-dark/apple-touch-icon.png';
+const VIBE_LIGHT_MANIFEST = '/assets/favicon-new-light/site.webmanifest';
+const VIBE_DARK_MANIFEST = '/assets/favicon-new-dark/site.webmanifest';
 
 const VibeTheme = {
     get: () => {
@@ -17,25 +25,38 @@ const VibeTheme = {
         if (!document.head || document.querySelector('link[href*="/css/vibe-theme.css"]')) return;
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = '/css/vibe-theme.css?v=10';
+        link.href = '/css/vibe-theme.css?v=11';
         document.head.appendChild(link);
     },
     syncAssets: (theme) => {
         const isDark = theme === 'dark';
         const targetLogo = isDark ? VIBE_DARK_LOGO : VIBE_LIGHT_LOGO;
         const targetFavicon = isDark ? VIBE_DARK_FAVICON : VIBE_LIGHT_FAVICON;
+        const setAttr = (el, attr, val) => {
+            if (el.getAttribute(attr) !== val) el.setAttribute(attr, val);
+        };
 
-        document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"], img[data-theme-favicon]').forEach((el) => {
-            const attr = el.tagName === 'IMG' ? 'src' : 'href';
-            if (el.getAttribute(attr) !== targetFavicon) {
-                el.setAttribute(attr, targetFavicon);
+        document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"], link[rel="manifest"], img[data-theme-favicon]').forEach((el) => {
+            if (el.tagName === 'IMG') {
+                setAttr(el, 'src', targetFavicon);
+                return;
+            }
+            const rel = (el.getAttribute('rel') || '').toLowerCase();
+            if (rel === 'apple-touch-icon') {
+                setAttr(el, 'href', isDark ? VIBE_DARK_APPLE_ICON : VIBE_LIGHT_APPLE_ICON);
+            } else if (rel === 'shortcut icon') {
+                setAttr(el, 'href', isDark ? VIBE_DARK_FAVICON_ICO : VIBE_LIGHT_FAVICON_ICO);
+            } else if (rel === 'manifest') {
+                setAttr(el, 'href', isDark ? VIBE_DARK_MANIFEST : VIBE_LIGHT_MANIFEST);
+            } else if ((el.getAttribute('sizes') || '') === '192x192') {
+                setAttr(el, 'href', isDark ? VIBE_DARK_FAVICON_192 : VIBE_LIGHT_FAVICON_192);
+            } else {
+                setAttr(el, 'href', targetFavicon);
             }
         });
 
-        document.querySelectorAll('img.logo-img, img[data-theme-logo], .logo-link img, img[src*="logo.webp"], img[src*="logo%20light"], img[src*="logo%20Dark"]').forEach((img) => {
-            if (img.getAttribute('src') !== targetLogo) {
-                img.setAttribute('src', targetLogo);
-            }
+        document.querySelectorAll('img.logo-img, img[data-theme-logo], .logo-link img, img[src*="logo-light-mode"], img[src*="logo-dark-mode"]').forEach((img) => {
+            setAttr(img, 'src', targetLogo);
         });
     },
     syncControls: (theme) => {
