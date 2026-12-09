@@ -615,7 +615,7 @@ body.home-glass-v2 .ref-section-sub {
 
 body.home-glass-v2 .ref-services-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
 }
 
@@ -1481,7 +1481,7 @@ body.services-glass-v2 .price-card:hover {
 
 body.services-glass-v2 .services-grid {
     display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 20px !important;
 }
 
@@ -1680,13 +1680,19 @@ body.service-details-glass-v2 .about-wrap {
 body.service-details-glass-v2 .b-card,
 body.service-details-glass-v2 .step-card,
 body.service-details-glass-v2 .premium-pkg-card,
-body.service-details-glass-v2 .faq-item {
+body.service-details-glass-v2 .faq-item,
+body.service-details-glass-v2 .fallback-msg {
     background: var(--surface-glass) !important;
     backdrop-filter: saturate(170%) blur(18px);
     -webkit-backdrop-filter: saturate(170%) blur(18px);
     border: 1px solid var(--border-subtle) !important;
     border-radius: 24px !important;
     box-shadow: var(--shadow-card) !important;
+    color: var(--text-body) !important;
+}
+
+body.service-details-glass-v2 .fallback-msg strong {
+    color: var(--text-heading) !important;
 }
 
 body.service-details-glass-v2 .premium-pkg-card::before {
@@ -1880,19 +1886,39 @@ body.packages-page.home-glass-v2 .modal-choice-btn--ghost {
 
 body.package-detail-glass-v2 .purchasing-sidebar,
 body.package-detail-glass-v2 .faq-item,
-body.package-detail-glass-v2 .price-section,
 body.package-detail-glass-v2 .review-card {
     background: var(--surface-glass) !important;
     backdrop-filter: saturate(175%) blur(18px);
     -webkit-backdrop-filter: saturate(175%) blur(18px);
     border: 1px solid var(--border-subtle) !important;
+    border-radius: 24px !important;
     box-shadow: var(--shadow-card) !important;
+}
+
+body.package-detail-glass-v2 .purchasing-sidebar {
+    padding: 28px 24px !important;
+}
+
+body.package-detail-glass-v2 .price-section {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    box-shadow: none !important;
+    margin-bottom: 24px !important;
+    padding-bottom: 22px !important;
+}
+
+body.package-detail-glass-v2 .faq-item {
+    border-radius: 18px !important;
 }
 
 body.package-detail-glass-v2 h1,
 body.package-detail-glass-v2 h2,
 body.package-detail-glass-v2 h3,
-body.package-detail-glass-v2 .price-tag {
+body.package-detail-glass-v2 .price-tag,
+body.package-detail-glass-v2 .price-amount,
+body.package-detail-glass-v2 .faq-q,
+body.package-detail-glass-v2 .faq-q i {
     color: var(--text-heading) !important;
 }
 
@@ -1903,20 +1929,72 @@ body.package-detail-glass-v2 h2 {
 
 body.package-detail-glass-v2 p,
 body.package-detail-glass-v2 .meta-row,
-body.package-detail-glass-v2 .faq-answer {
+body.package-detail-glass-v2 .faq-answer,
+body.package-detail-glass-v2 .faq-a,
+body.package-detail-glass-v2 .rating span,
+body.package-detail-glass-v2 .trust-item {
     color: var(--text-body) !important;
 }
 
-body.package-detail-glass-v2 .features-list li {
-    background: var(--surface-pill) !important;
-    border: 1px solid var(--border-subtle) !important;
+body.package-detail-glass-v2 .price-label,
+body.package-detail-glass-v2 .price-note,
+body.package-detail-glass-v2 .breadcrumb {
+    color: var(--text-muted, var(--text-body)) !important;
+}
+
+body.package-detail-glass-v2 .breadcrumb a,
+body.package-detail-glass-v2 .trust-item i,
+body.package-detail-glass-v2 .features-list li i {
     color: var(--text-heading) !important;
 }
 
+body.package-detail-glass-v2 .service-badge {
+    background: var(--surface-pill) !important;
+    color: var(--text-heading) !important;
+    border: 1px solid var(--border-subtle) !important;
+}
+
+body.package-detail-glass-v2 .features-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+body.package-detail-glass-v2 .features-list li {
+    background: var(--surface-glass) !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 14px !important;
+    padding: 12px 16px !important;
+    color: var(--text-body) !important;
+}
+
 body.package-detail-glass-v2 .btn-primary,
-body.package-detail-glass-v2 .buy-btn {
+body.package-detail-glass-v2 .buy-btn,
+body.package-detail-glass-v2 .btn-buy-now {
     background: var(--vg-cta-bg) !important;
     color: var(--vg-cta-text) !important;
+    border-radius: 999px !important;
+    box-shadow: var(--shadow-card) !important;
+}
+
+body.package-detail-glass-v2 .btn-primary:hover,
+body.package-detail-glass-v2 .buy-btn:hover,
+body.package-detail-glass-v2 .btn-buy-now:hover {
+    background: var(--vg-cta-hover) !important;
+}
+
+body.package-detail-glass-v2 .action-center {
+    margin-bottom: 28px !important;
+}
+
+body.package-detail-glass-v2 footer {
+    background: var(--surface-glass) !important;
+    border-top: 1px solid var(--border-subtle) !important;
+    color: var(--text-body) !important;
+}
+
+body.package-detail-glass-v2 footer a {
+    color: var(--text-heading) !important;
 }
 
 /* ==========================================================================
@@ -2790,6 +2868,34 @@ body.checkout-glass-v2 .summary-item,
 body.checkout-glass-v2 .summary-meta,
 body.checkout-glass-v2 .trust-strip {
     color: var(--text-body) !important;
+}
+
+body.checkout-glass-v2 .summary-item__copy strong,
+body.checkout-glass-v2 .summary-item__price,
+body.checkout-glass-v2 .summary-meta__row strong,
+body.checkout-glass-v2 .breakdown-row strong,
+body.checkout-glass-v2 .breakdown-row--total strong,
+body.checkout-glass-v2 .checkout-paybar__total strong,
+body.checkout-glass-v2 #manualPaymentAmount {
+    color: var(--text-heading) !important;
+}
+
+body.checkout-glass-v2 .summary-item__copy span,
+body.checkout-glass-v2 .summary-meta__row span,
+body.checkout-glass-v2 .breakdown-row span,
+body.checkout-glass-v2 .breakdown-row--total span,
+body.checkout-glass-v2 .checkout-paybar__total span {
+    color: var(--text-body) !important;
+}
+
+body.checkout-glass-v2 .breakdown {
+    background: var(--surface-pill) !important;
+    border-color: var(--border-subtle) !important;
+}
+
+body.checkout-glass-v2 .checkout-paybar {
+    background: var(--surface-card) !important;
+    border-color: var(--border-subtle) !important;
 }
 
 body.checkout-glass-v2 .payment-method-card,

@@ -42,8 +42,10 @@
     }
     </script>
 
-    <script>try { var t = localStorage.getItem('vibeTheme'); document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&family=Noto+Sans+Gurmukhi:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>try { var t = localStorage.getItem('vibeTheme'); document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); } catch (e) { }</script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&family=Noto+Sans+Gurmukhi:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap"
+        rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/png" href="/assets/favicon-new-light/favicon-96x96.png" sizes="96x96">
@@ -377,8 +379,13 @@
 
         /* --- SKELETON SHIMMER LOADER --- */
         @keyframes blogSkeletonShimmer {
-            0% { background-position: 200% 0; }
-            100% { background-position: -200% 0; }
+            0% {
+                background-position: 200% 0;
+            }
+
+            100% {
+                background-position: -200% 0;
+            }
         }
 
         .skeleton-box {
@@ -551,14 +558,14 @@
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-T2S183WP4V"></script>
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-T2S183WP4V');
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-T2S183WP4V');
     </script>
     <script src="/js/ga-events.js" defer></script>
     <link rel="stylesheet" href="/css/vibe-theme.css?v=11">
-    <link rel="stylesheet" href="/css/home-glass.css?v=44">
+    <link rel="stylesheet" href="/css/home-glass.css?v=43">
 </head>
 
 <body class="home-glass-v2 blog-glass-v2">
@@ -576,15 +583,11 @@
                 <li><a href="/packages">Packages</a></li>
                 <li><a href="/contact">Contact</a></li>
                 <!-- <li><a href="/blog" class="active">Blog</a></li> -->
-                <li class="smm-mobile-li"><a href="/vibesmm" class="btn-smm"><i class="ri-rocket-line"></i> Boost Socials</a></li>
+                <li class="smm-mobile-li"><a href="/vibesmm" class="btn-smm"><i class="ri-rocket-line"></i> Boost
+                        Socials</a></li>
             </ul>
 
             <div class="nav-actions">
-                <a href="/cart" class="cart-btn" title="Your Cart">
-                    <i class="ri-shopping-cart-line"></i>
-                    <span class="cart-badge" id="cart-count">0</span>
-                </a>
-
                 <a href="/login" id="nav-login-btn" class="btn-login">Login</a>
 
                 <div id="user-profile" class="account-dropdown-wrapper" style="display: none;">
@@ -614,7 +617,8 @@
         <div class="hero-content">
             <span class="hero-badge" id="blogHeroBadge">🚀 Growth & Tech</span>
             <h1 class="hero-title" id="blogHeroTitle">Latest Insights</h1>
-            <p class="hero-subtitle" id="blogHeroSubtitle">Discover strategies to scale your brand, master tech, and dominate social media in
+            <p class="hero-subtitle" id="blogHeroSubtitle">Discover strategies to scale your brand, master tech, and
+                dominate social media in
                 2026.</p>
         </div>
     </div>
@@ -626,23 +630,35 @@
                     onkeyup="filterBlogs()">
             </div>
             <div class="vs-lang-switcher" id="blogLangSwitcher">
-                <button type="button" class="vs-lang-trigger" id="blogLangTrigger" aria-haspopup="listbox" aria-expanded="false">
+                <button type="button" class="vs-lang-trigger" id="blogLangTrigger" aria-haspopup="listbox"
+                    aria-expanded="false">
                     <span class="vs-lang-icon-badge"><i class="ri-translate-2"></i></span>
                     <span id="blogLangCurrentLabel">English</span>
                     <i class="ri-arrow-down-s-line vs-lang-chevron"></i>
                 </button>
                 <div class="vs-lang-menu" id="blogLangMenu" role="listbox" aria-label="Select blog language">
-                    <button type="button" class="vs-lang-option active" data-lang="en" role="option"><span>English</span><i class="ri-check-line"></i></button>
-                    <button type="button" class="vs-lang-option" data-lang="hi" role="option"><span>हिंदी (Hindi)</span><i class="ri-check-line"></i></button>
-                    <button type="button" class="vs-lang-option" data-lang="pa" role="option"><span>ਪੰਜਾਬੀ</span><i class="ri-check-line"></i></button>
-                    <button type="button" class="vs-lang-option" data-lang="mr" role="option"><span>मराठी</span><i class="ri-check-line"></i></button>
-                    <button type="button" class="vs-lang-option" data-lang="ta" role="option"><span>தமிழ்</span><i class="ri-check-line"></i></button>
-                    <button type="button" class="vs-lang-option" data-lang="bn" role="option"><span>বাংলা</span><i class="ri-check-line"></i></button>
-                    <button type="button" class="vs-lang-option" data-lang="gu" role="option"><span>ગુજરાતી</span><i class="ri-check-line"></i></button>
-                    <button type="button" class="vs-lang-option" data-lang="es" role="option"><span>Español</span><i class="ri-check-line"></i></button>
-                    <button type="button" class="vs-lang-option" data-lang="fr" role="option"><span>Français</span><i class="ri-check-line"></i></button>
-                    <button type="button" class="vs-lang-option" data-lang="de" role="option"><span>Deutsch</span><i class="ri-check-line"></i></button>
-                    <button type="button" class="vs-lang-option" data-lang="ar" role="option"><span>العربية</span><i class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option active" data-lang="en"
+                        role="option"><span>English</span><i class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="hi" role="option"><span>हिंदी
+                            (Hindi)</span><i class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="pa" role="option"><span>ਪੰਜਾਬੀ</span><i
+                            class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="mr" role="option"><span>मराठी</span><i
+                            class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="ta" role="option"><span>தமிழ்</span><i
+                            class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="bn" role="option"><span>বাংলা</span><i
+                            class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="gu" role="option"><span>ગુજરાતી</span><i
+                            class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="es" role="option"><span>Español</span><i
+                            class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="fr" role="option"><span>Français</span><i
+                            class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="de" role="option"><span>Deutsch</span><i
+                            class="ri-check-line"></i></button>
+                    <button type="button" class="vs-lang-option" data-lang="ar" role="option"><span>العربية</span><i
+                            class="ri-check-line"></i></button>
                 </div>
             </div>
         </div>
@@ -658,7 +674,8 @@
     </div>
 
     <footer style="background: #1e293b; color: white; padding: 40px 0; text-align: center; margin-top: auto;">
-        <p id="blogListFooterCopy" style="opacity: 0.7; font-size: 0.9rem;">&copy; 2026 VibeSphere Media. Built for You.</p>
+        <p id="blogListFooterCopy" style="opacity: 0.7; font-size: 0.9rem;">&copy; 2026 VibeSphere Media. Built for You.
+        </p>
     </footer>
 
     <script>let allPublishedBlogs = []; // Global array taaki baar-baar API call na karni pade

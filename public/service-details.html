@@ -227,6 +227,111 @@
             background: #06b6d4;
         }
 
+        .hero-cta-row {
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .btn-wa-cta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 16px 28px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 1rem;
+            text-decoration: none;
+            background: #16a34a;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 10px 26px rgba(22, 163, 74, 0.28);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+        }
+
+        .btn-wa-cta:hover {
+            transform: translateY(-3px);
+            background: #15803d;
+            box-shadow: 0 14px 32px rgba(22, 163, 74, 0.38);
+        }
+
+        .btn-wa-cta.is-email {
+            background: var(--vg-cta-bg, #790B13);
+            color: var(--vg-cta-text, #FFF0DC) !important;
+            border: 1px solid var(--border-strong, rgba(121, 11, 19, 0.2));
+            box-shadow: var(--shadow-card, 0 10px 26px rgba(0, 0, 0, 0.14));
+        }
+
+        .btn-wa-cta.is-email:hover {
+            background: var(--vg-cta-hover, #5e080f);
+            box-shadow: var(--shadow-hover, 0 14px 32px rgba(0, 0, 0, 0.2));
+        }
+
+        .btn-scope-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 24px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            text-decoration: none;
+            background: var(--surface-pill, #F5DEC2);
+            color: var(--text-heading, #790B13) !important;
+            border: 1px solid var(--border-strong, rgba(121, 11, 19, 0.22));
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .btn-scope-secondary:hover {
+            transform: translateY(-2px);
+        }
+
+        .service-wa-banner {
+            max-width: 1140px;
+            width: calc(100% - 40px);
+            margin: 12px auto 32px;
+            padding: 32px 30px;
+            border-radius: 26px;
+            background: var(--surface-glass, rgba(255, 255, 255, 0.86));
+            border: 1px solid var(--border-subtle, rgba(121, 11, 19, 0.14));
+            box-shadow: var(--shadow-card, 0 12px 32px rgba(0, 0, 0, 0.06));
+            backdrop-filter: saturate(175%) blur(20px);
+            -webkit-backdrop-filter: saturate(175%) blur(20px);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .service-wa-banner-kicker {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-heading, #790B13);
+            margin-bottom: 6px;
+        }
+
+        .service-wa-banner h3 {
+            margin: 0 0 6px;
+            font-size: 1.55rem;
+            font-weight: 800;
+            color: var(--text-heading, #1e293b);
+        }
+
+        .service-wa-banner p {
+            margin: 0;
+            font-size: 0.96rem;
+            color: var(--text-body, #475569);
+            max-width: 600px;
+        }
+
         /* Container */
         .container {
             max-width: 1200px;
@@ -557,12 +662,12 @@
         }
 
         .faq-q:hover {
-            color: #0891b2;
+            color: var(--text-heading, #790B13);
         }
 
         .faq-icon {
             font-size: 1.5rem;
-            color: #0891b2;
+            color: var(--text-heading, #790B13);
             transition: transform 0.3s ease;
         }
 
@@ -589,14 +694,14 @@
         /* Fallback */
         .fallback-msg {
             text-align: center;
-            padding: 60px 20px;
-            font-size: 1.2rem;
-            color: #64748b;
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
-            grid-column: 1/-1;
-            border: 1px dashed #cbd5e1;
+            padding: 44px 28px;
+            font-size: 1.05rem;
+            color: var(--text-body, #5C1D22);
+            background: var(--surface-glass, rgba(255, 248, 238, 0.85));
+            border-radius: 24px;
+            box-shadow: var(--shadow-card, 0 10px 30px rgba(0, 0, 0, 0.06));
+            grid-column: 1 / -1;
+            border: 1px solid var(--border-subtle, rgba(121, 11, 19, 0.16));
         }
 
         @media(max-width: 768px) {
@@ -627,7 +732,7 @@
     </script>
     <script src="/js/ga-events.js" defer></script>
     <link rel="stylesheet" href="/css/vibe-theme.css?v=11">
-    <link rel="stylesheet" href="/css/home-glass.css?v=44">
+    <link rel="stylesheet" href="/css/home-glass.css?v=46">
 </head>
 
 <body class="home-glass-v2 service-details-glass-v2">
@@ -667,11 +772,6 @@
             </ul>
 
             <div class="nav-actions">
-                <a href="/cart" class="cart-btn" title="Your Cart">
-                    <i class="ri-shopping-cart-line"></i>
-                    <span class="cart-badge" id="cart-count">0</span>
-                </a>
-
                 <a href="/login" id="nav-login-btn" class="btn-login">Login</a>
 
                 <div id="user-profile" class="account-dropdown-wrapper" style="display: none;">
@@ -703,7 +803,12 @@
             <span class="hero-badge">Premium Service Engine</span>
             <h1 id="hero-title"></h1>
             <p id="hero-subtitle"></p>
-            <a href="#pricing" class="btn-glow">View Value Packages <i class="ri-arrow-down-line"></i></a>
+            <div class="hero-cta-row">
+                <a href="#pricing" class="btn-glow">View Value Packages <i class="ri-arrow-down-line"></i></a>
+                <a id="hero-wa-cta" href="#pricing" class="btn-wa-cta">
+                    <i class="ri-whatsapp-line"></i> Discuss on WhatsApp
+                </a>
+            </div>
         </div>
     </header>
 
@@ -717,7 +822,7 @@
         <div class="container">
             <div class="section-header">
                 <h2>The VibeSphere Advantage</h2>
-                <p>We don't just post; we engineer growth through structured digital pillars.</p>
+                <p>We engineer fast, reliable &amp; scalable digital systems built for measurable results.</p>
             </div>
             <div class="benefits-grid"></div>
         </div>
@@ -745,11 +850,24 @@
                 <!-- Fallback Loading UI before JS executes -->
                 <div class="fallback-msg">
                     <i class="ri-loader-4-line ri-spin"
-                        style="font-size:2.5rem; color:#0891b2; display:block; margin-bottom:15px;"></i>
-                    Loading premium packages...
+                        style="font-size:2.5rem; color:var(--text-heading, #790B13); display:block; margin-bottom:15px;"></i>
+                    Loading packages...
                 </div>
             </div>
         </div>
+    </section>
+
+    <!-- PROJECT CONSULTATION BANNER (ABOVE FAQ) -->
+    <section class="service-wa-banner" id="service-wa-banner">
+        <div>
+            <span class="service-wa-banner-kicker">Project Consultation</span>
+            <h3 id="wa-banner-title">Ready to Start Your Project?</h3>
+            <p id="wa-banner-sub">Have custom requirements or questions? Connect directly with our team to discuss scope, timeline, and pricing.</p>
+        </div>
+        <a id="banner-wa-cta" href="#pricing" class="btn-wa-cta">
+            <i class="ri-whatsapp-line"></i>
+            <span id="banner-wa-label">Discuss Your Project</span>
+        </a>
     </section>
 
     <!-- FAQ SECTION -->
@@ -760,23 +878,6 @@
         </div>
         <div class="faq-accordion"></div>
     </section>
-
-    <!-- SUCCESS TOAST -->
-    <div id="toast"
-        style="position:fixed; bottom:30px; right:30px; background:#1e293b; color:white; padding:14px 22px; border-radius:12px; font-weight:600; display:none; z-index:9999; animation: slideUp 0.3s ease;">
-        ✅ Added to cart!</div>
-
-    <div id="cart-auth-modal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(20, 6, 8, 0.58); backdrop-filter: blur(8px); align-items:center; justify-content:center; padding:16px;">
-        <div style="width:min(460px, 100%); background:var(--surface-card, #FFF8EE); border: 1px solid var(--border-subtle); border-radius:20px; padding:24px; box-shadow:var(--shadow-hover);">
-            <h3 style="margin:0 0 8px; color:var(--text-heading, #790B13); font-family:var(--font-display);">Add To Cart</h3>
-            <p style="margin:0 0 18px; color:var(--text-body, #5C1D22); line-height:1.5;">Choose how you want to continue with this package.</p>
-            <div style="display:flex; flex-direction:column; gap:10px;">
-                <button type="button" id="guest-cart-btn" style="border:none; border-radius:999px; padding:12px 14px; cursor:pointer; font-weight:700; background:var(--vg-cta-bg, #790B13); color:var(--vg-cta-text, #FFF0DC);">Continue without Login</button>
-                <button type="button" id="login-cart-btn" style="border-radius:999px; padding:12px 14px; cursor:pointer; font-weight:700; background:var(--surface-pill, #F5DEC2); color:var(--text-heading, #790B13); border:1px solid var(--border-strong);">Login to Save Cart</button>
-                <button type="button" id="close-cart-modal" style="border:none; border-radius:999px; padding:12px 14px; cursor:pointer; font-weight:600; background:transparent; color:var(--text-muted);">Cancel</button>
-            </div>
-        </div>
-    </div>
 
     <style>
         @keyframes slideUp {
@@ -804,235 +905,379 @@
     <script>
         // 2. Dynamic Fetching Logic
         const urlParams = new URLSearchParams(window.location.search);
-        const serviceId = urlParams.get('serviceId');
+        const serviceId = urlParams.get('serviceId') || urlParams.get('service');
         const packageMap = new Map();
-        let pendingGuestPackageId = null;
 
-        function setupCartAuthModal() {
-            const modal = document.getElementById('cart-auth-modal');
-            const guestBtn = document.getElementById('guest-cart-btn');
-            const loginBtn = document.getElementById('login-cart-btn');
-            const closeBtn = document.getElementById('close-cart-modal');
-            if (!modal || !guestBtn || !loginBtn || !closeBtn) return;
+        const CORE_SERVICE_FALLBACKS = {
+            'web-development': {
+                slug: 'web-development',
+                title: 'Web Development',
+                tagline: 'High-speed, conversion-ready websites and custom full-stack web apps engineered for growth.',
+                aboutText: 'We design and engineer fast, mobile-first business websites, landing pages, and custom portals built on clean code, modern glass UI, and strong technical architecture — no bloated templates or sluggish load times.',
+                benefits: [
+                    { iconUrl: 'ri-speed-up-line', title: 'Sub-Second Performance', description: 'Clean assets, optimized markup, and fast server delivery built for Core Web Vitals.' },
+                    { iconUrl: 'ri-smartphone-line', title: 'Mobile-First Responsive', description: 'Seamless layouts across phones, tablets, and large desktop monitors without broken edges.' },
+                    { iconUrl: 'ri-shield-check-line', title: 'Production Security & SEO', description: 'HTTPS-ready architecture, semantic HTML, schema markup, and clean URL routing.' }
+                ],
+                processSteps: [
+                    { stepNumber: 1, title: 'Scope & Architecture', description: 'We map your pages, user flow, database needs, and conversion goals.' },
+                    { stepNumber: 2, title: 'UI & Frontend Build', description: 'Custom responsive layout tailored to your brand palette and dark/light themes.' },
+                    { stepNumber: 3, title: 'Backend & Integrations', description: 'Contact forms, WhatsApp routing, admin dashboards, and payment APIs wired cleanly.' },
+                    { stepNumber: 4, title: 'QA & Live Launch', description: 'Cross-device testing, SEO checks, and smooth deployment to live hosting.' }
+                ],
+                faqs: [
+                    { question: 'How long does a custom website take?', answer: 'Standard business websites typically launch in 5–10 days depending on custom features and content readiness.' },
+                    { question: 'Will my website work cleanly on mobile phones?', answer: 'Yes, every layout is built mobile-first and tested across narrow smartphones and wide desktop screens.' }
+                ]
+            },
+            'frontend-designing': {
+                slug: 'frontend-designing',
+                title: 'Frontend Designing',
+                tagline: 'Pixel-perfect UI/UX, frosted glass interfaces, and responsive design systems that stand out.',
+                aboutText: 'First impressions decide whether visitors trust your brand. We craft custom, modern frontend interfaces with intentional typography, fluid micro-interactions, dark/light theme support, and crisp mobile navigation.',
+                benefits: [
+                    { iconUrl: 'ri-palette-line', title: 'Custom Brand Aesthetic', description: 'Cohesive typography, luxury glassmorphism cards, and balanced color tokens instead of generic clones.' },
+                    { iconUrl: 'ri-contrast-2-line', title: 'Light & Dark Mode Ready', description: 'CSS variable token systems crafted so both dark and light themes feel crisp and readable.' },
+                    { iconUrl: 'ri-cursor-line', title: 'High-Clarity User Flows', description: 'Clean CTAs, intuitive mobile drawers, and zero-overlap layouts designed for real user behavior.' }
+                ],
+                processSteps: [
+                    { stepNumber: 1, title: 'Visual Direction', description: 'Aligning color palette, typography hierarchy, and reference inspirations.' },
+                    { stepNumber: 2, title: 'Component Design', description: 'Building reusable cards, navbars, modals, and responsive grids.' },
+                    { stepNumber: 3, title: 'Motion & Polish', description: 'Adding smooth transitions, hover states, and clean mobile interactions.' },
+                    { stepNumber: 4, title: 'Cross-Browser QA', description: 'Verifying crisp alignment on Chrome, Safari, and mobile viewports.' }
+                ],
+                faqs: [
+                    { question: 'Can you redesign my existing website UI?', answer: 'Yes, we can upgrade your existing site frontend without losing your current backend routes or SEO URLs.' },
+                    { question: 'Do you build custom React or plain HTML/CSS frontends?', answer: 'Both — we build clean HTML/CSS/JS interfaces as well as React and Tailwind frontends.' }
+                ]
+            },
+            'backend-apis': {
+                slug: 'backend-apis',
+                title: 'Backend & APIs',
+                tagline: 'Reliable Node.js, Express, MongoDB architectures, admin panels, and Razorpay/UPI integrations.',
+                aboutText: 'Great products run on dependable backends. We build secure REST APIs, role-based dashboards, automated workers, payment gateway webhooks, and scalable MongoDB schemas built for production traffic.',
+                benefits: [
+                    { iconUrl: 'ri-database-2-line', title: 'Clean Data Modeling', description: 'Structured MongoDB schemas, indexed queries, and resilient error handling.' },
+                    { iconUrl: 'ri-lock-2-line', title: 'Auth & Role Security', description: 'JWT/cookie authentication, rate limiting, protected admin routes, and role permissions.' },
+                    { iconUrl: 'ri-bank-card-line', title: 'Payment & Webhook Sync', description: 'End-to-end Razorpay, PhonePe, Paytm, and manual UPI verification flows with order tracking.' }
+                ],
+                processSteps: [
+                    { stepNumber: 1, title: 'Schema & API Spec', description: 'Designing collections, endpoints, validation rules, and access roles.' },
+                    { stepNumber: 2, title: 'Core API Engineering', description: 'Writing clean Express routes, auth guards, and database queries.' },
+                    { stepNumber: 3, title: 'Third-Party Integrations', description: 'Connecting payment gateways, email/WhatsApp triggers, and cloud storage.' },
+                    { stepNumber: 4, title: 'Load & Edge Testing', description: 'Verifying failure recovery, webhook signatures, and production environment config.' }
+                ],
+                faqs: [
+                    { question: 'Which backend stack do you use?', answer: 'Our primary stack is Node.js, Express.js, and MongoDB/Mongoose, along with REST API and webhook integrations.' },
+                    { question: 'Can you integrate Razorpay or UPI payments?', answer: 'Yes, we build complete checkout, payment signature verification, wallet ledger, and invoice flows.' }
+                ]
+            },
+            'app-development': {
+                slug: 'app-development',
+                title: 'App Development',
+                tagline: 'Smooth cross-platform Android & iOS mobile apps built with Flutter and React Native.',
+                aboutText: 'Turn your startup concept or business workflow into a fast mobile experience. We build Android and iOS apps complete with authentication, live API sync, push notifications, and in-app payment support.',
+                benefits: [
+                    { iconUrl: 'ri-apps-line', title: 'Android & iOS Codebase', description: 'Cross-platform Flutter & React Native architecture for faster builds and consistent UX.' },
+                    { iconUrl: 'ri-cloud-line', title: 'Live Backend Sync', description: 'Seamless REST API connectivity with your web dashboard and real-time user data.' },
+                    { iconUrl: 'ri-notification-3-line', title: 'Notifications & Payments', description: 'Ready for push alerts, order updates, and mobile payment SDKs.' }
+                ],
+                processSteps: [
+                    { stepNumber: 1, title: 'Screen & Feature Mapping', description: 'Finalizing user journeys, roles, and core screens before coding.' },
+                    { stepNumber: 2, title: 'UI Implementation', description: 'Building smooth, native-feeling screens with clean navigation.' },
+                    { stepNumber: 3, title: 'API & SDK Wiring', description: 'Integrating auth, backend APIs, storage, and payment checkout.' },
+                    { stepNumber: 4, title: 'Build & Store Prep', description: 'Testing APK/IPA builds and preparing store assets for release.' }
+                ],
+                faqs: [
+                    { question: 'Do you build for both Android and iOS?', answer: 'Yes, using Flutter or React Native we deliver a unified app for both Android and iOS.' },
+                    { question: 'Can my mobile app share data with my website?', answer: 'Yes, we connect both web and mobile apps to a single unified Node.js + MongoDB backend.' }
+                ]
+            },
+            'seo-optimization': {
+                slug: 'seo-optimization',
+                title: 'SEO Optimization',
+                tagline: 'Technical SEO, Core Web Vitals speed tuning, schema markup, and clean Google indexing.',
+                aboutText: 'Looking good is half the job — getting discovered on Google drives consistent organic leads. We fix crawlability, XML sitemaps, structured JSON-LD schema, meta architecture, and page speed so search engines rank your site cleanly.',
+                benefits: [
+                    { iconUrl: 'ri-file-search-line', title: 'Technical SEO Audit', description: 'Fixing canonical tags, robots.txt rules, dynamic sitemaps, and broken links.' },
+                    { iconUrl: 'ri-code-box-line', title: 'Rich JSON-LD Schema', description: 'Structured Service, Article, FAQ, and Organization markup for stronger search snippets.' },
+                    { iconUrl: 'ri-flashlight-line', title: 'Core Web Vitals Boost', description: 'Image optimization, asset preloading, and clean DOM tuning for higher speed scores.' }
+                ],
+                processSteps: [
+                    { stepNumber: 1, title: 'Site & Crawl Audit', description: 'Identifying indexing blockers, slow assets, and missing metadata.' },
+                    { stepNumber: 2, title: 'On-Page & Schema Setup', description: 'Optimizing titles, meta tags, headings, and JSON-LD markup.' },
+                    { stepNumber: 3, title: 'Speed & Mobile Tuning', description: 'Improving LCP, CLS, and mobile usability metrics.' },
+                    { stepNumber: 4, title: 'Indexing & Tracking', description: 'Search Console sitemap verification, RSS/indexing checks, and monitoring.' }
+                ],
+                faqs: [
+                    { question: 'How soon do SEO improvements take effect?', answer: 'Technical fixes (speed, schema, indexing) reflect within days to weeks, while competitive keyword rankings compound over 1–3 months.' },
+                    { question: 'Do you configure Google Search Console & sitemaps?', answer: 'Yes, dynamic XML sitemaps, canonical URLs, and Search Console verification are part of our setup.' }
+                ]
+            },
+            'ecommerce-solutions': {
+                slug: 'ecommerce-solutions',
+                title: 'E-Commerce Solutions',
+                tagline: 'Complete online stores with product catalogues, cart flows, admin inventory, and UPI/Razorpay checkout.',
+                aboutText: 'From D2C brands to jewellery & retail stores, we build tailored e-commerce storefronts with fast product browsing, wishlist & cart drawers, live pricing calculators, WhatsApp order flows, and online payment integration.',
+                benefits: [
+                    { iconUrl: 'ri-store-2-line', title: 'High-Converting Storefront', description: 'Clean category filters, quick search, wishlist saving, and frictionless checkout.' },
+                    { iconUrl: 'ri-whatsapp-line', title: 'WhatsApp + Online Checkout', description: 'Support both instant WhatsApp inquiries and Razorpay/UPI online payments.' },
+                    { iconUrl: 'ri-dashboard-line', title: 'Order & Catalogue Control', description: 'Manage products, pricing, coupons, and order statuses from one clean admin panel.' }
+                ],
+                processSteps: [
+                    { stepNumber: 1, title: 'Store & Catalogue Setup', description: 'Structuring product categories, variants, pricing logic, and tax/shipping rules.' },
+                    { stepNumber: 2, title: 'Storefront UI Build', description: 'Crafting smooth product cards, filters, search, and mobile shopping bar.' },
+                    { stepNumber: 3, title: 'Cart & Payment Wiring', description: 'Connecting checkout, Razorpay/UPI gateways, and WhatsApp order alerts.' },
+                    { stepNumber: 4, title: 'Launch & Conversion QA', description: 'Testing end-to-end orders, confirmation states, and mobile speed.' }
+                ],
+                faqs: [
+                    { question: 'Can customers order via both UPI and WhatsApp?', answer: 'Yes, we can configure direct online payment checkout as well as one-tap WhatsApp order summaries.' },
+                    { question: 'Can I add or update products myself?', answer: 'Yes, every store can be paired with an intuitive admin panel to manage products, pricing, and orders.' }
+                ]
+            }
+        };
 
-            guestBtn.addEventListener('click', () => {
-                if (!pendingGuestPackageId) return;
-                const pkg = packageMap.get(pendingGuestPackageId);
-                if (!pkg) return;
+        function applyServiceGradient(name) {
+            let hash = 0;
+            const key = name || 'default';
+            for (let i = 0; i < key.length; i++) {
+                hash = key.charCodeAt(i) + ((hash << 5) - hash);
+                hash = hash & hash;
+            }
+            const hue1 = Math.abs(hash % 360);
+            const hue2 = (hue1 + 40 + Math.abs((hash >> 8) % 30)) % 360;
+            const hue3 = (hue2 + 50 + Math.abs((hash >> 16) % 40)) % 360;
+            document.querySelector('.hero').style.setProperty(
+                '--hero-bg',
+                `linear-gradient(135deg, hsl(${hue1}, 45%, 12%), hsl(${hue2}, 60%, 30%), hsl(${hue3}, 55%, 42%))`
+            );
+        }
 
-                const payload = {
-                    packageId: pkg._id,
-                    title: pkg.title || 'Package',
-                    serviceName: pkg.serviceId?.title || 'VibeSphere Service',
-                    priceAtAdd: Number(pkg.geo?.price || 0),
-                    currency: pkg.geo?.currency || 'INR',
-                    symbol: pkg.geo?.symbol || (pkg.geo?.currency === 'INR' ? '₹' : '$')
+        const SERVICE_WA_MESSAGES = {
+            'web-development': 'Namaste VibeSphere Media! I visited your Web Development page and want to discuss building a website for my business. Please share timeline & pricing.',
+            'frontend-designing': 'Namaste VibeSphere Media! I am interested in Frontend Designing / UI-UX for my project. Can we discuss design scope and pricing?',
+            'backend-apis': 'Namaste VibeSphere Media! I need Backend & API Development (Node.js / Database / Payment Integration). Let us discuss my project requirements.',
+            'app-development': 'Namaste VibeSphere Media! I am looking for Android / iOS App Development. Please share app build options, timeline, and pricing.',
+            'seo-optimization': 'Namaste VibeSphere Media! I want SEO Optimization to improve my website Google ranking and speed. Let us discuss a plan.',
+            'ecommerce-solutions': 'Namaste VibeSphere Media! I want to build an E-Commerce website / online store with payment integration. Please share details.'
+        };
+
+        const SERVICE_WA_NUMBER = "918302485826";
+
+        function getServiceContactTarget(s) {
+            const slug = String(s?.slug || serviceId || '').trim().toLowerCase();
+            const title = String(s?.title || 'your services').trim();
+            let msg = SERVICE_WA_MESSAGES[slug];
+            if (!msg) {
+                const lowerTitle = title.toLowerCase();
+                const matchedKey = Object.keys(SERVICE_WA_MESSAGES).find((k) => lowerTitle.includes(k.replace('-', ' ')) || (k === 'backend-apis' && lowerTitle.includes('backend')) || (k === 'ecommerce-solutions' && lowerTitle.includes('e-commerce')));
+                msg = matchedKey
+                    ? SERVICE_WA_MESSAGES[matchedKey]
+                    : `Namaste VibeSphere Media! I visited your ${title} service page and want to discuss project details & pricing.`;
+            }
+            const fullMsg = `${msg}\nService Page: ${window.location.href}`;
+            const digitsOnly = String(SERVICE_WA_NUMBER || '').replace(/\D/g, '');
+            if (digitsOnly.length >= 10) {
+                return {
+                    href: `https://wa.me/${digitsOnly}?text=${encodeURIComponent(fullMsg)}`,
+                    isWhatsApp: true
                 };
+            }
+            return {
+                href: `mailto:mediavibesphere@gmail.com?subject=${encodeURIComponent(`${title} Project Inquiry`)}&body=${encodeURIComponent(fullMsg)}`,
+                isWhatsApp: false
+            };
+        }
 
-                const result = window.VibeGuestCart?.addItem?.(payload);
-                if (result?.added) {
-                    VibeUI?.showToast?.('✅ Added to guest cart!');
+        function renderServiceDetails(s, packages, grid) {
+            const serviceTitle = s.title || 'Digital Service';
+            const contactTarget = getServiceContactTarget(s);
+            const waUrl = contactTarget.href;
+
+            if (s.title) {
+                document.getElementById('hero-title').innerHTML = s.title;
+                document.title = `${s.title} | VibeSphere Media`;
+            }
+            if (s.tagline) document.getElementById('hero-subtitle').textContent = s.tagline;
+
+            const heroWa = document.getElementById('hero-wa-cta');
+            if (heroWa) {
+                heroWa.href = waUrl;
+                if (contactTarget.isWhatsApp) {
+                    heroWa.classList.remove('is-email');
+                    heroWa.setAttribute('target', '_blank');
+                    heroWa.setAttribute('rel', 'noopener');
+                    heroWa.innerHTML = '<i class="ri-whatsapp-line"></i> Discuss on WhatsApp';
                 } else {
-                    alert('This package is already in your guest cart.');
+                    heroWa.classList.add('is-email');
+                    heroWa.removeAttribute('target');
+                    heroWa.removeAttribute('rel');
+                    heroWa.innerHTML = '<i class="ri-mail-send-line"></i> Email for Quote';
                 }
+            }
 
-                VibeUI?.updateCartCount?.();
-                closeCartAuthModal();
-            });
+            const bannerWa = document.getElementById('banner-wa-cta');
+            const bannerTitle = document.getElementById('wa-banner-title');
+            const bannerSub = document.getElementById('wa-banner-sub');
+            if (bannerWa) {
+                bannerWa.href = waUrl;
+                if (contactTarget.isWhatsApp) {
+                    bannerWa.classList.remove('is-email');
+                    bannerWa.setAttribute('target', '_blank');
+                    bannerWa.setAttribute('rel', 'noopener');
+                    bannerWa.innerHTML = `<i class="ri-whatsapp-line"></i><span id="banner-wa-label">Discuss on WhatsApp</span>`;
+                } else {
+                    bannerWa.classList.add('is-email');
+                    bannerWa.removeAttribute('target');
+                    bannerWa.removeAttribute('rel');
+                    bannerWa.innerHTML = `<i class="ri-mail-send-line"></i><span id="banner-wa-label">Send Project Inquiry</span>`;
+                }
+            }
+            if (bannerTitle) bannerTitle.textContent = `Ready to Start Your ${serviceTitle} Project?`;
+            if (bannerSub) {
+                bannerSub.textContent = `Have custom requirements or questions? Connect directly with our team to discuss scope, timeline, and pricing.`;
+            }
 
-            loginBtn.addEventListener('click', () => {
-                const redirectTarget = `${window.location.pathname}${window.location.search}`;
-                window.location.href = `/login?redirect=${encodeURIComponent(redirectTarget)}`;
-            });
+            applyServiceGradient(s.title || serviceId);
+            document.querySelector('.hero').classList.add('--ready');
 
-            closeBtn.addEventListener('click', closeCartAuthModal);
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) closeCartAuthModal();
-            });
-        }
+            const aboutSection = document.querySelector('.about-wrap');
+            if (s.aboutText && aboutSection) {
+                aboutSection.innerHTML = `
+                    <h3>Why VibeSphere's Approach Works?</h3>
+                    <p>${s.aboutText}</p>
+                `;
+                document.getElementById('about-section').style.display = '';
+            }
 
-        function openCartAuthModal(packageId) {
-            const modal = document.getElementById('cart-auth-modal');
-            if (!modal) return;
-            pendingGuestPackageId = packageId;
-            modal.style.display = 'flex';
-        }
+            const benefitsGrid = document.querySelector('.benefits-grid');
+            if (s.benefits && s.benefits.length > 0 && benefitsGrid) {
+                benefitsGrid.innerHTML = s.benefits.map(b => `
+                    <div class="b-card">
+                        <div class="icon-box"><i class="${b.iconUrl || 'ri-star-line'}"></i></div>
+                        <h4>${b.title}</h4>
+                        <p>${b.description}</p>
+                    </div>
+                `).join('');
+                document.getElementById('benefits-section').style.display = '';
+            }
 
-        function closeCartAuthModal() {
-            const modal = document.getElementById('cart-auth-modal');
-            if (!modal) return;
-            modal.style.display = 'none';
-            pendingGuestPackageId = null;
+            const processGrid = document.querySelector('.process-grid');
+            if (s.processSteps && s.processSteps.length > 0 && processGrid) {
+                processGrid.innerHTML = s.processSteps.map((p, index) => `
+                    <div class="step-card">
+                        <div class="step-num">${p.stepNumber || (index + 1).toString().padStart(2, '0')}</div>
+                        <h4>${p.title}</h4>
+                        <p>${p.description}</p>
+                    </div>
+                `).join('');
+                document.getElementById('process-section').style.display = '';
+            }
+
+            const faqAccordion = document.querySelector('.faq-accordion');
+            if (s.faqs && s.faqs.length > 0 && faqAccordion) {
+                faqAccordion.innerHTML = s.faqs.map(f => `
+                    <div class="faq-item">
+                        <div class="faq-q">${f.question} <i class="ri-arrow-down-s-line faq-icon"></i></div>
+                        <div class="faq-a">${f.answer}</div>
+                    </div>
+                `).join('');
+                document.getElementById('faq-section').style.display = '';
+
+                document.querySelectorAll('.faq-item').forEach(item => {
+                    const header = item.querySelector('.faq-q');
+                    header.addEventListener('click', () => {
+                        const isActive = item.classList.contains('active');
+                        document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('active'));
+                        if (!isActive) item.classList.add('active');
+                    });
+                });
+            }
+
+            packageMap.clear();
+            packages.forEach((pkg) => packageMap.set(pkg._id, pkg));
+
+            if (packages.length === 0) {
+                grid.innerHTML = `
+                    <div class="fallback-msg" style="max-width:640px; margin:0 auto;">
+                        <i class="ri-sparkling-2-line" style="font-size:2.3rem; color:var(--text-heading, #790B13); display:block; margin-bottom:12px;"></i>
+                        <strong style="font-size:1.25rem; display:block; margin-bottom:10px; color:var(--text-heading, #790B13);">Custom ${serviceTitle} Scope &amp; Pricing</strong>
+                        <p style="margin:0 0 22px; color:var(--text-body); line-height:1.65; font-size:0.96rem;">Tell us about your project for a tailored timeline and estimate, or explore our ready-made growth packages.</p>
+                        <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center;">
+                            <a href="/packages" class="btn-scope-secondary">Explore All Packages</a>
+                            <a href="${waUrl}" ${contactTarget.isWhatsApp ? 'target="_blank" rel="noopener"' : ''} class="btn-wa-cta ${contactTarget.isWhatsApp ? '' : 'is-email'}" style="padding:14px 24px; font-size:0.95rem;"><i class="${contactTarget.isWhatsApp ? 'ri-whatsapp-line' : 'ri-mail-send-line'}"></i> ${contactTarget.isWhatsApp ? `Discuss on WhatsApp` : `Email Us (${serviceTitle})`}</a>
+                        </div>
+                    </div>`;
+                return;
+            }
+
+            grid.innerHTML = packages.map(pkg => `
+                <div class="premium-pkg-card">
+                    ${pkg.isFeatured ? '<span class="pkg-badge">🔥 Most Popular</span>' : ''}
+                    <div class="pkg-header">
+                        <h3>${pkg.title}</h3>
+                        <p class="pkg-desc">${pkg.description || 'Elevate your digital presence.'}</p>
+                    </div>
+                    <div class="pkg-price-area">
+                        <span class="currency">${pkg.geo?.symbol || '₹'}</span>
+                        <span class="amount">${(pkg.geo?.price || 0).toLocaleString()}</span>
+                        ${pkg.pricing?.isOneTime ? '' : '<span class="duration">/mo</span>'}
+                    </div>
+                    <ul class="pkg-features">
+                        ${(pkg.features || []).map(f => `<li><i class="ri-check-circle-fill"></i> ${f}</li>`).join('')}
+                    </ul>
+                    <div style="display:flex; gap:10px; margin-top:auto;">
+                        <a href="/package-detail?packageId=${pkg._id}" class="btn-pkg-buy" style="flex:1;">Details</a>
+                        <button onclick="buyPackageNow('${pkg._id}')" class="btn-pkg-buy" style="flex:2; border:none; cursor:pointer;">
+                            <i class="ri-flashlight-line"></i> Buy Now
+                        </button>
+                    </div>
+                </div>
+            `).join('');
         }
 
         async function loadServiceData() {
             const grid = document.getElementById('packages-grid');
 
             if (!serviceId) {
-                grid.innerHTML = `<div class="fallback-msg"><i class="ri-error-warning-line" style="font-size:2.5rem;color:#f59e0b;display:block;margin-bottom:15px;"></i> Please navigate back and select a concrete service to view packages.</div>`;
+                document.getElementById('hero-title').textContent = 'Our Digital Services';
+                document.getElementById('hero-subtitle').textContent = 'Choose a service to explore deliverables, process steps, and packages.';
+                document.querySelector('.hero').classList.add('--ready');
+                grid.innerHTML = `<div class="fallback-msg"><i class="ri-error-warning-line" style="font-size:2.5rem;color:#f59e0b;display:block;margin-bottom:15px;"></i> Please navigate back and select a service to view details.</div>`;
                 return;
             }
 
+            const localTemplate = CORE_SERVICE_FALLBACKS[String(serviceId).trim().toLowerCase()];
+
             try {
-                // 1. Fetch Service Context & Packages (Public but session-aware for geo-pricing)
-                const res = await fetch(`/api/services/${serviceId}`, { credentials: 'include' });
+                const res = await fetch(`/api/services/${encodeURIComponent(serviceId)}`, { credentials: 'include' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
+                if (!data.success || !data.service) throw new Error("Service not found.");
 
-                console.log("Service & Package Data Received:", data); // Debugging Log
-
-                if (!data.success || !data.service) {
-                    throw new Error("Service not found.");
-                }
-
-                const s = data.service;
-
-                // --- 1. DYNAMIC TEXT INJECTION ---
-                if (s.title) document.getElementById('hero-title').innerHTML = s.title;
-                if (s.tagline) document.getElementById('hero-subtitle').textContent = s.tagline;
-
-                // --- DYNAMIC HERO GRADIENT ---
-                (function applyServiceGradient() {
-                    const name = s.title || serviceId || 'default';
-                    let hash = 0;
-                    for (let i = 0; i < name.length; i++) {
-                        hash = name.charCodeAt(i) + ((hash << 5) - hash);
-                        hash = hash & hash; // 32-bit int
-                    }
-                    const hue1 = Math.abs(hash % 360);
-                    const hue2 = (hue1 + 40 + Math.abs((hash >> 8) % 30)) % 360;
-                    const hue3 = (hue2 + 50 + Math.abs((hash >> 16) % 40)) % 360;
-                    // Dark anchor + two rich mid-tones = premium feel
-                    const c1 = `hsl(${hue1}, 45%, 12%)`;
-                    const c2 = `hsl(${hue2}, 60%, 30%)`;
-                    const c3 = `hsl(${hue3}, 55%, 42%)`;
-                    document.querySelector('.hero').style.setProperty(
-                        '--hero-bg',
-                        `linear-gradient(135deg, ${c1}, ${c2}, ${c3})`
-                    );
-                })();
-
-                // Reveal hero after content is set
-                document.querySelector('.hero').classList.add('--ready');
-
-                // About Section — show only if data exists
-                const aboutSection = document.querySelector('.about-wrap');
-                if (s.aboutText && aboutSection) {
-                    aboutSection.innerHTML = `
-                        <h3>Why VibeSphere's Approach Works?</h3>
-                        <p>${s.aboutText}</p>
-                    `;
-                    document.getElementById('about-section').style.display = '';
-                }
-
-                // --- 2. DYNAMIC ARRAYS INJECTION ---
-                // Benefits
-                const benefitsGrid = document.querySelector('.benefits-grid');
-                if (s.benefits && s.benefits.length > 0 && benefitsGrid) {
-                    benefitsGrid.innerHTML = s.benefits.map(b => `
-                        <div class="b-card">
-                            <div class="icon-box"><i class="${b.iconUrl || 'ri-star-line'}"></i></div>
-                            <h4>${b.title}</h4>
-                            <p>${b.description}</p>
-                        </div>
-                    `).join('');
-                    document.getElementById('benefits-section').style.display = '';
-                }
-
-                // Process Steps
-                const processGrid = document.querySelector('.process-grid');
-                if (s.processSteps && s.processSteps.length > 0 && processGrid) {
-                    processGrid.innerHTML = s.processSteps.map((p, index) => `
-                        <div class="step-card">
-                            <div class="step-num">${p.stepNumber || (index + 1).toString().padStart(2, '0')}</div>
-                            <h4>${p.title}</h4>
-                            <p>${p.description}</p>
-                        </div>
-                    `).join('');
-                    document.getElementById('process-section').style.display = '';
-                }
-
-                // FAQs
-                const faqAccordion = document.querySelector('.faq-accordion');
-                if (s.faqs && s.faqs.length > 0 && faqAccordion) {
-                    faqAccordion.innerHTML = s.faqs.map(f => `
-                        <div class="faq-item">
-                            <div class="faq-q">${f.question} <i class="ri-arrow-down-s-line faq-icon"></i></div>
-                            <div class="faq-a">${f.answer}</div>
-                        </div>
-                    `).join('');
-                    document.getElementById('faq-section').style.display = '';
-
-                    // Re-bind FAQ click events for newly injected DOM elements
-                    document.querySelectorAll('.faq-item').forEach(item => {
-                        const header = item.querySelector('.faq-q');
-                        header.addEventListener('click', () => {
-                            const isActive = item.classList.contains('active');
-                            document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('active'));
-                            if (!isActive) item.classList.add('active');
-                        });
-                    });
-                }
-
-                // --- 3. DYNAMIC PACKAGES ---
-                const packages = data.packages || [];
-                packageMap.clear();
-                packages.forEach((pkg) => packageMap.set(pkg._id, pkg));
-
-                if (packages.length === 0) {
-                    grid.innerHTML = `
-                        <div class="fallback-msg">
-                            <i class="ri-time-line" style="font-size:2.5rem; color:var(--text-heading, #790B13); display:block; margin-bottom:15px;"></i>
-                            <strong>Service Being Updated</strong><br>
-                            Our team is currently finalizing the premium packages for this service.<br>Please check back shortly.
-                        </div>`;
-                    return; // stop execution if no packages so we don't try to render them
-                }
-
-                // Render dynamic premium packages
-                grid.innerHTML = packages.map(pkg => `
-                    <div class="premium-pkg-card">
-                        ${pkg.isFeatured ? '<span class="pkg-badge">🔥 Most Popular</span>' : ''}
-                        
-                        <div class="pkg-header">
-                            <h3>${pkg.title}</h3>
-                            <p class="pkg-desc">${pkg.description || 'Elevate your digital presence.'}</p>
-                        </div>
-                        
-                        <!-- Auto Geo-Priced from backend -->
-                        <div class="pkg-price-area">
-                            <span class="currency">${pkg.geo?.symbol || '₹'}</span>
-                            <span class="amount">${(pkg.geo?.price || 0).toLocaleString()}</span>
-                            ${pkg.pricing?.isOneTime ? '' : '<span class="duration">/mo</span>'}
-                        </div>
-                        
-                        <ul class="pkg-features">
-                            ${(pkg.features || []).map(f => `<li><i class="ri-check-circle-fill"></i> ${f}</li>`).join('')}
-                        </ul>
-                        
-                        <div style="display:flex; gap:10px; margin-top:auto;">
-                            <a href="/package-detail?packageId=${pkg._id}" class="btn-pkg-buy" style="flex:1;">Details</a>
-                            <button onclick="addToCart('${pkg._id}')" class="btn-pkg-buy" style="flex:2; border:none; cursor:pointer;">
-                                <i class="ri-shopping-cart-line"></i> Add to Cart
-                            </button>
-                        </div>
-                    </div>
-                `).join('');
-
-                if (window.VibeUI) VibeUI.updateCartCount();
-
+                renderServiceDetails(data.service, data.packages || [], grid);
             } catch (e) {
-                // FALLBACK UI if no data or error
+                if (localTemplate) {
+                    renderServiceDetails(localTemplate, [], grid);
+                    return;
+                }
+                document.getElementById('hero-title').textContent = 'Service Details';
+                document.getElementById('hero-subtitle').textContent = 'Explore deliverables, pricing, or browse all growth plans.';
+                document.querySelector('.hero').classList.add('--ready');
                 grid.innerHTML = `
                     <div class="fallback-msg">
-                        <i class="ri-time-line" style="font-size:2.5rem; color:#0891b2; display:block; margin-bottom:15px;"></i>
-                        <strong>Service Being Updated</strong><br>
-                        Humari expert team is service ke premium packages design kar rahi hai. Please check back later or contact support!
+                        <i class="ri-apps-2-line" style="font-size:2.5rem; color:var(--text-heading, #790B13); display:block; margin-bottom:15px;"></i>
+                        <strong>Explore Our Packages</strong><br>
+                        <a href="/packages" class="btn-pkg-buy" style="display:inline-block; margin-top:14px; text-decoration:none; padding:12px 24px;">View Packages</a>
                     </div>
                 `;
             }
         }
 
-        async function addToCart(packageId) {
+        async function buyPackageNow(packageId) {
+            const pkg = packageMap.get(packageId);
+            if (!pkg) return;
+
             if (window.VibeAuth && window.VibeAuth.isLoggedIn()) {
                 try {
                     const res = await fetch('/api/cart', {
@@ -1043,27 +1288,21 @@
                     });
                     const data = await res.json();
                     if (data.success) {
-                        if (window.VibeUI && typeof window.VibeUI.showToast === 'function') {
-                            window.VibeUI.showToast('Your package is added to cart');
-                        }
-                        if (window.VibeUI && typeof window.VibeUI.updateCartCount === 'function') {
-                            window.VibeUI.updateCartCount();
-                        }
-                    } else {
-                        alert(data.error || 'Failed to add package to cart.');
+                        window.location.href = '/checkout';
+                        return;
                     }
                 } catch (e) {
-                    console.error('Error adding to cart:', e);
-                    alert('Connection error. Please try again.');
+                    console.error('Error starting checkout:', e);
                 }
-                return;
             }
 
-            // Add to Cart click should always open choice modal first.
-            openCartAuthModal(packageId);
+            const currency = pkg.geo?.currency || 'INR';
+            const symbol = pkg.geo?.symbol || (currency === 'INR' ? '₹' : '$');
+            const price = `${symbol}${Number(pkg.geo?.price || 0)}`;
+            const url = `/checkout?package=${encodeURIComponent(pkg.title || 'Package')}&price=${encodeURIComponent(price)}&currency=${encodeURIComponent(currency)}`;
+            window.location.href = url;
         }
 
-        setupCartAuthModal();
         loadServiceData();
     </script>
 </body>

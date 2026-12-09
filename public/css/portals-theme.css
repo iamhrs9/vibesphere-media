@@ -1407,3 +1407,221 @@ body.vibe-portal-admin #site-settings-section input:checked + div {
     background-color: rgba(16, 185, 129, 0.16) !important;
     color: #6ee7b7 !important;
 }
+
+/* ---------- 7. CLIENT DASHBOARD SPLIT PAYMENT & ACTION BUTTONS ---------- */
+body.vibe-portal-dashboard .dash-split-price-pill {
+    margin-top: 4px;
+    font-size: 0.74rem;
+    font-weight: 800;
+}
+
+body.vibe-portal-dashboard .dash-split-price-pill.is-due {
+    color: #b45309;
+}
+
+body.vibe-portal-dashboard .dash-split-price-pill.is-settled {
+    color: #047857;
+}
+
+[data-theme="dark"] body.vibe-portal-dashboard .dash-split-price-pill.is-due {
+    color: #FDE68A;
+}
+
+[data-theme="dark"] body.vibe-portal-dashboard .dash-split-price-pill.is-settled {
+    color: #6EE7B7;
+}
+
+body.vibe-portal-dashboard .dash-split-summary-box {
+    margin: 10px 0 4px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--bg-secondary, #F7E3CA);
+    border: 1px solid var(--border-subtle, rgba(121, 11, 19, 0.2));
+    color: var(--text-body, #5C1D22);
+}
+
+[data-theme="dark"] body.vibe-portal-dashboard .dash-split-summary-box {
+    background: rgba(255, 240, 220, 0.06);
+    border-color: rgba(255, 240, 220, 0.18);
+    color: #FFF0DC;
+}
+
+body.vibe-portal-dashboard .dash-split-summary-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 0.82rem;
+    font-weight: 800;
+}
+
+body.vibe-portal-dashboard .dash-split-summary-title {
+    color: var(--text-heading, #790B13);
+}
+
+body.vibe-portal-dashboard .dash-split-summary-meta.is-due {
+    color: #9A3412;
+}
+
+body.vibe-portal-dashboard .dash-split-summary-meta.is-settled {
+    color: #047857;
+}
+
+[data-theme="dark"] body.vibe-portal-dashboard .dash-split-summary-meta.is-due {
+    color: #FDE68A;
+}
+
+[data-theme="dark"] body.vibe-portal-dashboard .dash-split-summary-meta.is-settled {
+    color: #6EE7B7;
+}
+
+body.vibe-portal-dashboard .dash-split-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(121, 11, 19, 0.14);
+    overflow: hidden;
+    margin-top: 8px;
+}
+
+[data-theme="dark"] body.vibe-portal-dashboard .dash-split-track {
+    background: rgba(255, 240, 220, 0.14);
+}
+
+body.vibe-portal-dashboard .dash-split-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+}
+
+body.vibe-portal-dashboard .dash-split-fill.is-due {
+    background: linear-gradient(90deg, #790B13, #B91C1C);
+}
+
+body.vibe-portal-dashboard .dash-split-fill.is-settled {
+    background: linear-gradient(90deg, #059669, #10B981);
+}
+
+[data-theme="dark"] body.vibe-portal-dashboard .dash-split-fill.is-due {
+    background: linear-gradient(90deg, #F5DEC2, #FDE68A);
+}
+
+[data-theme="dark"] body.vibe-portal-dashboard .dash-split-fill.is-settled {
+    background: linear-gradient(90deg, #34D399, #10B981);
+}
+
+body.vibe-portal-dashboard .dash-split-history {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+body.vibe-portal-dashboard .dash-split-chip {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--surface-card, #FFF8EE);
+    border: 1px solid var(--border-subtle, rgba(121, 11, 19, 0.2));
+    color: var(--text-heading, #790B13);
+}
+
+[data-theme="dark"] body.vibe-portal-dashboard .dash-split-chip {
+    background: #3B0D12;
+    border-color: rgba(255, 240, 220, 0.24);
+    color: #FFF0DC;
+}
+
+body.vibe-portal-dashboard .dash-verify-banner {
+    margin: 10px 0 4px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: rgba(255, 248, 225, 0.94);
+    border: 1px solid rgba(217, 119, 6, 0.35);
+    color: #78350f;
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+[data-theme="dark"] body.vibe-portal-dashboard .dash-verify-banner {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(253, 230, 138, 0.28);
+    color: #FDE68A;
+}
+
+body.vibe-portal-dashboard .dash-verify-banner-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-weight: 800;
+}
+
+body.vibe-portal-dashboard .dash-verify-badge {
+    font-size: 0.74rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(217, 119, 6, 0.14);
+    color: #92400e;
+}
+
+[data-theme="dark"] body.vibe-portal-dashboard .dash-verify-badge {
+    background: rgba(253, 230, 138, 0.16);
+    color: #FDE68A;
+}
+
+body.vibe-portal-dashboard .dash-verify-meta {
+    margin-top: 5px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    font-weight: 600;
+}
+
+body.vibe-portal-dashboard .dash-verify-code {
+    background: rgba(121, 11, 19, 0.08);
+    padding: 2px 7px;
+    border-radius: 6px;
+    color: inherit;
+}
+
+[data-theme="dark"] body.vibe-portal-dashboard .dash-verify-code {
+    background: rgba(255, 240, 220, 0.14);
+}
+
+body.vibe-portal-dashboard .dash-verify-proof-link {
+    color: var(--text-heading, #790B13);
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+body.vibe-portal-dashboard .btn-pay-balance {
+    background: var(--vg-cta-bg, #790B13) !important;
+    color: var(--vg-cta-text, #FFF0DC) !important;
+    border: 1px solid var(--border-strong, rgba(121, 11, 19, 0.25)) !important;
+    font-weight: 800 !important;
+    box-shadow: 0 6px 16px rgba(121, 11, 19, 0.22);
+}
+
+body.vibe-portal-dashboard .btn-pay-balance:hover {
+    background: var(--vg-cta-hover, #5E080E) !important;
+    transform: translateY(-1px);
+}
+
+[data-theme="dark"] body.vibe-portal-dashboard .btn-pay-balance {
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] body.vibe-portal-dashboard .btn-invoice {
+    background: #3B0D12 !important;
+    color: #FFF0DC !important;
+    border-color: rgba(255, 240, 220, 0.24) !important;
+}
+
+[data-theme="dark"] body.vibe-portal-dashboard .btn-invoice:hover {
+    background: #4F141A !important;
+    color: #FFF0DC !important;
+}

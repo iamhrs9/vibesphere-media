@@ -40,7 +40,7 @@
     <link rel="preload" as="image" href="/assets/images/logo-light-mode.webp">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="/css/vibe-theme.css?v=11">
-    <link rel="stylesheet" href="/css/home-glass.css?v=44">
+    <link rel="stylesheet" href="/css/home-glass.css?v=45">
     <link
         href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
@@ -125,11 +125,6 @@
             </ul>
 
             <div class="nav-actions">
-                <a href="/cart" class="cart-btn" title="Your Cart">
-                    <i class="ri-shopping-cart-line"></i>
-                    <span class="cart-badge" id="cart-count">0</span>
-                </a>
-
                 <a href="/login" id="nav-login-btn" class="btn-login">Login</a>
 
                 <div id="user-profile" class="account-dropdown-wrapper" style="display: none;">
@@ -163,13 +158,18 @@
 
             <div class="hero-social-proof" aria-label="Client trust and ratings">
                 <div class="hero-avatar-stack" aria-hidden="true">
-                    <span class="hero-avatar hero-avatar--1" title="Web Engineering"><i class="ri-code-s-slash-line"></i></span>
-                    <span class="hero-avatar hero-avatar--2" title="Instagram & Social Growth"><i class="ri-instagram-line"></i></span>
-                    <span class="hero-avatar hero-avatar--3" title="Performance Ads"><i class="ri-line-chart-line"></i></span>
-                    <span class="hero-avatar hero-avatar--4" title="Payment & App Systems"><i class="ri-secure-payment-line"></i></span>
+                    <span class="hero-avatar hero-avatar--1" title="Web Engineering"><i
+                            class="ri-code-s-slash-line"></i></span>
+                    <span class="hero-avatar hero-avatar--2" title="Instagram & Social Growth"><i
+                            class="ri-instagram-line"></i></span>
+                    <span class="hero-avatar hero-avatar--3" title="Performance Ads"><i
+                            class="ri-line-chart-line"></i></span>
+                    <span class="hero-avatar hero-avatar--4" title="Payment & App Systems"><i
+                            class="ri-secure-payment-line"></i></span>
                 </div>
                 <span class="hero-proof-text">
-                    Trusted by 250+ creators<span class="proof-extra-desktop"> &amp; brands</span> <span class="proof-sep">•</span> <strong>4.9★</strong> (140+ reviews)
+                    Trusted by 250+ creators<span class="proof-extra-desktop"> &amp; brands</span> <span
+                        class="proof-sep">•</span> <strong>4.9★</strong> (140+ reviews)
                 </span>
             </div>
 
@@ -252,10 +252,14 @@
 
                 <div class="hero-mini-tile right">&lt;/&gt;</div>
 
-                <button type="button" onclick="openShowreelModal()" class="hero-reel-audio-pill" aria-label="Open VibeSphere 2026 Showreel Preview">
+                <button type="button" onclick="openShowreelModal()" class="hero-reel-audio-pill"
+                    aria-label="Open VibeSphere 2026 Showreel Preview">
                     <span class="reel-audio-title">PLAY 2026 REEL</span>
-                    <svg class="reel-waveform-svg" viewBox="0 0 120 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path d="M4 9V9M8 7V11M12 5V13M16 3V15M20 6V12M24 8V10M28 4V14M32 2V16M36 5V13M40 7V11M44 8V10M48 4V14M52 2V16M56 6V12M60 8V10M64 3V15M68 5V13M72 7V11M76 4V14M80 6V12M84 8V10M88 3V15M92 5V13M96 6V12M100 4V14M104 7V11M108 6V12M112 8V10M116 9V9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    <svg class="reel-waveform-svg" viewBox="0 0 120 18" fill="none" xmlns="http://www.w3.org/2000/svg"
+                        aria-hidden="true">
+                        <path
+                            d="M4 9V9M8 7V11M12 5V13M16 3V15M20 6V12M24 8V10M28 4V14M32 2V16M36 5V13M40 7V11M44 8V10M48 4V14M52 2V16M56 6V12M60 8V10M64 3V15M68 5V13M72 7V11M76 4V14M80 6V12M84 8V10M88 3V15M92 5V13M96 6V12M100 4V14M104 7V11M108 6V12M112 8V10M116 9V9"
+                            stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
                     </svg>
                 </button>
             </div>
@@ -278,41 +282,59 @@
     <section class="ref-services-section" id="services">
         <span class="ref-pill-eyebrow"><i class="ri-apps-2-line"></i> Our Services</span>
         <h2 class="ref-section-title">Services <span>We Offer</span></h2>
-        <p class="ref-section-sub">Modern solutions for your brand's growth.</p>
+        <p class="ref-section-sub">Focused engineering, UI design &amp; SEO solutions we build in-house.</p>
 
         <div class="ref-services-grid">
-            <a href="/services" class="ref-service-card">
-                <div class="ref-svc-icon"><i class="ri-bar-chart-grouped-line"></i></div>
+            <a href="/service-details?service=web-development" class="ref-service-card">
+                <div class="ref-svc-icon"><i class="ri-code-s-slash-line"></i></div>
                 <div class="ref-svc-copy">
-                    <h3>Performance Marketing</h3>
-                    <p>Boost your sales with data-driven agility.</p>
+                    <h3>Web Development</h3>
+                    <p>Fast, scalable &amp; conversion-ready websites.</p>
                 </div>
                 <i class="ri-arrow-right-line ref-svc-arrow"></i>
             </a>
 
-            <a href="/vibesmm" class="ref-service-card">
-                <div class="ref-svc-icon"><i class="ri-rocket-line"></i></div>
+            <a href="/service-details?service=frontend-designing" class="ref-service-card">
+                <div class="ref-svc-icon"><i class="ri-layout-masonry-line"></i></div>
                 <div class="ref-svc-copy">
-                    <h3>Social Media Growth</h3>
-                    <p>Consistent organic reach and creator growth.</p>
+                    <h3>Frontend Designing</h3>
+                    <p>Modern UI/UX, responsive layouts &amp; clean interfaces.</p>
                 </div>
                 <i class="ri-arrow-right-line ref-svc-arrow"></i>
             </a>
 
-            <a href="/services" class="ref-service-card">
-                <div class="ref-svc-icon"><i class="ri-brush-line"></i></div>
+            <a href="/service-details?service=backend-apis" class="ref-service-card">
+                <div class="ref-svc-icon"><i class="ri-server-line"></i></div>
                 <div class="ref-svc-copy">
-                    <h3>Branding &amp; Identity</h3>
-                    <p>Memorable design and modern brand systems.</p>
+                    <h3>Backend &amp; APIs</h3>
+                    <p>Node.js, databases, auth, admin &amp; payment systems.</p>
                 </div>
                 <i class="ri-arrow-right-line ref-svc-arrow"></i>
             </a>
 
-            <a href="/packages" class="ref-service-card">
-                <div class="ref-svc-icon"><i class="ri-computer-line"></i></div>
+            <a href="/service-details?service=app-development" class="ref-service-card">
+                <div class="ref-svc-icon"><i class="ri-smartphone-line"></i></div>
                 <div class="ref-svc-copy">
-                    <h3>Website Development</h3>
-                    <p>Fast, SEO-optimized and mobile ready websites.</p>
+                    <h3>App Development</h3>
+                    <p>Custom Android &amp; iOS mobile apps built for scale.</p>
+                </div>
+                <i class="ri-arrow-right-line ref-svc-arrow"></i>
+            </a>
+
+            <a href="/service-details?service=seo-optimization" class="ref-service-card">
+                <div class="ref-svc-icon"><i class="ri-search-eye-line"></i></div>
+                <div class="ref-svc-copy">
+                    <h3>SEO Optimization</h3>
+                    <p>Technical SEO &amp; Google ranking for organic growth.</p>
+                </div>
+                <i class="ri-arrow-right-line ref-svc-arrow"></i>
+            </a>
+
+            <a href="/service-details?service=ecommerce-solutions" class="ref-service-card">
+                <div class="ref-svc-icon"><i class="ri-store-3-line"></i></div>
+                <div class="ref-svc-copy">
+                    <h3>E-Commerce Solutions</h3>
+                    <p>Online stores, catalogues &amp; Razorpay/UPI checkout.</p>
                 </div>
                 <i class="ri-arrow-right-line ref-svc-arrow"></i>
             </a>
@@ -651,15 +673,19 @@
         </div>
     </div>
 
-    <div id="showreelModal" class="showreel-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="showreelModalTitle" onclick="if (event.target === this) closeShowreelModal()">
+    <div id="showreelModal" class="showreel-modal" style="display:none;" role="dialog" aria-modal="true"
+        aria-labelledby="showreelModalTitle" onclick="if (event.target === this) closeShowreelModal()">
         <div class="showreel-modal-card">
             <div class="showreel-modal-head">
                 <div>
-                    <span class="ref-pill-eyebrow" style="margin-bottom:8px;"><i class="ri-movie-2-line"></i> 2026 Agency Capabilities Reel</span>
+                    <span class="ref-pill-eyebrow" style="margin-bottom:8px;"><i class="ri-movie-2-line"></i> 2026
+                        Agency Capabilities Reel</span>
                     <h3 id="showreelModalTitle">How VibeSphere Media Scales Brands</h3>
-                    <p>Full-stack execution combining custom engineering, payment automation, and viral distribution.</p>
+                    <p>Full-stack execution combining custom engineering, payment automation, and viral distribution.
+                    </p>
                 </div>
-                <button type="button" class="showreel-close-btn" onclick="closeShowreelModal()" aria-label="Close showreel modal"><i class="ri-close-line"></i></button>
+                <button type="button" class="showreel-close-btn" onclick="closeShowreelModal()"
+                    aria-label="Close showreel modal"><i class="ri-close-line"></i></button>
             </div>
             <div class="showreel-card-grid">
                 <div class="showreel-pillar">
@@ -668,7 +694,8 @@
                         <span class="showreel-tag">&lt; 1.2s Load Speed</span>
                     </div>
                     <h4>Conversion-First Web &amp; Portals</h4>
-                    <p>SEO-ready landing pages, dynamic booking flows, and custom admin/client dashboards engineered cleanly.</p>
+                    <p>SEO-ready landing pages, dynamic booking flows, and custom admin/client dashboards engineered
+                        cleanly.</p>
                 </div>
                 <div class="showreel-pillar">
                     <div class="showreel-pillar-top">
@@ -676,7 +703,8 @@
                         <span class="showreel-tag">+185% Avg Reach</span>
                     </div>
                     <h4>Reels, Retention &amp; Social Systems</h4>
-                    <p>Hook-driven content frameworks, paid creative testing, and 100% password-free distribution boost.</p>
+                    <p>Hook-driven content frameworks, paid creative testing, and 100% password-free distribution boost.
+                    </p>
                 </div>
                 <div class="showreel-pillar">
                     <div class="showreel-pillar-top">
@@ -684,11 +712,13 @@
                         <span class="showreel-tag">99.4% Checkout Sync</span>
                     </div>
                     <h4>Razorpay, UPI QR &amp; Automation</h4>
-                    <p>End-to-end payment gateway routing, WhatsApp alerts, and instant invoice generation out of the box.</p>
+                    <p>End-to-end payment gateway routing, WhatsApp alerts, and instant invoice generation out of the
+                        box.</p>
                 </div>
             </div>
             <div class="showreel-modal-actions">
-                <a href="/contact" class="btn-ref-primary">Book Free Strategy Call <i class="ri-arrow-right-line"></i></a>
+                <a href="/contact" class="btn-ref-primary">Book Free Strategy Call <i
+                        class="ri-arrow-right-line"></i></a>
                 <a href="/services" class="btn-ref-glass"><i class="ri-apps-2-line"></i> Explore All Services</a>
             </div>
         </div>

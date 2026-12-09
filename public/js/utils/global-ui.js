@@ -109,7 +109,7 @@ const VibeTheme = {
         VibeTheme.mountNavThemeButton();
         if (!document.body || document.getElementById('vibeThemeDock')) return;
         const path = (window.location.pathname || '').toLowerCase();
-        if (path.includes('admin') || path.includes('staff-dashboard')) return;
+        if (path.includes('admin') || path.includes('staff-dashboard') || path.includes('checkout')) return;
 
         const dock = document.createElement('div');
         dock.id = 'vibeThemeDock';
@@ -149,6 +149,7 @@ const VibeTheme = {
         VibeTheme.syncControls(VibeTheme.get());
     }
 };
+window.VibeTheme = VibeTheme;
 
 // Apply saved theme immediately to minimize flash
 VibeTheme.ensureStylesheet();
@@ -571,7 +572,7 @@ const VibeUI = {
                 mobileProfile.remove();
             }
 
-            // Mobile quick drawer actions (Cart + Login) when navbar topbar stays compact
+            // Mobile quick drawer action (Login) when navbar topbar stays compact
             if (navMenu) {
                 let mobileAuthRow = document.getElementById('mobile-auth-quick-row');
                 if (!mobileAuthRow) {
@@ -581,7 +582,6 @@ const VibeUI = {
                     navMenu.appendChild(mobileAuthRow);
                 }
                 mobileAuthRow.innerHTML = `
-                    <a href="/cart" class="mobile-drawer-pill"><i class="ri-shopping-cart-line"></i> Cart <span class="mobile-cart-badge" style="display:none;">0</span></a>
                     <a href="/login" class="mobile-drawer-pill primary"><i class="ri-login-box-line"></i> Login</a>
                 `;
             }
@@ -602,7 +602,6 @@ const VibeUI = {
                 else navMenu.appendChild(mobileCartRow);
             }
             mobileCartRow.innerHTML = `
-                <a href="/cart" class="mobile-drawer-pill"><i class="ri-shopping-cart-line"></i> My Cart <span class="mobile-cart-badge" style="display:none;">0</span></a>
                 <a href="/dashboard?tab=wallet" class="mobile-drawer-pill"><i class="ri-wallet-3-line"></i> Wallet</a>
             `;
         }

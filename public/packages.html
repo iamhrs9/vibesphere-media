@@ -89,11 +89,6 @@
             </ul>
 
             <div class="nav-actions">
-                <a href="/cart" class="cart-btn" title="Your Cart">
-                    <i class="ri-shopping-cart-line"></i>
-                    <span class="cart-badge" id="cart-count">0</span>
-                </a>
-
                 <a href="/login" id="nav-login-btn" class="btn-login">Login</a>
 
                 <div id="user-profile" class="account-dropdown-wrapper" style="display: none;">
@@ -172,24 +167,6 @@
         </div>
     </section>
 
-    <div id="cart-auth-modal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(10, 10, 20, 0.55); align-items:center; justify-content:center; padding:16px;">
-        <div style="width:min(460px, 100%); background:#fff; border-radius:16px; padding:24px; box-shadow:0 24px 60px rgba(20,20,40,0.2);">
-            <h3 style="margin:0 0 8px; color:#1a0533;">Add To Cart</h3>
-            <p style="margin:0 0 18px; color:#555; line-height:1.5;">Choose how you want to continue with this package.</p>
-            <div style="display:flex; flex-direction:column; gap:10px;">
-                <button type="button" id="guest-cart-btn" class="modal-choice-btn">
-                    Continue as Guest
-                </button>
-                <button type="button" id="login-cart-btn" class="modal-choice-btn modal-choice-btn--outline">
-                    Login To Save Cart
-                </button>
-                <button type="button" id="close-cart-modal" class="modal-choice-btn modal-choice-btn--ghost">
-                    Cancel
-                </button>
-            </div>
-        </div>
-    </div>
-
     <footer
         style="background: #ffffff; color: #333; padding: 40px 5%; text-align: center; border-top: 1px solid #eaeaea; margin-top: 60px;">
         <div style="margin-bottom: 20px;">
@@ -252,7 +229,6 @@
         let allPackages = [];
         let allServices = [];
         let currentCountryCode = 'IN'; // Default Fallback
-        let pendingGuestPackageId = null;
 
         document.addEventListener('DOMContentLoaded', initDynamicPackages);
 
@@ -261,7 +237,6 @@
                 if (window.VibeAuth && typeof window.VibeAuth.init === 'function') {
                     await window.VibeAuth.init();
                 }
-                setupCartAuthModal();
 
                 // Fetch Services, Packages & SMM rates concurrently
                 const [servicesRes, packagesRes, smmRatesRes] = await Promise.all([
@@ -338,116 +313,12 @@
             }
         }
 
-        function setupCartAuthModal() {
-            const modal = document.getElementById('cart-auth-modal');
-            const guestBtn = document.getElementById('guest-cart-btn');
-            const loginBtn = document.getElementById('login-cart-btn');
-            const closeBtn = document.getElementById('close-cart-modal');
-
-            if (!modal || !guestBtn || !loginBtn || !closeBtn) return;
-
-            guestBtn.addEventListener('click', () => {
-                if (!pendingGuestPackageId) return;
-                const pkg = allPackages.find((x) => x._id === pendingGuestPackageId);
-                if (!pkg) return;
-
-                const added = addToGuestCart(pkg);
-                closeCartAuthModal();
-                if (added) {
-                    alert('Added to guest cart. You can checkout without login.');
-                } else {
-                    alert('This package is already in your guest cart.');
-                }
-            });
-
-            loginBtn.addEventListener('click', () => {
-                const redirectUrl = `/login?redirect=${encodeURIComponent('/packages')}`;
-                window.location.href = redirectUrl;
-            });
-
-            closeBtn.addEventListener('click', closeCartAuthModal);
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) closeCartAuthModal();
-            });
-        }
-
-        function openCartAuthModal(packageId) {
-            const modal = document.getElementById('cart-auth-modal');
-            if (!modal) return;
-            pendingGuestPackageId = packageId;
-            modal.style.display = 'flex';
-        }
-
-        function closeCartAuthModal() {
-            const modal = document.getElementById('cart-auth-modal');
-            if (!modal) return;
-            modal.style.display = 'none';
-            pendingGuestPackageId = null;
-        }
-
         function getPackageCurrency(pkg) {
             return pkg?.geo?.currency || (currentCountryCode === 'IN' ? 'INR' : 'USD');
         }
 
         function getPackageSymbol(currency) {
             return currency === 'INR' ? '₹' : '$';
-        }
-
-        function addToGuestCart(pkg) {
-            const currency = getPackageCurrency(pkg);
-            const symbol = getPackageSymbol(currency);
-            const payload = {
-                packageId: pkg._id,
-                title: pkg.title || 'Package',
-                serviceName: pkg.serviceId?.title || 'VibeSphere Service',
-                priceAtAdd: Number(pkg.geo?.price || 0),
-                currency,
-                symbol
-            };
-
-            if (window.VibeGuestCart && typeof window.VibeGuestCart.addItem === 'function') {
-                const result = window.VibeGuestCart.addItem(payload);
-                if (window.VibeUI && typeof window.VibeUI.updateCartCount === 'function') {
-                    window.VibeUI.updateCartCount();
-                }
-                return result.added;
-            }
-
-            return false;
-        }
-
-        async function addPackageToCart(packageId) {
-            const pkg = allPackages.find((x) => x._id === packageId);
-            if (!pkg) return;
-
-            if (window.VibeAuth && window.VibeAuth.isLoggedIn()) {
-                try {
-                    const res = await fetch('/api/cart', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ packageId }),
-                        credentials: 'include'
-                    });
-                    const data = await res.json();
-                    if (data.success) {
-                        if (window.VibeUI && typeof window.VibeUI.showToast === 'function') {
-                            window.VibeUI.showToast('Your package is added to cart');
-                        }
-                        if (window.VibeUI && typeof window.VibeUI.updateCartCount === 'function') {
-                            window.VibeUI.updateCartCount();
-                        }
-                    } else {
-                        alert(data.error || 'Failed to add package to cart.');
-                    }
-                } catch (e) {
-                    console.error('Error adding to cart:', e);
-                    alert('Connection error. Please try again.');
-                }
-                return;
-            }
-
-            // Add to Cart click should always open choice modal first.
-            openCartAuthModal(packageId);
         }
 
         async function buyNow(packageId) {
@@ -637,10 +508,6 @@
                             <i class="ri-arrow-right-up-line"></i>
                             <span>View Details</span>
                         </a>
-                        <button class="btn-pkg btn-pkg--secondary" type="button" data-add-to-cart="${pkg._id}">
-                            <i class="ri-shopping-cart-line"></i>
-                            <span>Add To Cart</span>
-                        </button>
                         <button class="btn-pkg btn-pkg--primary" type="button" data-buy-now="${pkg._id}">
                             <i class="ri-flashlight-line"></i>
                             <span>Buy Now</span>
@@ -651,10 +518,6 @@
             }).join('');
 
             container.innerHTML = html;
-
-            container.querySelectorAll('[data-add-to-cart]').forEach((btn) => {
-                btn.addEventListener('click', () => addPackageToCart(btn.getAttribute('data-add-to-cart')));
-            });
 
             container.querySelectorAll('[data-buy-now]').forEach((btn) => {
                 btn.addEventListener('click', () => buyNow(btn.getAttribute('data-buy-now')));

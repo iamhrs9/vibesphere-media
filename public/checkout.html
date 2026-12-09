@@ -382,7 +382,7 @@
             flex: 0 0 auto;
             font-size: 0.98rem;
             font-weight: 800;
-            color: #111827;
+            color: var(--text-heading, #790B13);
         }
 
         .summary-meta {
@@ -406,7 +406,7 @@
         }
 
         .summary-meta__row strong {
-            color: #111827;
+            color: var(--text-heading, #790B13);
             text-align: right;
             font-size: 0.93rem;
             font-weight: 700;
@@ -437,7 +437,7 @@
         }
 
         .breakdown-row strong {
-            color: #111827;
+            color: var(--text-heading, #790B13);
             font-size: 0.98rem;
             font-weight: 700;
         }
@@ -445,17 +445,17 @@
         .breakdown-row--total {
             margin-top: 4px;
             padding-top: 14px;
-            border-top: 1px solid rgba(148, 163, 184, 0.18);
+            border-top: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.18));
         }
 
         .breakdown-row--total span {
-            color: #334155;
+            color: var(--text-body, #5C1D22);
             font-size: 0.96rem;
             font-weight: 600;
         }
 
         .breakdown-row--total strong {
-            color: #790B13;
+            color: var(--text-heading, #790B13);
             font-size: clamp(1.25rem, 2vw, 1.8rem);
             font-weight: 800;
             letter-spacing: -0.03em;
@@ -820,7 +820,7 @@
         .checkout-paybar__total strong {
             display: block;
             margin-top: 8px;
-            color: #790B13;
+            color: var(--text-heading, #790B13);
             font-size: clamp(1.7rem, 2.8vw, 2.4rem);
             line-height: 1;
             font-weight: 800;
@@ -1601,7 +1601,8 @@
             margin-top: 10px !important;
             padding: 10px 12px !important;
             border-radius: 14px !important;
-            background: #fafafa !important;
+            background: var(--surface-pill, #F5DEC2) !important;
+            border: 1px solid var(--border-subtle, rgba(121, 11, 19, 0.16)) !important;
             gap: 7px !important;
         }
 
@@ -1805,9 +1806,9 @@
             padding: 11px 12px !important;
             border-radius: 14px !important;
             gap: 12px !important;
-            background: #fff !important;
-            border-color: #e5e7eb !important;
-            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+            background: var(--surface-card, #FFF8EE) !important;
+            border-color: var(--border-subtle, rgba(121, 11, 19, 0.16)) !important;
+            box-shadow: var(--shadow-card, 0 4px 16px rgba(15, 23, 42, 0.04)) !important;
             align-items: stretch !important;
         }
 
@@ -1900,6 +1901,55 @@
                 flex-direction: column !important;
                 align-items: stretch !important;
             }
+
+            .checkout-topbar__right {
+                width: 100% !important;
+                justify-content: space-between !important;
+            }
+        }
+
+        body.checkout-glass-v2 #vibeThemeDock {
+            display: none !important;
+        }
+
+        .checkout-topbar__right {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .checkout-theme-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 13px;
+            border-radius: 999px;
+            border: 1px solid var(--border-strong, rgba(121, 11, 19, 0.28));
+            background: var(--surface-pill, #F5DEC2);
+            color: var(--text-heading, #790B13);
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .checkout-theme-btn:hover {
+            transform: translateY(-1px);
+            background: var(--surface-card, #FFF8EE);
+        }
+
+        [data-theme="dark"] .checkout-theme-btn {
+            background: #3B0D12;
+            color: #FFF0DC;
+            border-color: rgba(255, 240, 220, 0.28);
+        }
+
+        [data-theme="dark"] #manualScreenshotInput::file-selector-button {
+            background: #3B0D12 !important;
+            color: #FFF0DC !important;
+            border: 1px solid rgba(255, 240, 220, 0.26) !important;
         }
     </style>
     <!-- Google tag (gtag.js) -->
@@ -1912,7 +1962,7 @@
     </script>
     <script src="/js/ga-events.js" defer></script>
     <link rel="stylesheet" href="/css/vibe-theme.css?v=11">
-    <link rel="stylesheet" href="/css/home-glass.css?v=44">
+    <link rel="stylesheet" href="/css/home-glass.css?v=45">
 </head>
 
 <body class="home-glass-v2 checkout-glass-v2">
@@ -2029,12 +2079,18 @@
                 </div>
             </nav>
 
-            <div class="secure-chip">
-                <i class="ri-lock-2-fill" aria-hidden="true"></i>
-                <div>
-                    <strong>Secure Checkout</strong>
-                    <span>Your data is 100% protected</span>
+            <div class="checkout-topbar__right">
+                <div class="secure-chip">
+                    <i class="ri-lock-2-fill" aria-hidden="true"></i>
+                    <div>
+                        <strong>Secure Checkout</strong>
+                        <span>Your data is 100% protected</span>
+                    </div>
                 </div>
+                <button type="button" id="checkoutThemeToggleBtn" class="checkout-theme-btn" aria-label="Toggle light and dark theme" title="Toggle Theme">
+                    <i id="checkoutThemeIcon" class="ri-moon-line" aria-hidden="true"></i>
+                    <span id="checkoutThemeLabel">Dark</span>
+                </button>
             </div>
         </header>
 
@@ -2084,6 +2140,23 @@
                             </div>
                         </div>
 
+                        <div id="dealSplitBox" style="display:none; margin:14px 0; padding:14px; border-radius:16px; background:var(--surface-pill, #F5DEC2); border:1px solid var(--border-subtle, rgba(121, 11, 19, 0.16)); color:var(--text-body, #5C1D22);">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                                <span style="font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-heading, #790B13);">Split / Milestone Plan</span>
+                                <span id="dealTokenBadge" style="font-size:0.72rem; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--surface-card, #FFF8EE); border:1px solid var(--border-subtle, rgba(121,11,19,0.18)); color:var(--text-heading, #790B13);">DEAL</span>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:5px; font-size:0.84rem; margin-bottom:12px;">
+                                <div style="display:flex; justify-content:space-between;"><span>Total Project Value</span><strong id="dealTotalDisplay" style="color:var(--text-heading, #790B13);">₹0</strong></div>
+                                <div id="dealPaidRow" style="display:none; justify-content:space-between; color:var(--text-heading, #790B13);"><span>Already Paid</span><strong id="dealPaidDisplay">₹0</strong></div>
+                                <div style="display:flex; justify-content:space-between; color:var(--text-muted, #8C4A50);"><span>Balance After This Payment</span><strong id="dealBalanceAfterDisplay" style="color:var(--text-heading, #790B13);">₹0</strong></div>
+                            </div>
+                            <div id="dealPayOptionsWrap" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+                            <div id="dealCustomAmountWrap" style="display:none; margin-top:10px;">
+                                <label style="display:block; font-size:0.76rem; font-weight:700; margin-bottom:4px; color:var(--text-heading, #790B13);">Enter Installment Amount</label>
+                                <input type="number" id="dealCustomAmountInput" min="1" step="1" placeholder="Enter amount to pay now" style="width:100%; padding:9px 12px; border-radius:10px; background:var(--surface-card, #FFF8EE); color:var(--text-heading, #790B13); border:1px solid var(--border-strong, rgba(121,11,19,0.28)); font-size:0.9rem; font-weight:700;">
+                            </div>
+                        </div>
+
                         <div class="breakdown">
                             <div class="breakdown-row">
                                 <span>Subtotal</span>
@@ -2092,6 +2165,14 @@
                             <div class="breakdown-row" id="couponBreakdownRow" style="display:none;">
                                 <span>Promo savings</span>
                                 <strong id="breakdownCoupon">—</strong>
+                            </div>
+                            <div class="breakdown-row" id="splitLaterBreakdownRow" style="display:none;">
+                                <span>Remaining Balance (Pay Later)</span>
+                                <strong id="breakdownRemaining">—</strong>
+                            </div>
+                            <div class="breakdown-row" id="upiDiscountBreakdownRow" style="display:none;">
+                                <span style="color:#059669;font-weight:700;">UPI QR Instant Discount (1.5%)</span>
+                                <strong id="breakdownUpiDiscount" style="color:#059669;">—</strong>
                             </div>
                             <div class="breakdown-row breakdown-row--total">
                                 <span>Final total</span>
@@ -2115,6 +2196,34 @@
                             <button type="button" id="applyCouponBtn" class="coupon-card__button">Apply</button>
                         </div>
                         <div id="couponStatus" class="coupon-status">Have a promo? Apply it before you pay.</div>
+                    </section>
+
+                    <section class="coupon-card" id="normalSplitBox" style="display:none; margin-top:12px;">
+                        <div class="coupon-card__header">
+                            <div class="panel-title" style="margin-bottom:10px;">
+                                <div class="panel-title__icon" style="width:44px;height:44px;border-radius:16px;" aria-hidden="true"><i class="ri-bank-card-2-line"></i></div>
+                                <div>
+                                    <h2 style="margin:0;font-size:1.05rem;">Custom / Advance Payment</h2>
+                                    <p style="margin:2px 0 0;font-size:0.78rem;color:var(--text-body);">Pay full now or start with a custom partial amount</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="normalSplitOptionsWrap" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                            <button type="button" data-normal-split="full" onclick="setNormalSplitMode('full')" style="flex:1; min-width:130px; padding:9px 12px; border-radius:999px; border:1px solid var(--border-strong, rgba(121,11,19,0.25)); font-size:0.8rem; font-weight:700; cursor:pointer;">Pay Full</button>
+                            <button type="button" data-normal-split="custom" onclick="setNormalSplitMode('custom')" style="flex:1; min-width:130px; padding:9px 12px; border-radius:999px; border:1px solid var(--border-strong, rgba(121,11,19,0.25)); font-size:0.8rem; font-weight:700; cursor:pointer;">Custom Amount</button>
+                        </div>
+                        <div id="normalCustomAmountWrap" style="display:none; padding-top:4px;">
+                            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                                <button type="button" onclick="setNormalSplitPreset(0.3)" style="padding:5px 11px; border-radius:999px; background:var(--surface-pill, #F5DEC2); color:var(--text-heading, #790B13); border:1px solid var(--border-subtle, rgba(121,11,19,0.2)); font-size:0.74rem; font-weight:700; cursor:pointer;">30% Advance</button>
+                                <button type="button" onclick="setNormalSplitPreset(0.5)" style="padding:5px 11px; border-radius:999px; background:var(--surface-pill, #F5DEC2); color:var(--text-heading, #790B13); border:1px solid var(--border-subtle, rgba(121,11,19,0.2)); font-size:0.74rem; font-weight:700; cursor:pointer;">50% Advance</button>
+                            </div>
+                            <input type="number" id="normalCustomAmountInput" min="1" step="1" placeholder="Enter amount to pay right now" class="coupon-card__input" style="width:100%;" oninput="setNormalSplitMode('custom', this.value)">
+                            <div id="normalSplitMetaRow" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-top:8px; font-size:0.78rem; color:var(--text-body);">
+                                <span>Paying Now: <strong id="normalSplitNowText" style="color:var(--text-heading, #790B13);">₹0</strong></span>
+                                <span>Due Later: <strong id="normalSplitRemText" style="color:var(--text-heading, #790B13);">₹0</strong></span>
+                            </div>
+                            <div class="coupon-status" style="margin-top:6px;">Remaining balance can be paid anytime from your Dashboard.</div>
+                        </div>
                     </section>
 
                     <div class="checkout-hidden-fields" aria-hidden="true">
@@ -2167,6 +2276,23 @@
                             <div id="insufficientBalanceWarn" class="wallet-note">Your wallet balance is not enough for
                                 this total.</div>
 
+                            <label class="payment-method-card" data-method-card="manual">
+                                <input type="radio" id="manual-payment-input" class="payment-method-card__input" name="payment_method" value="manual">
+                                <div class="payment-method-card__radio" aria-hidden="true"></div>
+                                <div class="payment-method-card__icon" aria-hidden="true">
+                                    <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
+                                        <use href="#icon-bank"></use>
+                                    </svg>
+                                </div>
+                                <div class="payment-method-card__copy">
+                                    <strong>UPI Pay (GPay / PhonePe / Paytm)</strong>
+                                    <span>Scan QR &amp; upload screenshot • Quick 15-min verify</span>
+                                </div>
+                                <div class="payment-method-card__right">
+                                    <span id="manualDiscountBadge" style="background:rgba(16,185,129,0.16);color:#047857;border:1px solid rgba(16,185,129,0.35);font-size:10px;text-transform:uppercase;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap;">⚡ Save 1.5% • Best</span>
+                                </div>
+                            </label>
+
                             <label id="online-payment-card" class="payment-method-card" data-method-card="online">
                                 <input type="radio" id="online-payment-input" class="payment-method-card__input"
                                     name="payment_method" value="online">
@@ -2177,8 +2303,8 @@
                                     </svg>
                                 </div>
                                 <div class="payment-method-card__copy">
-                                    <strong>Pay Online</strong>
-                                    <span>UPI, Debit/Credit Cards & Netbanking</span>
+                                    <strong>Razorpay</strong>
+                                    <span>Cards, Netbanking, EMI &amp; UPI • Instant auto-confirm</span>
                                 </div>
                                 <div class="payment-method-card__right flex flex-col items-end justify-center">
                                     <div class="flex -space-x-3" aria-label="Accepted methods">
@@ -2202,23 +2328,6 @@
                             </label>
                             <div id="onlinePaymentWarn" class="wallet-note" style="display:none; color: #ef4444;">
                                 Minimum ₹1 required for online payments.</div>
-
-                            <label class="payment-method-card" data-method-card="manual">
-                                <input type="radio" class="payment-method-card__input" name="payment_method" value="manual">
-                                <div class="payment-method-card__radio" aria-hidden="true"></div>
-                                <div class="payment-method-card__icon" aria-hidden="true">
-                                    <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
-                                        <use href="#icon-bank"></use>
-                                    </svg>
-                                </div>
-                                <div class="payment-method-card__copy">
-                                    <strong>Manual Payment</strong>
-                                    <span>Direct UPI / Bank transfer (Verification required)</span>
-                                </div>
-                                <div class="payment-method-card__right">
-                                    <span class="bg-blue-100 text-blue-600 text-[10px] uppercase font-bold px-2 py-1 rounded">No Fees</span>
-                                </div>
-                            </label>
                         </div>
 
                         <!-- MANUAL PAYMENT DETAILS (Hidden by default) -->
@@ -2240,7 +2349,8 @@
                                 <div class="flex-1 w-full space-y-4">
                                     <div>
                                         <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Total Amount</label>
-                                        <div id="manualPaymentAmount" class="text-2xl font-black text-[#790B13]">₹0.00</div>
+                                        <div id="manualPaymentAmount" class="text-2xl font-black" style="color: var(--text-heading, #790B13);">₹0.00</div>
+                                        <div id="manualDiscountSavedNote" style="display:none;margin-top:3px;font-size:11px;font-weight:700;color:#059669;">⚡ 1.5% Instant UPI QR Discount Applied!</div>
                                         <div class="text-[10px] text-gray-400 mt-0.5">Please pay exactly this amount to avoid delays.</div>
                                     </div>
                                     <div id="manualUpiActionsWrap" class="hidden space-y-2 p-2.5 rounded-xl bg-white/90 border border-indigo-100">
@@ -2663,9 +2773,19 @@
         let validSmmService = !isSmmCheckout;
         let isCartCheckout = false;
         let isGuestCartCheckout = params.get('guest') === '1';
+        let dealTokenParam = String(params.get('deal') || '').trim().toUpperCase();
+        let activeDeal = null;
+        let dealPayMode = 'advance';
+        let dealCustomPayAmount = 0;
+        let normalSplitMode = 'full';
+        let normalCustomAmount = 0;
         let cartItems = [];
         let checkoutOriginalTotal = 0;
         let checkoutBaseTotal = 0;
+        let checkoutPreMethodTotal = 0;
+        let checkoutUpiDiscountAmount = 0;
+        let cachedManualPaymentConfig = null;
+        const isWalletTopupCheckout = String(params.get('orderType') || '').toLowerCase() === 'wallet_topup';
         let checkoutPayableTotal = 0;
         let appliedCoupon = null;
 
@@ -2800,9 +2920,12 @@
         function formatCheckoutAmount(amount, currency = currencyFromURL) {
             const numeric = Number(amount || 0);
             if (!Number.isFinite(numeric)) {
-                return `${getCurrencySymbol(currency)}0.00`;
+                return `${getCurrencySymbol(currency)}0`;
             }
-            return `${getCurrencySymbol(currency)}${numeric.toFixed(2)}`;
+            const clean = Number(numeric.toFixed(2));
+            return Number.isInteger(clean)
+                ? `${getCurrencySymbol(currency)}${clean}`
+                : `${getCurrencySymbol(currency)}${clean.toFixed(2)}`;
         }
 
         function setCouponStatus(message, state = '') {
@@ -2876,9 +2999,11 @@
                         radio.disabled = true;
                         if (radio.checked) {
                             radio.checked = false;
-                            const walletRadio = document.querySelector('input[value="wallet"]');
-                            if (walletRadio && !walletRadio.disabled) {
-                                walletRadio.checked = true;
+                            if (isSmmCheckout) {
+                                const walletRadio = document.querySelector('input[value="wallet"]');
+                                if (walletRadio && !walletRadio.disabled) {
+                                    walletRadio.checked = true;
+                                }
                             }
                         }
                     }
@@ -2910,42 +3035,75 @@
             }
         }
 
+        function isManualUpiDiscountEligible() {
+            return !isWalletTopupCheckout && Number(checkoutPreMethodTotal || 0) >= 1;
+        }
+
+        function applyActivePaymentMethodDiscount() {
+            const preAmt = Math.max(0, Number(checkoutPreMethodTotal || 0));
+            const selectedMethod = document.querySelector('input[name="payment_method"]:checked')?.value || 'online';
+            const useManualDiscount = selectedMethod === 'manual' && isManualUpiDiscountEligible();
+            let effectiveFinal = preAmt;
+            if (useManualDiscount && preAmt >= 1) {
+                const roundedFinal = Math.max(1, Math.round(preAmt * (1 - 0.015)));
+                if (roundedFinal < preAmt) {
+                    effectiveFinal = roundedFinal;
+                }
+            }
+
+            checkoutUpiDiscountAmount = (effectiveFinal < preAmt) ? Number((preAmt - effectiveFinal).toFixed(2)) : 0;
+            checkoutPayableTotal = Number.isFinite(effectiveFinal) ? effectiveFinal : 0;
+            price = formatCheckoutAmount(checkoutPayableTotal);
+
+            const dispPrice = document.getElementById('dispPrice');
+            if (dispPrice) dispPrice.innerText = price;
+            window.checkoutPayableTotal = checkoutPayableTotal;
+            window.price = price;
+
+            const savedNoteEl = document.getElementById('manualDiscountSavedNote');
+            if (savedNoteEl) {
+                if (checkoutUpiDiscountAmount > 0) {
+                    savedNoteEl.textContent = `⚡ 1.5% Instant UPI QR Discount Applied (-${formatCheckoutAmount(checkoutUpiDiscountAmount, currencyFromURL)})`;
+                    savedNoteEl.style.display = 'block';
+                } else {
+                    savedNoteEl.style.display = 'none';
+                }
+            }
+
+            syncCouponSummary();
+            toggleRazorpayState(preAmt);
+            syncCheckoutBreakdown();
+            if (selectedMethod === 'manual') {
+                setupManualPaymentView();
+            }
+        }
+
         function setCheckoutTotal(baseAmount, payableAmount = baseAmount) {
             checkoutOriginalTotal = Number(baseAmount || 0);
             checkoutBaseTotal = checkoutOriginalTotal;
-            checkoutPayableTotal = Number.isFinite(Number(payableAmount)) ? Number(payableAmount) : checkoutBaseTotal;
-            price = formatCheckoutAmount(checkoutPayableTotal);
-            const dispPrice = document.getElementById('dispPrice');
-            if (dispPrice) {
-                dispPrice.innerText = price;
-            }
-            window.checkoutPayableTotal = checkoutPayableTotal;
+            checkoutPreMethodTotal = Number.isFinite(Number(payableAmount)) ? Number(payableAmount) : checkoutBaseTotal;
             window.checkoutBaseTotal = checkoutBaseTotal;
-            syncCouponSummary();
-            toggleRazorpayState(checkoutPayableTotal);
-            syncCheckoutBreakdown();
+            applyActivePaymentMethodDiscount();
+            syncNormalSplitBox();
         }
 
         function updateCheckoutFinalTotal(newFinalTotal) {
             const numericFinalTotal = Math.max(0, Number(newFinalTotal || 0));
-            checkoutPayableTotal = Number.isFinite(numericFinalTotal) ? Number(numericFinalTotal.toFixed(2)) : 0;
-            price = formatCheckoutAmount(checkoutPayableTotal);
-
-            const dispPrice = document.getElementById('dispPrice');
-            if (dispPrice) {
-                dispPrice.innerText = price;
-            }
-
-            window.checkoutPayableTotal = checkoutPayableTotal;
-            window.price = price;
-            toggleRazorpayState(checkoutPayableTotal);
-            syncCheckoutBreakdown();
+            checkoutPreMethodTotal = Number.isFinite(numericFinalTotal) ? Number(numericFinalTotal.toFixed(2)) : 0;
+            applyActivePaymentMethodDiscount();
         }
 
         function clearAppliedCoupon() {
             appliedCoupon = null;
-            updateCheckoutFinalTotal(checkoutOriginalTotal || checkoutBaseTotal || 0);
+            const fullAfterClear = Number(checkoutOriginalTotal || checkoutBaseTotal || 0);
+            if (normalSplitMode === 'custom' && fullAfterClear > 1 && !activeDeal && !isSmmCheckout) {
+                normalCustomAmount = Math.min(fullAfterClear, Math.max(1, Number(normalCustomAmount || Math.round(fullAfterClear * 0.5))));
+                updateCheckoutFinalTotal(normalCustomAmount);
+            } else {
+                updateCheckoutFinalTotal(fullAfterClear);
+            }
             syncCouponSummary();
+            syncNormalSplitBox();
         }
 
         async function applyCheckoutCoupon() {
@@ -3025,11 +3183,17 @@
                 newFinalTotal = Number(newFinalTotal.toFixed(2));
 
                 checkoutBaseTotal = originalBaseTotal;
-                updateCheckoutFinalTotal(newFinalTotal);
                 if (appliedCoupon) {
                     appliedCoupon.discountAmount = discountAmount;
                     appliedCoupon.finalTotal = newFinalTotal;
                 }
+                if (normalSplitMode === 'custom' && newFinalTotal > 1 && !activeDeal && !isSmmCheckout) {
+                    normalCustomAmount = Math.min(newFinalTotal, Math.max(1, Number(normalCustomAmount || Math.round(newFinalTotal * 0.5))));
+                    updateCheckoutFinalTotal(normalCustomAmount);
+                } else {
+                    updateCheckoutFinalTotal(newFinalTotal);
+                }
+                syncNormalSplitBox();
                 alert('Coupon applied successfully!');
                 setCouponStatus(`Promo ${appliedCoupon.code} applied. You saved ${formatCheckoutAmount(appliedCoupon.discountAmount)}.`, 'success');
                 await initCheckoutWallet(checkoutPayableTotal);
@@ -3051,6 +3215,29 @@
             const walletBalanceEl = document.getElementById('checkoutWalletBalance');
             const insufficientWarn = document.getElementById('insufficientBalanceWarn');
             const radioWallet = document.querySelector('input[value="wallet"]');
+
+            if (!isSmmCheckout) {
+                if (walletOption) walletOption.style.display = 'none';
+                if (insufficientWarn) insufficientWarn.style.display = 'none';
+                if (radioWallet) {
+                    const wasChecked = radioWallet.checked;
+                    radioWallet.checked = false;
+                    radioWallet.disabled = true;
+                    if (wasChecked) {
+                        const manualRadio = document.getElementById('manual-payment-input') || document.querySelector('input[value="manual"]');
+                        const onlineRadio = document.getElementById('online-payment-input');
+                        if (!isWalletTopupCheckout && manualRadio) {
+                            manualRadio.checked = true;
+                        } else if (onlineRadio && !onlineRadio.disabled) {
+                            onlineRadio.checked = true;
+                        } else if (manualRadio) {
+                            manualRadio.checked = true;
+                        }
+                        if (typeof applyActivePaymentMethodDiscount === 'function') applyActivePaymentMethodDiscount();
+                    }
+                }
+                return;
+            }
 
             try {
                 if (window.VibeAuth && !window.VibeAuth.isLoggedIn()) {
@@ -3207,13 +3394,42 @@
                 totalEl.textContent = price || formatCheckoutAmount(checkoutPayableTotal || 0, currencyFromURL);
             }
 
+            const splitRow = document.getElementById('splitLaterBreakdownRow');
+            const splitRemEl = document.getElementById('breakdownRemaining');
+            if (splitRow && splitRemEl) {
+                const fullOrderAmt = getCurrentFullOrderTotal();
+                const preMethodAmt = Number(checkoutPreMethodTotal || checkoutPayableTotal || 0);
+                const remLater = (!activeDeal && !isSmmCheckout && normalSplitMode === 'custom' && fullOrderAmt > 1 && preMethodAmt < fullOrderAmt)
+                    ? Math.max(0, Number((fullOrderAmt - preMethodAmt).toFixed(2)))
+                    : 0;
+                if (remLater > 0) {
+                    splitRow.style.display = 'flex';
+                    splitRemEl.textContent = formatCheckoutAmount(remLater, currencyFromURL);
+                } else {
+                    splitRow.style.display = 'none';
+                    splitRemEl.textContent = '—';
+                }
+            }
+
+            const upiDiscRow = document.getElementById('upiDiscountBreakdownRow');
+            const upiDiscEl = document.getElementById('breakdownUpiDiscount');
+            if (upiDiscRow && upiDiscEl) {
+                if (Number(checkoutUpiDiscountAmount || 0) > 0) {
+                    upiDiscRow.style.display = 'flex';
+                    upiDiscEl.textContent = `- ${formatCheckoutAmount(checkoutUpiDiscountAmount, currencyFromURL)}`;
+                } else {
+                    upiDiscRow.style.display = 'none';
+                    upiDiscEl.textContent = '—';
+                }
+            }
+
             // Validate total for Online Payments
             const onlineCard = document.getElementById('online-payment-card');
             const onlineInput = document.getElementById('online-payment-input');
             const onlineWarn = document.getElementById('onlinePaymentWarn');
 
             if (onlineCard && onlineInput && onlineWarn) {
-                const finalAmt = Number(checkoutPayableTotal || 0);
+                const finalAmt = Number(checkoutPreMethodTotal || checkoutPayableTotal || 0);
                 if (finalAmt < 1) {
                     onlineInput.disabled = true;
                     onlineCard.classList.add('opacity-50', 'cursor-not-allowed');
@@ -3223,7 +3439,9 @@
                     if (onlineInput.checked) {
                         onlineInput.checked = false;
                         const walletInput = document.getElementById('payment-wallet');
-                        if (walletInput) walletInput.checked = true;
+                        const manualInput = document.querySelector('input[value="manual"]');
+                        if (isSmmCheckout && walletInput && !walletInput.disabled) walletInput.checked = true;
+                        else if (manualInput) manualInput.checked = true;
                         if (typeof syncPaymentMethodCards === 'function') syncPaymentMethodCards();
                     }
                 } else {
@@ -3308,6 +3526,34 @@
         }
 
         function syncPaymentMethodCards() {
+            const walletOption = document.getElementById('walletPayOption');
+            const walletInput = document.getElementById('payment-wallet');
+            const onlineInput = document.getElementById('online-payment-input');
+            if (!isSmmCheckout) {
+                if (walletOption) walletOption.style.display = 'none';
+                const insufficientWarn = document.getElementById('insufficientBalanceWarn');
+                if (insufficientWarn) insufficientWarn.style.display = 'none';
+                if (walletInput && walletInput.checked) {
+                    walletInput.checked = false;
+                    const manualInput = document.getElementById('manual-payment-input') || document.querySelector('input[value="manual"]');
+                    if (!isWalletTopupCheckout && manualInput) {
+                        manualInput.checked = true;
+                    } else if (onlineInput && !onlineInput.disabled) {
+                        onlineInput.checked = true;
+                    } else if (manualInput) {
+                        manualInput.checked = true;
+                    }
+                    if (typeof applyActivePaymentMethodDiscount === 'function' && Number(checkoutPreMethodTotal || 0) > 0) {
+                        applyActivePaymentMethodDiscount();
+                    }
+                }
+            }
+
+            const discBadge = document.getElementById('manualDiscountBadge');
+            if (discBadge) {
+                discBadge.style.display = isWalletTopupCheckout ? 'none' : 'inline-block';
+            }
+
             document.querySelectorAll('.payment-method-card').forEach((card) => {
                 const input = card.querySelector('input[name="payment_method"]');
                 card.classList.toggle('is-active', Boolean(input && input.checked));
@@ -3348,9 +3594,9 @@
                 const finalAmount = checkoutPayableTotal > 0 ? checkoutPayableTotal : Number(price.replace(/[^0-9.-]+/g, ''));
                 if (finalAmount <= 0) return;
 
-                // Get Admin-configured UPI ID / QR
-                const res = await fetch('/api/config/manual-payment');
-                const data = await res.json();
+                // Get Admin-configured UPI ID / QR (cached to keep QR updates instant)
+                const data = cachedManualPaymentConfig || await fetch('/api/config/manual-payment').then(r => r.json());
+                if (data && (data.upiId || data.qrImageUrl)) cachedManualPaymentConfig = data;
                 const upiId = String(data.upiId || '').trim();
                 const payeeName = String(data.payeeName || 'VibeSphere').trim() || 'VibeSphere';
                 const uploadedQrUrl = String(data.qrImageUrl || '').trim();
@@ -3360,10 +3606,14 @@
                 const upiTextEl = document.getElementById('manualUpiIdText');
                 const payAppLink = document.getElementById('manualUpiPayAppLink');
 
-                amountEl.textContent = '₹' + finalAmount.toFixed(2);
+                const cleanManualAmt = Number(finalAmount.toFixed(2));
+                amountEl.textContent = Number.isInteger(cleanManualAmt)
+                    ? ('₹' + cleanManualAmt.toLocaleString('en-IN'))
+                    : ('₹' + cleanManualAmt.toFixed(2));
 
+                const upiAmtStr = Number.isInteger(cleanManualAmt) ? String(cleanManualAmt) : cleanManualAmt.toFixed(2);
                 const upiString = upiId
-                    ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payeeName)}&am=${finalAmount.toFixed(2)}&cu=INR`
+                    ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payeeName)}&am=${upiAmtStr}&cu=INR`
                     : '';
 
                 if (upiWrap && upiTextEl && payAppLink) {
@@ -3414,9 +3664,208 @@
             preview.setAttribute('aria-hidden', shouldShow ? 'false' : 'true');
         }
 
+        function getCurrentFullOrderTotal() {
+            if (appliedCoupon && Number.isFinite(Number(appliedCoupon.finalTotal))) {
+                return Math.max(0, Number(appliedCoupon.finalTotal));
+            }
+            return Math.max(0, Number(checkoutOriginalTotal || checkoutBaseTotal || 0));
+        }
+
+        function syncNormalSplitBox() {
+            const box = document.getElementById('normalSplitBox');
+            if (!box) return;
+            const fullTotal = getCurrentFullOrderTotal();
+            const isWalletTopupUrl = String(params.get('orderType') || '').toLowerCase() === 'wallet_topup';
+            const shouldShow = !activeDeal && !isSmmCheckout && !isWalletTopupUrl && fullTotal > 1;
+            box.style.display = shouldShow ? 'block' : 'none';
+            if (!shouldShow) {
+                if (normalSplitMode !== 'full') normalSplitMode = 'full';
+                return;
+            }
+
+            const fullBtn = box.querySelector('[data-normal-split="full"]');
+            if (fullBtn) fullBtn.textContent = `Pay Full (${formatCheckoutAmount(fullTotal, currencyFromURL)})`;
+
+            box.querySelectorAll('[data-normal-split]').forEach((btn) => {
+                const isSelected = btn.getAttribute('data-normal-split') === normalSplitMode;
+                btn.style.background = isSelected ? 'var(--vg-cta-bg, #790B13)' : 'var(--surface-card, #FFF8EE)';
+                btn.style.color = isSelected ? 'var(--vg-cta-text, #FFF0DC)' : 'var(--text-heading, #790B13)';
+                btn.style.borderColor = isSelected ? 'transparent' : 'var(--border-strong, rgba(121, 11, 19, 0.25))';
+            });
+
+            const customWrap = document.getElementById('normalCustomAmountWrap');
+            const customInput = document.getElementById('normalCustomAmountInput');
+            if (customWrap) customWrap.style.display = normalSplitMode === 'custom' ? 'block' : 'none';
+            if (customInput) {
+                customInput.max = String(fullTotal);
+                if (normalSplitMode === 'custom') {
+                    const activeVal = Math.min(fullTotal, Math.max(1, Number(normalCustomAmount || Math.round(fullTotal * 0.5))));
+                    if (document.activeElement !== customInput) customInput.value = String(activeVal);
+                    const nowEl = document.getElementById('normalSplitNowText');
+                    const remEl = document.getElementById('normalSplitRemText');
+                    if (nowEl) nowEl.textContent = formatCheckoutAmount(activeVal, currencyFromURL);
+                    if (remEl) remEl.textContent = formatCheckoutAmount(Math.max(0, Number((fullTotal - activeVal).toFixed(2))), currencyFromURL);
+                }
+            }
+        }
+
+        function setNormalSplitMode(mode, rawVal = null) {
+            if (activeDeal || isSmmCheckout) return;
+            const fullTotal = getCurrentFullOrderTotal();
+            if (fullTotal <= 1) return;
+            normalSplitMode = mode === 'custom' ? 'custom' : 'full';
+
+            if (normalSplitMode === 'custom') {
+                const inputEl = document.getElementById('normalCustomAmountInput');
+                const parsed = Number(rawVal != null ? rawVal : (inputEl?.value || Math.max(1, Math.round(fullTotal * 0.5))));
+                const clamped = Number.isFinite(parsed) && parsed >= 1
+                    ? Math.min(fullTotal, Number(parsed.toFixed(2)))
+                    : Math.max(1, Math.round(fullTotal * 0.5));
+                normalCustomAmount = clamped;
+                updateCheckoutFinalTotal(clamped);
+            } else {
+                normalCustomAmount = 0;
+                updateCheckoutFinalTotal(fullTotal);
+            }
+            syncNormalSplitBox();
+            initCheckoutWallet(checkoutPayableTotal);
+        }
+
+        function setNormalSplitPreset(ratio) {
+            const fullTotal = getCurrentFullOrderTotal();
+            if (fullTotal <= 1) return;
+            const amt = Math.min(fullTotal, Math.max(1, Math.round(fullTotal * Number(ratio || 0.5))));
+            const inputEl = document.getElementById('normalCustomAmountInput');
+            if (inputEl) inputEl.value = String(amt);
+            setNormalSplitMode('custom', amt);
+        }
+
+        function formatDealMoney(val, curr = 'INR') {
+            const num = Number(val || 0);
+            const sym = curr === 'USD' ? '$' : '₹';
+            return `${sym}${num.toLocaleString('en-IN')}`;
+        }
+
+        function updateDealSelection(mode, customVal = null) {
+            if (!activeDeal) return;
+            dealPayMode = mode;
+            const total = Number(activeDeal.totalAmount || 0);
+            const paid = Number(activeDeal.paidAmount || 0);
+            const rem = Math.max(0, total - paid);
+            const curr = activeDeal.currency || 'INR';
+
+            let payNow = paid > 0 ? rem : Math.min(total, Number(activeDeal.advanceAmount || total));
+            if (paid <= 0 && mode === 'full') payNow = total;
+            else if (mode === 'custom') {
+                const maxAllowed = paid > 0 ? rem : total;
+                const parsed = Number(customVal != null ? customVal : document.getElementById('dealCustomAmountInput')?.value || 0);
+                if (Number.isFinite(parsed) && parsed >= 1) {
+                    payNow = Math.min(maxAllowed, Number(parsed.toFixed(2)));
+                }
+            }
+            dealCustomPayAmount = payNow;
+
+            const customWrap = document.getElementById('dealCustomAmountWrap');
+            if (customWrap) customWrap.style.display = mode === 'custom' ? 'block' : 'none';
+
+            document.querySelectorAll('[data-deal-mode]').forEach((btn) => {
+                const isSelected = btn.getAttribute('data-deal-mode') === mode;
+                btn.style.background = isSelected ? 'var(--vg-cta-bg, #790B13)' : 'var(--surface-card, #FFF8EE)';
+                btn.style.color = isSelected ? 'var(--vg-cta-text, #FFF0DC)' : 'var(--text-heading, #790B13)';
+                btn.style.borderColor = isSelected ? 'transparent' : 'var(--border-strong, rgba(121, 11, 19, 0.25))';
+            });
+
+            const balanceAfter = Math.max(0, Number((rem - payNow).toFixed(2)));
+            const balEl = document.getElementById('dealBalanceAfterDisplay');
+            if (balEl) balEl.textContent = formatDealMoney(balanceAfter, curr);
+
+            setCheckoutTotal(payNow, payNow);
+            renderSummaryItems([{
+                title: activeDeal.title,
+                subtitle: paid > 0 ? `Balance Payment (Total: ${formatDealMoney(total, curr)})` : (payNow < total ? `Advance Payment (Total: ${formatDealMoney(total, curr)})` : 'Full Deal Payment'),
+                amount: formatDealMoney(payNow, curr)
+            }]);
+        }
+
+        function renderDealBox(deal) {
+            activeDeal = deal;
+            const box = document.getElementById('dealSplitBox');
+            if (!box || !deal) return;
+            box.style.display = 'block';
+            const curr = deal.currency || 'INR';
+            const total = Number(deal.totalAmount || 0);
+            const paid = Number(deal.paidAmount || 0);
+            const rem = Math.max(0, total - paid);
+            const adv = Math.min(total, Number(deal.advanceAmount || total));
+
+            const badge = document.getElementById('dealTokenBadge');
+            if (badge) badge.textContent = deal.token;
+            const totEl = document.getElementById('dealTotalDisplay');
+            if (totEl) totEl.textContent = formatDealMoney(total, curr);
+            const paidRow = document.getElementById('dealPaidRow');
+            const paidEl = document.getElementById('dealPaidDisplay');
+            if (paid > 0 && paidRow && paidEl) {
+                paidRow.style.display = 'flex';
+                paidEl.textContent = formatDealMoney(paid, curr);
+            }
+
+            const wrap = document.getElementById('dealPayOptionsWrap');
+            if (wrap) {
+                const mkBtn = (mode, label) => `<button type="button" data-deal-mode="${mode}" onclick="updateDealSelection('${mode}')" style="padding:7px 12px; border-radius:999px; border:1px solid rgba(121,11,19,0.22); font-size:0.78rem; font-weight:700; cursor:pointer;">${label}</button>`;
+                if (paid > 0) {
+                    wrap.innerHTML = mkBtn('balance', `Pay Full Balance (${formatDealMoney(rem, curr)})`) + mkBtn('custom', 'Pay Part Now');
+                } else if (adv < total) {
+                    wrap.innerHTML = mkBtn('advance', `Pay Advance (${formatDealMoney(adv, curr)})`)
+                        + (deal.allowFullToggle !== false ? mkBtn('full', `Pay Full (${formatDealMoney(total, curr)})`) : '')
+                        + mkBtn('custom', 'Custom Split');
+                } else {
+                    wrap.innerHTML = mkBtn('full', `Full Deal (${formatDealMoney(total, curr)})`) + mkBtn('custom', 'Pay Advance Now');
+                }
+            }
+
+            const customInput = document.getElementById('dealCustomAmountInput');
+            if (customInput) {
+                customInput.max = String(paid > 0 ? rem : total);
+                customInput.value = String(paid > 0 ? Math.min(rem, adv) : adv);
+                customInput.oninput = () => updateDealSelection('custom', customInput.value);
+            }
+
+            const defaultMode = paid > 0 ? 'balance' : (adv < total ? 'advance' : 'full');
+            updateDealSelection(defaultMode);
+        }
+
+        function syncCheckoutThemeButton(themeArg = null) {
+            const theme = themeArg || document.documentElement.getAttribute('data-theme') || 'light';
+            const isDark = theme === 'dark';
+            const btn = document.getElementById('checkoutThemeToggleBtn');
+            const icon = document.getElementById('checkoutThemeIcon');
+            const label = document.getElementById('checkoutThemeLabel');
+            if (icon) icon.className = isDark ? 'ri-sun-line' : 'ri-moon-line';
+            if (label) label.textContent = isDark ? 'Light' : 'Dark';
+            if (btn) {
+                btn.title = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+                btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+            }
+        }
+
         // Screen par dikhao ya Cart Fetch karo
         document.addEventListener('DOMContentLoaded', async () => {
             console.log('[coupon-debug] DOMContentLoaded fired.');
+            syncCheckoutThemeButton();
+            const themeBtn = document.getElementById('checkoutThemeToggleBtn');
+            if (themeBtn) {
+                themeBtn.addEventListener('click', () => {
+                    if (window.VibeTheme && typeof window.VibeTheme.toggle === 'function') {
+                        window.VibeTheme.toggle();
+                    } else {
+                        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                        document.documentElement.setAttribute('data-theme', next);
+                        try { localStorage.setItem('vibeTheme', next); } catch (_) {}
+                        syncCheckoutThemeButton(next);
+                    }
+                });
+            }
+            window.addEventListener('vibe-theme-change', (e) => syncCheckoutThemeButton(e.detail?.theme));
 
             // Check for PayU Step 3 Redirect
             const urlParams = new URLSearchParams(window.location.search);
@@ -3441,7 +3890,10 @@
             syncPayButtonLabel();
 
             document.querySelectorAll('input[name="payment_method"]').forEach((input) => {
-                input.addEventListener('change', syncPaymentMethodCards);
+                input.addEventListener('change', () => {
+                    applyActivePaymentMethodDiscount();
+                    syncPaymentMethodCards();
+                });
             });
 
             const generateQrBtn = document.getElementById('generateQrBtn');
@@ -3573,6 +4025,43 @@
                             }]);
                         });
                     }
+                }
+            } else if (dealTokenParam) {
+                checkoutModule = 'general';
+                document.getElementById('dispPkg').innerText = 'Loading Custom Deal...';
+                try {
+                    const res = await fetch(`/api/deals/${encodeURIComponent(dealTokenParam)}`);
+                    const data = await res.json();
+                    if (!res.ok || !data.success || !data.deal) {
+                        throw new Error(data.error || 'Deal not found.');
+                    }
+                    const d = data.deal;
+                    if (d.status === 'Cancelled') throw new Error('This payment link has been cancelled.');
+                    if (d.status === 'Paid' || Number(d.remainingAmount || 0) <= 0) {
+                        alert('This deal is already paid in full!');
+                        window.location.href = '/dashboard';
+                        return;
+                    }
+                    pkg = d.title;
+                    currencyFromURL = d.currency || 'INR';
+                    document.getElementById('dispPkg').innerText = d.title;
+                    document.getElementById('dispInsta').innerText = d.linkedOrderId ? `Order ${d.linkedOrderId}` : (d.notes || 'Custom Project Deal');
+                    const couponCard = document.querySelector('.coupon-card');
+                    if (couponCard) couponCard.style.display = 'none';
+
+                    const nameEl = document.getElementById('name');
+                    const emailEl = document.getElementById('email');
+                    const phoneEl = document.getElementById('phone');
+                    if (nameEl && !nameEl.value && d.clientName) nameEl.value = d.clientName;
+                    if (emailEl && !emailEl.value && d.clientEmail) emailEl.value = d.clientEmail;
+                    if (phoneEl && !phoneEl.value && d.clientPhone) phoneEl.value = d.clientPhone;
+
+                    renderDealBox(d);
+                    setCheckoutSubmitState(false);
+                } catch (err) {
+                    alert(err.message || 'Unable to load deal payment link.');
+                    window.location.href = '/packages';
+                    return;
                 }
             } else if (pkg && price) {
                 // Single item checkout flow
@@ -3777,7 +4266,20 @@
             const finalAmount = Number.isFinite(checkoutPayableTotal) && checkoutPayableTotal > 0
                 ? checkoutPayableTotal
                 : parseFloat(rawPrice.replace(/[^0-9.]/g, ''));
-            const originalBaseAmount = Number.isFinite(checkoutBaseTotal) && checkoutBaseTotal > 0 ? checkoutBaseTotal : finalAmount;
+            const preMethodFinal = (Number.isFinite(checkoutPreMethodTotal) && checkoutPreMethodTotal > 0)
+                ? checkoutPreMethodTotal
+                : finalAmount;
+            const originalBaseAmount = Number.isFinite(checkoutBaseTotal) && checkoutBaseTotal > 0 ? checkoutBaseTotal : preMethodFinal;
+            const fullOrderTotal = getCurrentFullOrderTotal() || originalBaseAmount;
+            const isSelfSplitOrder = Boolean(
+                !activeDeal
+                && !isSmmCheckout
+                && !isWalletTopupCheckout
+                && normalSplitMode === 'custom'
+                && fullOrderTotal > 1
+                && preMethodFinal >= 1
+                && preMethodFinal < fullOrderTotal
+            );
             const sharedOrderDetails = {
                 package: pkg,
                 price: price || rawPrice,
@@ -3792,9 +4294,16 @@
                 extraInputType: extraInputType,
                 couponCode: appliedCoupon?.code || '',
                 couponDiscountAmount: appliedCoupon ? (appliedCoupon.discountAmount || 0) : 0,
-                couponFinalTotal: appliedCoupon ? (checkoutPayableTotal || finalAmount) : 0,
+                couponFinalTotal: appliedCoupon ? fullOrderTotal : 0,
                 couponModule: appliedCoupon ? checkoutModule : '',
-                baseAmount: originalBaseAmount
+                baseAmount: originalBaseAmount,
+                upiDiscountAmount: checkoutUpiDiscountAmount || 0,
+                isCustomSplit: isSelfSplitOrder,
+                splitTotalAmount: isSelfSplitOrder ? fullOrderTotal : 0,
+                customPayAmount: isSelfSplitOrder ? preMethodFinal : 0,
+                dealToken: activeDeal ? activeDeal.token : '',
+                dealPayMode: activeDeal ? dealPayMode : '',
+                dealPayAmount: activeDeal ? (dealCustomPayAmount || preMethodFinal) : 0
             };
 
             if (isSmmCheckout) {
@@ -3852,6 +4361,15 @@
                         walletPayload.extraInputType = extraInputType;
                     } else {
                         walletPayload.orderType = 'agency';
+                        if (activeDeal) {
+                            walletPayload.dealToken = activeDeal.token;
+                            walletPayload.dealPayMode = dealPayMode;
+                            walletPayload.dealPayAmount = dealCustomPayAmount || finalAmount;
+                        } else if (isSelfSplitOrder) {
+                            walletPayload.isCustomSplit = true;
+                            walletPayload.splitTotalAmount = fullOrderTotal;
+                            walletPayload.customPayAmount = finalAmount;
+                        }
                     }
 
                     console.log("Submitting wallet SMM checkout with payload:", walletPayload);
@@ -3933,8 +4451,17 @@
                         createPayload.extraInput = extraInput;
                         createPayload.extraInputType = extraInputType;
                     } else {
-                        createPayload.amount = finalAmount;
+                        createPayload.amount = preMethodFinal;
                         createPayload.orderType = 'agency';
+                        if (activeDeal) {
+                            createPayload.dealToken = activeDeal.token;
+                            createPayload.dealPayMode = dealPayMode;
+                            createPayload.dealPayAmount = dealCustomPayAmount || preMethodFinal;
+                        } else if (isSelfSplitOrder) {
+                            createPayload.isCustomSplit = true;
+                            createPayload.splitTotalAmount = fullOrderTotal;
+                            createPayload.customPayAmount = preMethodFinal;
+                        }
                     }
 
                     console.log("Submitting manual checkout payload:", createPayload);
@@ -3956,6 +4483,14 @@
                     formData.append('orderId', orderData.internalOrderId);
                     formData.append('utr', utrInput.value.trim());
                     formData.append('screenshot', screenshotInput.files[0]);
+                    formData.append('upiDiscountAmount', String(orderData.upiDiscountAmount || checkoutUpiDiscountAmount || 0));
+                    if (activeDeal) {
+                        formData.append('dealToken', activeDeal.token);
+                        if (orderData.isBalancePayment) {
+                            formData.append('isBalancePayment', 'true');
+                            formData.append('balanceAmount', String(orderData.amount || finalAmount));
+                        }
+                    }
 
                     const verifyResponse = await fetch('/api/checkout/manual/verify', {
                         method: 'POST',
@@ -4024,6 +4559,15 @@
                 } else {
                     createPayload.amount = finalAmount;
                     createPayload.orderType = 'agency';
+                    if (activeDeal) {
+                        createPayload.dealToken = activeDeal.token;
+                        createPayload.dealPayMode = dealPayMode;
+                        createPayload.dealPayAmount = dealCustomPayAmount || finalAmount;
+                    } else if (isSelfSplitOrder) {
+                        createPayload.isCustomSplit = true;
+                        createPayload.splitTotalAmount = fullOrderTotal;
+                        createPayload.customPayAmount = finalAmount;
+                    }
                 }
 
                 // Step A: Server ko Order Create karne bolo
@@ -4089,6 +4633,15 @@
                                     verifyPayload.extraInputType = extraInputType;
                                 } else {
                                     verifyPayload.orderType = 'agency';
+                                    if (activeDeal) {
+                                        verifyPayload.dealToken = activeDeal.token;
+                                        verifyPayload.dealPayMode = dealPayMode;
+                                        verifyPayload.dealPayAmount = dealCustomPayAmount || finalAmount;
+                                    } else if (isSelfSplitOrder) {
+                                        verifyPayload.isCustomSplit = true;
+                                        verifyPayload.splitTotalAmount = fullOrderTotal;
+                                        verifyPayload.customPayAmount = finalAmount;
+                                    }
                                 }
 
                                 // Step C: Payment Success hone par Verify karo
@@ -4768,7 +5321,7 @@
         }
     </script>
     <script src="/js/utils/auth.js"></script>
-    <script src="/js/utils/global-ui.js?v=7"></script>
+    <script src="/js/utils/global-ui.js?v=8"></script>
 </body>
 
 </html>

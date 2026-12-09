@@ -2993,6 +2993,7 @@ function maskOwnerNameText(input) {
         .replace(/\b335707\b/g, '452010')
         .replace(/<p[^>]*>\s*(?:<strong>|<b>)?\s*(?:Phone|Mobile|Tel|Telephone|WhatsApp|Contact(?:\s*(?:No|Number))?)\s*:?\s*(?:<\/strong>|<\/b>)?\s*(?:\+?91[\s-]*)?83024[\s-]*85826\s*<\/p>/gi, '')
         .replace(/(?:<br\s*\/?>\s*|\|\s*|,\s*)?(?:Phone|Mobile|Tel|Telephone|WhatsApp|Contact(?:\s*(?:No|Number))?)\s*:\s*(?:\+?91[\s-]*)?83024[\s-]*85826/gi, '')
+        .replace(/https?:\/\/(?:wa\.me|api\.whatsapp\.com)\/[^\s"'<>]*83024[\s-]*85826/gi, 'mailto:mediavibesphere@gmail.com')
         .replace(/(?:\+?91[\s-]*)?83024[\s-]*85826/g, 'hello@vibespheremedia.in');
 }
 
@@ -3010,8 +3011,9 @@ function sanitizePublicHtmlForOwnerPrivacy(html) {
     out = out.replace(/WhatsApp:\s*\+?91\s*83024\s*85826/gi, 'Email: hello@vibespheremedia.in');
     // Remove/neutralize WhatsApp anchors pointing to 8302485826 in public HTML
     out = out.replace(/<a\b[^>]*href=["']https?:\/\/(?:wa\.me|api\.whatsapp\.com)[^"']*8302485826[^"']*["'][^>]*>[\s\S]*?<\/a>/gi, '');
-    // Neutralize HR_WHATSAPP constant in careers.html
+    // Neutralize HR_WHATSAPP & SERVICE_WA_NUMBER constants
     out = out.replace(/const\s+HR_WHATSAPP\s*=\s*["']918302485826["']\s*;/g, 'const HR_WHATSAPP = "";');
+    out = out.replace(/const\s+SERVICE_WA_NUMBER\s*=\s*["']918302485826["']\s*;/g, 'const SERVICE_WA_NUMBER = "";');
     // Update checkout placeholder email
     out = out.replace(/placeholder=["']harsh@vibespheremedia\.in["']/gi, 'placeholder="you@example.com"');
     return maskOwnerNameText(out);
@@ -4709,6 +4711,13 @@ const orderSchema = new mongoose.Schema({
     status: { type: String, default: 'Work Pending' },
     finalAmount: { type: Number, default: 0 },
     manualPaymentProof: { type: String, default: '' },
+    dealToken: { type: String, default: '' },
+    totalProjectAmount: { type: Number, default: 0 },
+    paidAmount: { type: Number, default: 0 },
+    remainingAmount: { type: Number, default: 0 },
+    paymentStage: { type: String, enum: ['full', 'advance', 'balance'], default: 'full' },
+    pendingBalancePayment: { type: mongoose.Schema.Types.Mixed, default: null },
+    paymentHistory: { type: Array, default: [] },
 
     // SMM specific fields
     orderType: { type: String, enum: ['agency', 'smm', 'wallet_topup'], default: 'agency' },
@@ -4737,6 +4746,7 @@ const orderSchema = new mongoose.Schema({
     couponModule: { type: String, default: '' },
     couponDiscountAmount: { type: Number, default: 0 },
     couponFinalTotal: { type: Number, default: 0 },
+    upiDiscountAmount: { type: Number, default: 0 },
 
     // 🔌 External SMM API v2 Provider Tracking
     providerId: { type: mongoose.Schema.Types.ObjectId, ref: 'SmmProvider', default: null },
@@ -4774,7 +4784,226 @@ orderSchema.index({ paymentStatus: 1, orderType: 1, _id: -1 });
 orderSchema.index({ userId: 1, _id: -1 });
 orderSchema.index({ email: 1, _id: -1 });
 orderSchema.index({ createdAt: -1 });
+orderSchema.index({ dealToken: 1 });
 const Order = mongoose.model('Order', orderSchema);
+
+const customDealSchema = new mongoose.Schema({
+    token: { type: String, required: true, unique: true, trim: true, uppercase: true },
+    title: { type: String, required: true, trim: true },
+    clientName: { type: String, default: '', trim: true },
+    clientEmail: { type: String, default: '', trim: true, lowercase: true },
+    clientPhone: { type: String, default: '', trim: true },
+    notes: { type: String, default: '', trim: true },
+    totalAmount: { type: Number, required: true, min: 1 },
+    advanceAmount: { type: Number, required: true, min: 1 },
+    paidAmount: { type: Number, default: 0 },
+    remainingAmount: { type: Number, default: 0 },
+    currency: { type: String, enum: ['INR', 'USD'], default: 'INR' },
+    allowFullToggle: { type: Boolean, default: true },
+    linkedOrderId: { type: String, default: '' },
+    status: { type: String, enum: ['Active', 'Partially Paid', 'Paid', 'Cancelled'], default: 'Active' },
+    createdBy: { type: String, default: '' },
+    milestones: { type: Array, default: [] }
+}, { timestamps: true });
+const CustomDeal = mongoose.models.CustomDeal || mongoose.model('CustomDeal', customDealSchema);
+
+function generateDealToken() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = 'DEAL-';
+    for (let i = 0; i < 6; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+}
+
+function resolveDealInstallment(deal, { payMode = 'advance', customAmount = null } = {}) {
+    if (!deal) throw Object.assign(new Error('Custom deal not found.'), { status: 404 });
+    if (deal.status === 'Cancelled') throw Object.assign(new Error('This custom payment link has been cancelled.'), { status: 400 });
+    const total = Number(deal.totalAmount || 0);
+    const paidSoFar = Math.max(0, Number(deal.paidAmount || 0));
+    const remaining = Math.max(0, Number((total - paidSoFar).toFixed(2)));
+    if (remaining <= 0 || deal.status === 'Paid') {
+        throw Object.assign(new Error('This deal is already paid in full.'), { status: 400 });
+    }
+
+    const mode = String(payMode || '').trim().toLowerCase();
+    const parsedCustom = Number(customAmount);
+
+    if (paidSoFar <= 0) {
+        if (mode === 'full') {
+            return { payable: total, stage: 'full', label: 'Full Deal Payment', remainingAfter: 0 };
+        }
+        if (mode === 'custom' && Number.isFinite(parsedCustom) && parsedCustom >= 1 && parsedCustom <= total) {
+            const rounded = Number(parsedCustom.toFixed(2));
+            const remAfter = Math.max(0, Number((total - rounded).toFixed(2)));
+            return {
+                payable: rounded,
+                stage: remAfter <= 0 ? 'full' : 'advance',
+                label: remAfter <= 0 ? 'Full Deal Payment' : 'Advance Booking Payment',
+                remainingAfter: remAfter
+            };
+        }
+        const adv = Math.min(total, Math.max(1, Number(deal.advanceAmount || total)));
+        const remAfter = Math.max(0, Number((total - adv).toFixed(2)));
+        return {
+            payable: adv,
+            stage: remAfter <= 0 ? 'full' : 'advance',
+            label: remAfter <= 0 ? 'Full Deal Payment' : 'Advance Booking Payment',
+            remainingAfter: remAfter
+        };
+    }
+
+    if (mode === 'custom' && Number.isFinite(parsedCustom) && parsedCustom >= 1 && parsedCustom <= remaining) {
+        const rounded = Number(parsedCustom.toFixed(2));
+        const remAfter = Math.max(0, Number((remaining - rounded).toFixed(2)));
+        return {
+            payable: rounded,
+            stage: remAfter <= 0 ? 'balance' : 'advance',
+            label: remAfter <= 0 ? 'Final Balance Payment' : 'Milestone Payment',
+            remainingAfter: remAfter
+        };
+    }
+
+    return {
+        payable: remaining,
+        stage: 'balance',
+        label: 'Remaining Balance Payment',
+        remainingAfter: 0
+    };
+}
+
+async function createUniqueCustomDeal({
+    title,
+    clientName = '',
+    clientEmail = '',
+    clientPhone = '',
+    notes = '',
+    totalAmount,
+    advanceAmount,
+    currency = 'INR',
+    linkedOrderId = '',
+    createdBy = 'Client Self-Split'
+}) {
+    let token = generateDealToken();
+    for (let i = 0; i < 6; i++) {
+        if (!(await CustomDeal.exists({ token }))) break;
+        token = generateDealToken();
+    }
+    const cleanTotal = Number(Number(totalAmount || 0).toFixed(2));
+    const cleanAdvance = Math.min(cleanTotal, Math.max(1, Number(Number(advanceAmount || cleanTotal).toFixed(2))));
+    return CustomDeal.create({
+        token,
+        title: String(title || 'Custom Split Order').trim(),
+        clientName: String(clientName || '').trim(),
+        clientEmail: String(clientEmail || '').trim().toLowerCase(),
+        clientPhone: String(clientPhone || '').trim(),
+        notes: String(notes || '').trim(),
+        totalAmount: cleanTotal,
+        advanceAmount: cleanAdvance,
+        paidAmount: 0,
+        remainingAmount: cleanTotal,
+        currency: String(currency || 'INR').toUpperCase() === 'USD' ? 'USD' : 'INR',
+        allowFullToggle: true,
+        linkedOrderId: String(linkedOrderId || '').trim(),
+        status: 'Active',
+        createdBy
+    });
+}
+
+async function applyDealInstallmentSettlement({
+    deal,
+    installmentAmount,
+    paymentMethod = 'Online',
+    paymentId = '',
+    label = '',
+    stage = 'advance',
+    upiDiscountApplied = 0,
+    orderPayload = null
+}) {
+    if (!deal) return null;
+    const paidDelta = Math.max(0, Number(Number(installmentAmount || 0).toFixed(2)));
+    const discDelta = Math.max(0, Number(Number(upiDiscountApplied || 0).toFixed(2)));
+    const baseTotal = Number(deal.totalAmount || 0);
+    const prevDealPaid = Number(deal.paidAmount || 0);
+    const total = Math.max(prevDealPaid + paidDelta, Number((baseTotal - discDelta).toFixed(2)));
+    const nextDealPaid = Math.min(total, Number((prevDealPaid + paidDelta).toFixed(2)));
+    const nextDealRemaining = Math.max(0, Number((total - nextDealPaid).toFixed(2)));
+    const sym = deal.currency === 'USD' ? '$' : '₹';
+    const isNowFull = nextDealRemaining <= 0;
+
+    let orderDoc = deal.linkedOrderId ? await Order.findOne({ orderId: deal.linkedOrderId }) : null;
+    const historyEntry = {
+        label: label || (isNowFull ? (prevDealPaid > 0 ? 'Final Balance Payment' : 'Full Deal Payment') : 'Advance Booking Payment'),
+        amount: paidDelta,
+        paymentMethod,
+        paymentId,
+        status: 'Paid',
+        paidAt: new Date()
+    };
+
+    if (orderDoc) {
+        const prevOrderTotal = Number(orderDoc.totalProjectAmount || baseTotal);
+        const prevOrderPaid = Number(orderDoc.paidAmount || 0);
+        const orderTotal = Math.max(prevOrderPaid + paidDelta, Number((prevOrderTotal - discDelta).toFixed(2)));
+        const nextOrderPaid = Math.min(orderTotal, Number((prevOrderPaid + paidDelta).toFixed(2)));
+        const nextOrderRem = Math.max(0, Number((orderTotal - nextOrderPaid).toFixed(2)));
+        orderDoc.dealToken = deal.token;
+        orderDoc.totalProjectAmount = orderTotal;
+        orderDoc.paidAmount = nextOrderPaid;
+        orderDoc.remainingAmount = nextOrderRem;
+        orderDoc.orderAmount = nextOrderPaid;
+        orderDoc.finalAmount = nextOrderPaid;
+        orderDoc.price = `${sym}${nextOrderPaid}`;
+        if (discDelta > 0) {
+            orderDoc.upiDiscountAmount = Number((Number(orderDoc.upiDiscountAmount || 0) + discDelta).toFixed(2));
+        }
+        orderDoc.paymentStatus = nextOrderRem <= 0 ? 'Paid' : 'Partially Paid';
+        orderDoc.paymentStage = nextOrderRem <= 0 ? 'balance' : 'advance';
+        if (paymentId) orderDoc.paymentId = paymentId;
+        if (paymentMethod) orderDoc.paymentMethod = paymentMethod;
+        orderDoc.pendingBalancePayment = null;
+        orderDoc.paymentHistory = [...(Array.isArray(orderDoc.paymentHistory) ? orderDoc.paymentHistory : []), historyEntry];
+        if (!orderDoc.workStatus || ['pending', 'cancelled', 'pending verification'].includes(String(orderDoc.workStatus).toLowerCase())) {
+            orderDoc.workStatus = 'Work Pending';
+            orderDoc.status = 'Work Pending';
+        }
+        await orderDoc.save();
+    } else if (orderPayload) {
+        orderDoc = new Order({
+            ...orderPayload,
+            dealToken: deal.token,
+            totalProjectAmount: total,
+            paidAmount: nextDealPaid,
+            remainingAmount: nextDealRemaining,
+            orderAmount: nextDealPaid,
+            finalAmount: nextDealPaid,
+            price: `${sym}${nextDealPaid}`,
+            upiDiscountAmount: discDelta > 0 ? discDelta : Number(orderPayload.upiDiscountAmount || 0),
+            paymentStatus: isNowFull ? (paymentMethod === 'Wallet' ? 'Paid via Wallet' : 'Paid') : 'Partially Paid',
+            paymentStage: stage || (isNowFull ? 'full' : 'advance'),
+            paymentMethod,
+            paymentId,
+            paymentHistory: [historyEntry]
+        });
+        await orderDoc.save();
+        deal.linkedOrderId = orderDoc.orderId;
+    }
+
+    deal.totalAmount = total;
+    deal.paidAmount = nextDealPaid;
+    deal.remainingAmount = nextDealRemaining;
+    deal.status = isNowFull ? 'Paid' : 'Partially Paid';
+    deal.milestones = [
+        ...(Array.isArray(deal.milestones) ? deal.milestones : []),
+        {
+            orderId: orderDoc ? orderDoc.orderId : deal.linkedOrderId,
+            ...historyEntry
+        }
+    ];
+    await deal.save();
+
+    return { deal, order: orderDoc };
+}
 
 async function saveOrderDocument(orderData = {}) {
     const order = new Order(orderData);
@@ -9950,6 +10179,165 @@ function selectPrice(pkg, countryCode) {
 // 🏢 PUBLIC SERVICE ROUTES
 // ============================================================
 
+const CORE_SERVICE_TEMPLATES = {
+    'web-development': {
+        slug: 'web-development',
+        title: 'Web Development',
+        tagline: 'High-speed, conversion-ready websites and custom full-stack web apps engineered for growth.',
+        aboutText: 'We design and engineer fast, mobile-first business websites, landing pages, and custom portals built on clean code, modern glass UI, and strong technical architecture — no bloated templates or sluggish load times.',
+        matchKeywords: ['web development', 'website development'],
+        benefits: [
+            { iconUrl: 'ri-speed-up-line', title: 'Sub-Second Performance', description: 'Clean assets, optimized markup, and fast server delivery built for Core Web Vitals.' },
+            { iconUrl: 'ri-smartphone-line', title: 'Mobile-First Responsive', description: 'Seamless layouts across phones, tablets, and large desktop monitors without broken edges.' },
+            { iconUrl: 'ri-shield-check-line', title: 'Production Security & SEO', description: 'HTTPS-ready architecture, semantic HTML, schema markup, and clean URL routing.' }
+        ],
+        processSteps: [
+            { stepNumber: 1, title: 'Scope & Architecture', description: 'We map your pages, user flow, database needs, and conversion goals.' },
+            { stepNumber: 2, title: 'UI & Frontend Build', description: 'Custom responsive layout tailored to your brand palette and dark/light themes.' },
+            { stepNumber: 3, title: 'Backend & Integrations', description: 'Contact forms, WhatsApp routing, admin dashboards, and payment APIs wired cleanly.' },
+            { stepNumber: 4, title: 'QA & Live Launch', description: 'Cross-device testing, SEO checks, and smooth deployment to live hosting.' }
+        ],
+        faqs: [
+            { question: 'How long does a custom website take?', answer: 'Standard business websites typically launch in 5–10 days depending on custom features and content readiness.' },
+            { question: 'Will my website work cleanly on mobile phones?', answer: 'Yes, every layout is built mobile-first and tested across narrow smartphones and wide desktop screens.' },
+            { question: 'Can I manage content or blogs later?', answer: 'Yes, we can pair your website with an admin dashboard so you can update blogs, banners, or listings easily.' }
+        ]
+    },
+    'frontend-designing': {
+        slug: 'frontend-designing',
+        title: 'Frontend Designing',
+        tagline: 'Pixel-perfect UI/UX, frosted glass interfaces, and responsive design systems that stand out.',
+        aboutText: 'First impressions decide whether visitors trust your brand. We craft custom, modern frontend interfaces with intentional typography, fluid micro-interactions, dark/light theme support, and crisp mobile navigation.',
+        matchKeywords: ['frontend designing', 'frontend', 'ui/ux', 'ui design'],
+        benefits: [
+            { iconUrl: 'ri-palette-line', title: 'Custom Brand Aesthetic', description: 'Cohesive typography, luxury glassmorphism cards, and balanced color tokens instead of generic clones.' },
+            { iconUrl: 'ri-contrast-2-line', title: 'Light & Dark Mode Ready', description: 'CSS variable token systems crafted so both dark and light themes feel crisp and readable.' },
+            { iconUrl: 'ri-cursor-line', title: 'High-Clarity User Flows', description: 'Clean CTAs, intuitive mobile drawers, and zero-overlap layouts designed for real user behavior.' }
+        ],
+        processSteps: [
+            { stepNumber: 1, title: 'Visual Direction', description: 'Aligning color palette, typography hierarchy, and reference inspirations.' },
+            { stepNumber: 2, title: 'Component Design', description: 'Building reusable cards, navbars, modals, and responsive grids.' },
+            { stepNumber: 3, title: 'Motion & Polish', description: 'Adding smooth transitions, hover states, and clean mobile interactions.' },
+            { stepNumber: 4, title: 'Cross-Browser QA', description: 'Verifying crisp alignment on Chrome, Safari, and mobile viewports.' }
+        ],
+        faqs: [
+            { question: 'Can you redesign my existing website UI?', answer: 'Yes, we can upgrade your existing site frontend without losing your current backend routes or SEO URLs.' },
+            { question: 'Do you build custom React or plain HTML/CSS frontends?', answer: 'Both — we build clean HTML/CSS/JS interfaces as well as React and Tailwind frontends.' }
+        ]
+    },
+    'backend-apis': {
+        slug: 'backend-apis',
+        title: 'Backend & APIs',
+        tagline: 'Reliable Node.js, Express, MongoDB architectures, admin panels, and Razorpay/UPI integrations.',
+        aboutText: 'Great products run on dependable backends. We build secure REST APIs, role-based dashboards, automated workers, payment gateway webhooks, and scalable MongoDB schemas built for production traffic.',
+        matchKeywords: ['backend', 'rest api', 'server', 'database'],
+        benefits: [
+            { iconUrl: 'ri-database-2-line', title: 'Clean Data Modeling', description: 'Structured MongoDB schemas, indexed queries, and resilient error handling.' },
+            { iconUrl: 'ri-lock-2-line', title: 'Auth & Role Security', description: 'JWT/cookie authentication, rate limiting, protected admin routes, and role permissions.' },
+            { iconUrl: 'ri-bank-card-line', title: 'Payment & Webhook Sync', description: 'End-to-end Razorpay, PhonePe, Paytm, and manual UPI verification flows with order tracking.' }
+        ],
+        processSteps: [
+            { stepNumber: 1, title: 'Schema & API Spec', description: 'Designing collections, endpoints, validation rules, and access roles.' },
+            { stepNumber: 2, title: 'Core API Engineering', description: 'Writing clean Express routes, auth guards, and database queries.' },
+            { stepNumber: 3, title: 'Third-Party Integrations', description: 'Connecting payment gateways, email/WhatsApp triggers, and cloud storage.' },
+            { stepNumber: 4, title: 'Load & Edge Testing', description: 'Verifying failure recovery, webhook signatures, and production environment config.' }
+        ],
+        faqs: [
+            { question: 'Which backend stack do you use?', answer: 'Our primary stack is Node.js, Express.js, and MongoDB/Mongoose, along with REST API and webhook integrations.' },
+            { question: 'Can you integrate Razorpay or UPI payments?', answer: 'Yes, we build complete checkout, payment signature verification, wallet ledger, and invoice flows.' }
+        ]
+    },
+    'app-development': {
+        slug: 'app-development',
+        title: 'App Development',
+        tagline: 'Smooth cross-platform Android & iOS mobile apps built with Flutter and React Native.',
+        aboutText: 'Turn your startup concept or business workflow into a fast mobile experience. We build Android and iOS apps complete with authentication, live API sync, push notifications, and in-app payment support.',
+        matchKeywords: ['app development', 'mobile app'],
+        benefits: [
+            { iconUrl: 'ri-apps-line', title: 'Android & iOS Codebase', description: 'Cross-platform Flutter & React Native architecture for faster builds and consistent UX.' },
+            { iconUrl: 'ri-cloud-line', title: 'Live Backend Sync', description: 'Seamless REST API connectivity with your web dashboard and real-time user data.' },
+            { iconUrl: 'ri-notification-3-line', title: 'Notifications & Payments', description: 'Ready for push alerts, order updates, and mobile payment SDKs.' }
+        ],
+        processSteps: [
+            { stepNumber: 1, title: 'Screen & Feature Mapping', description: 'Finalizing user journeys, roles, and core screens before coding.' },
+            { stepNumber: 2, title: 'UI Implementation', description: 'Building smooth, native-feeling screens with clean navigation.' },
+            { stepNumber: 3, title: 'API & SDK Wiring', description: 'Integrating auth, backend APIs, storage, and payment checkout.' },
+            { stepNumber: 4, title: 'Build & Store Prep', description: 'Testing APK/IPA builds and preparing store assets for release.' }
+        ],
+        faqs: [
+            { question: 'Do you build for both Android and iOS?', answer: 'Yes, using Flutter or React Native we deliver a unified app for both Android and iOS.' },
+            { question: 'Can my mobile app share data with my website?', answer: 'Yes, we connect both web and mobile apps to a single unified Node.js + MongoDB backend.' }
+        ]
+    },
+    'seo-optimization': {
+        slug: 'seo-optimization',
+        title: 'SEO Optimization',
+        tagline: 'Technical SEO, Core Web Vitals speed tuning, schema markup, and clean Google indexing.',
+        aboutText: 'Looking good is half the job — getting discovered on Google drives consistent organic leads. We fix crawlability, XML sitemaps, structured JSON-LD schema, meta architecture, and page speed so search engines rank your site cleanly.',
+        matchKeywords: ['seo optimization', 'seo'],
+        benefits: [
+            { iconUrl: 'ri-file-search-line', title: 'Technical SEO Audit', description: 'Fixing canonical tags, robots.txt rules, dynamic sitemaps, and broken links.' },
+            { iconUrl: 'ri-code-box-line', title: 'Rich JSON-LD Schema', description: 'Structured Service, Article, FAQ, and Organization markup for stronger search snippets.' },
+            { iconUrl: 'ri-flashlight-line', title: 'Core Web Vitals Boost', description: 'Image optimization, asset preloading, and clean DOM tuning for higher speed scores.' }
+        ],
+        processSteps: [
+            { stepNumber: 1, title: 'Site & Crawl Audit', description: 'Identifying indexing blockers, slow assets, and missing metadata.' },
+            { stepNumber: 2, title: 'On-Page & Schema Setup', description: 'Optimizing titles, meta tags, headings, and JSON-LD markup.' },
+            { stepNumber: 3, title: 'Speed & Mobile Tuning', description: 'Improving LCP, CLS, and mobile usability metrics.' },
+            { stepNumber: 4, title: 'Indexing & Tracking', description: 'Search Console sitemap verification, RSS/indexing checks, and monitoring.' }
+        ],
+        faqs: [
+            { question: 'How soon do SEO improvements take effect?', answer: 'Technical fixes (speed, schema, indexing) reflect within days to weeks, while competitive keyword rankings compound over 1–3 months.' },
+            { question: 'Do you configure Google Search Console & sitemaps?', answer: 'Yes, dynamic XML sitemaps, canonical URLs, and Search Console verification are part of our setup.' }
+        ]
+    },
+    'ecommerce-solutions': {
+        slug: 'ecommerce-solutions',
+        title: 'E-Commerce Solutions',
+        tagline: 'Complete online stores with product catalogues, cart flows, admin inventory, and UPI/Razorpay checkout.',
+        aboutText: 'From D2C brands to jewellery & retail stores, we build tailored e-commerce storefronts with fast product browsing, wishlist & cart drawers, live pricing calculators, WhatsApp order flows, and online payment integration.',
+        matchKeywords: ['e-commerce', 'ecommerce', 'online store'],
+        benefits: [
+            { iconUrl: 'ri-store-2-line', title: 'High-Converting Storefront', description: 'Clean category filters, quick search, wishlist saving, and frictionless checkout.' },
+            { iconUrl: 'ri-whatsapp-line', title: 'WhatsApp + Online Checkout', description: 'Support both instant WhatsApp inquiries and Razorpay/UPI online payments.' },
+            { iconUrl: 'ri-dashboard-line', title: 'Order & Catalogue Control', description: 'Manage products, pricing, coupons, and order statuses from one clean admin panel.' }
+        ],
+        processSteps: [
+            { stepNumber: 1, title: 'Store & Catalogue Setup', description: 'Structuring product categories, variants, pricing logic, and tax/shipping rules.' },
+            { stepNumber: 2, title: 'Storefront UI Build', description: 'Crafting smooth product cards, filters, search, and mobile shopping bar.' },
+            { stepNumber: 3, title: 'Cart & Payment Wiring', description: 'Connecting checkout, Razorpay/UPI gateways, and WhatsApp order alerts.' },
+            { stepNumber: 4, title: 'Launch & Conversion QA', description: 'Testing end-to-end orders, confirmation states, and mobile speed.' }
+        ],
+        faqs: [
+            { question: 'Can customers order via both UPI and WhatsApp?', answer: 'Yes, we can configure direct online payment checkout as well as one-tap WhatsApp order summaries.' },
+            { question: 'Can I add or update products myself?', answer: 'Yes, every store can be paired with an intuitive admin panel to manage products, pricing, and orders.' }
+        ]
+    }
+};
+
+function findTemplateForService(slugOrTitle) {
+    const val = String(slugOrTitle || '').trim().toLowerCase();
+    if (!val) return null;
+    if (CORE_SERVICE_TEMPLATES[val]) return CORE_SERVICE_TEMPLATES[val];
+    return Object.values(CORE_SERVICE_TEMPLATES).find((tpl) => {
+        if (tpl.title.toLowerCase() === val) return true;
+        return tpl.matchKeywords.some((kw) => val.includes(kw));
+    }) || null;
+}
+
+function enrichServiceWithTemplate(dbService, template) {
+    if (!dbService) return template || null;
+    if (!template) return dbService;
+    return {
+        ...dbService,
+        tagline: dbService.tagline || template.tagline,
+        aboutText: dbService.aboutText || template.aboutText,
+        benefits: (Array.isArray(dbService.benefits) && dbService.benefits.length > 0) ? dbService.benefits : template.benefits,
+        processSteps: (Array.isArray(dbService.processSteps) && dbService.processSteps.length > 0) ? dbService.processSteps : template.processSteps,
+        faqs: (Array.isArray(dbService.faqs) && dbService.faqs.length > 0) ? dbService.faqs : template.faqs
+    };
+}
+
 // GET all active services
 app.get('/api/services', async (req, res) => {
     try {
@@ -9958,13 +10346,41 @@ app.get('/api/services', async (req, res) => {
     } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
 
-// GET single service + its packages (with geo-price)
+// GET single service + its packages (supports MongoDB ObjectId or core slug)
 app.get('/api/services/:id', async (req, res) => {
     try {
-        const service = await Service.findById(req.params.id).lean();
-        if (!service) return res.status(404).json({ success: false, error: 'Service not found' });
-        const rawPkgs = await Package.find({ serviceId: req.params.id, isActive: true }).lean();
+        const rawId = String(req.params.id || '').trim();
         const countryCode = await detectCountry(req);
+        let service = null;
+        let rawPkgs = [];
+
+        if (mongoose.Types.ObjectId.isValid(rawId)) {
+            service = await Service.findById(rawId).lean();
+            if (!service) return res.status(404).json({ success: false, error: 'Service not found' });
+            rawPkgs = await Package.find({ serviceId: service._id, isActive: true }).lean();
+            const tpl = findTemplateForService(service.slug || service.title);
+            service = enrichServiceWithTemplate(service, tpl);
+        } else {
+            const tpl = findTemplateForService(rawId);
+            const activeServices = await Service.find({ isActive: true }).lean();
+            const matchedDb = activeServices.find((s) => {
+                const dbSlug = String(s.slug || '').trim().toLowerCase();
+                const dbTitle = String(s.title || '').trim().toLowerCase();
+                if (dbSlug === rawId.toLowerCase()) return true;
+                if (!tpl) return dbTitle === rawId.toLowerCase();
+                return dbTitle === tpl.title.toLowerCase() || tpl.matchKeywords.some((kw) => dbTitle.includes(kw));
+            });
+
+            if (matchedDb) {
+                rawPkgs = await Package.find({ serviceId: matchedDb._id, isActive: true }).lean();
+                service = enrichServiceWithTemplate(matchedDb, tpl);
+            } else if (tpl) {
+                service = tpl;
+            } else {
+                return res.status(404).json({ success: false, error: 'Service not found' });
+            }
+        }
+
         const packages = rawPkgs.map(pkg => {
             const geo = selectPrice(pkg, countryCode);
             return { ...pkg, geo };
@@ -10305,10 +10721,173 @@ app.get('/api/config/manual-payment', async (req, res) => {
     }
 });
 
+// ============================================================
+// 🤝 CUSTOM DEAL & SPLIT / PARTIAL PAYMENT APIs
+// ============================================================
+app.get('/api/deals/:token', async (req, res) => {
+    try {
+        const token = String(req.params.token || '').trim().toUpperCase();
+        if (!token) return res.status(400).json({ success: false, error: 'Deal token is required.' });
+        const deal = await CustomDeal.findOne({ token }).lean();
+        if (!deal) return res.status(404).json({ success: false, error: 'Custom deal link not found or invalid.' });
+        return res.json({
+            success: true,
+            deal: {
+                token: deal.token,
+                title: deal.title,
+                clientName: deal.clientName,
+                clientEmail: deal.clientEmail,
+                clientPhone: deal.clientPhone,
+                notes: deal.notes,
+                totalAmount: Number(deal.totalAmount || 0),
+                advanceAmount: Number(deal.advanceAmount || 0),
+                paidAmount: Number(deal.paidAmount || 0),
+                remainingAmount: Math.max(0, Number(deal.totalAmount || 0) - Number(deal.paidAmount || 0)),
+                currency: deal.currency || 'INR',
+                allowFullToggle: deal.allowFullToggle !== false,
+                linkedOrderId: deal.linkedOrderId || '',
+                status: deal.status,
+                milestones: Array.isArray(deal.milestones) ? deal.milestones : []
+            }
+        });
+    } catch (e) {
+        console.error('Get Deal Error:', e);
+        return res.status(500).json({ success: false, error: 'Failed to load deal details.' });
+    }
+});
+
+app.get('/api/admin/deals', checkAuth, async (req, res) => {
+    try {
+        if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+        const deals = await CustomDeal.find().sort({ createdAt: -1 }).limit(200).lean();
+        return res.json({ success: true, deals });
+    } catch (e) {
+        return res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+app.post('/api/admin/deals', checkAuth, async (req, res) => {
+    try {
+        if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+        const {
+            fromOrderId,
+            title,
+            clientName,
+            clientEmail,
+            clientPhone,
+            notes,
+            totalAmount,
+            advanceAmount,
+            currency,
+            allowFullToggle
+        } = req.body || {};
+
+        let linkedOrder = null;
+        if (fromOrderId) {
+            linkedOrder = await Order.findOne({ orderId: String(fromOrderId).trim() });
+            if (!linkedOrder) return res.status(404).json({ success: false, error: 'Linked order not found.' });
+            if (linkedOrder.dealToken) {
+                const existingDeal = await CustomDeal.findOne({ token: linkedOrder.dealToken }).lean();
+                if (existingDeal && existingDeal.status !== 'Cancelled') {
+                    return res.json({ success: true, deal: existingDeal, reused: true });
+                }
+            }
+        }
+
+        const parsedTotal = Number(totalAmount || linkedOrder?.totalProjectAmount || linkedOrder?.orderAmount || 0);
+        if (!Number.isFinite(parsedTotal) || parsedTotal < 1) {
+            return res.status(400).json({ success: false, error: 'Total deal amount must be at least 1.' });
+        }
+
+        let alreadyPaid = 0;
+        if (linkedOrder) {
+            const pLower = String(linkedOrder.paymentStatus || '').toLowerCase();
+            if (pLower === 'partially paid' || pLower === 'balance verification') {
+                alreadyPaid = Number(linkedOrder.paidAmount || linkedOrder.orderAmount || 0);
+            } else if (/^paid/i.test(pLower)) {
+                alreadyPaid = Number(linkedOrder.paidAmount || linkedOrder.orderAmount || 0);
+            }
+        }
+        alreadyPaid = Math.min(parsedTotal, Math.max(0, Number(alreadyPaid.toFixed(2))));
+        const rem = Math.max(0, Number((parsedTotal - alreadyPaid).toFixed(2)));
+        const parsedAdvanceRaw = Number(advanceAmount || (alreadyPaid > 0 ? rem : parsedTotal));
+        const parsedAdvance = Number.isFinite(parsedAdvanceRaw) && parsedAdvanceRaw >= 1
+            ? Math.min(parsedTotal, parsedAdvanceRaw)
+            : parsedTotal;
+
+        let token = generateDealToken();
+        while (await CustomDeal.exists({ token })) {
+            token = generateDealToken();
+        }
+
+        const deal = await CustomDeal.create({
+            token,
+            title: String(title || linkedOrder?.package || 'Custom Service Package').trim(),
+            clientName: String(clientName || linkedOrder?.customerName || '').trim(),
+            clientEmail: String(clientEmail || linkedOrder?.email || '').trim().toLowerCase(),
+            clientPhone: String(clientPhone || linkedOrder?.phone || '').trim(),
+            notes: String(notes || '').trim(),
+            totalAmount: parsedTotal,
+            advanceAmount: parsedAdvance,
+            paidAmount: alreadyPaid,
+            remainingAmount: rem,
+            currency: String(currency || 'INR').toUpperCase() === 'USD' ? 'USD' : 'INR',
+            allowFullToggle: allowFullToggle !== false,
+            linkedOrderId: linkedOrder ? linkedOrder.orderId : '',
+            status: rem <= 0 ? 'Paid' : (alreadyPaid > 0 ? 'Partially Paid' : 'Active'),
+            createdBy: req.user.email || req.user.name || 'Admin',
+            milestones: alreadyPaid > 0 && linkedOrder ? [{
+                orderId: linkedOrder.orderId,
+                label: 'Initial Payment',
+                amount: alreadyPaid,
+                paymentMethod: linkedOrder.paymentMethod || 'Recorded',
+                paymentId: linkedOrder.paymentId || '',
+                status: 'Paid',
+                paidAt: linkedOrder.createdAt || new Date()
+            }] : []
+        });
+
+        if (linkedOrder) {
+            linkedOrder.dealToken = deal.token;
+            linkedOrder.totalProjectAmount = parsedTotal;
+            linkedOrder.paidAmount = alreadyPaid;
+            linkedOrder.remainingAmount = rem;
+            if (alreadyPaid > 0 && rem > 0) linkedOrder.paymentStatus = 'Partially Paid';
+            await linkedOrder.save();
+        }
+
+        return res.json({ success: true, deal });
+    } catch (e) {
+        console.error('Create Deal Error:', e);
+        return res.status(500).json({ success: false, error: e.message || 'Failed to create deal.' });
+    }
+});
+
+app.post('/api/admin/deals/:token/cancel', checkAuth, async (req, res) => {
+    try {
+        if (!['Admin', 'SuperAdmin', 'SubAdmin'].includes(req.user.role)) {
+            return res.status(403).json({ success: false, error: 'Unauthorized admin access.' });
+        }
+        const token = String(req.params.token || '').trim().toUpperCase();
+        const deal = await CustomDeal.findOne({ token });
+        if (!deal) return res.status(404).json({ success: false, error: 'Deal not found.' });
+        if (deal.status === 'Paid') return res.status(400).json({ success: false, error: 'Paid deals cannot be cancelled.' });
+        deal.status = 'Cancelled';
+        await deal.save();
+        return res.json({ success: true, deal });
+    } catch (e) {
+        return res.status(500).json({ success: false, error: e.message });
+    }
+});
+
 // ✅ MANUAL PAYMENT SCREENSHOT UPLOAD & VERIFY
 app.post('/api/checkout/manual/verify', upload.single('screenshot'), async (req, res) => {
     try {
-        const { orderId, utr } = req.body;
+        const { orderId, utr, isBalancePayment, balanceAmount, dealToken, upiDiscountAmount } = req.body;
         const cleanUtr = String(utr || '').trim();
         if (!orderId || !cleanUtr || !req.file) {
             return res.status(400).json({ success: false, error: 'Order ID, UTR, and Screenshot are required' });
@@ -10317,7 +10896,10 @@ app.post('/api/checkout/manual/verify', upload.single('screenshot'), async (req,
         const existingOrder = await Order.findOne({ orderId });
         if (!existingOrder) return res.status(404).json({ success: false, error: 'Order not found' });
 
-        if (isOrderPaymentPaid(existingOrder.paymentStatus)) {
+        const balanceMode = (isBalancePayment === true || isBalancePayment === 'true' || Number(existingOrder.paidAmount || 0) > 0)
+            && Number(existingOrder.remainingAmount || 0) > 0;
+
+        if (!balanceMode && isOrderPaymentPaid(existingOrder.paymentStatus)) {
             return res.status(400).json({ success: false, error: 'This order is already paid.' });
         }
         if (!/^image\/(jpeg|jpg|png|webp|gif)$/i.test(String(req.file.mimetype || ''))) {
@@ -10325,9 +10907,9 @@ app.post('/api/checkout/manual/verify', upload.single('screenshot'), async (req,
         }
 
         const dupUtr = await Order.findOne({
-            paymentId: cleanUtr,
+            $or: [{ paymentId: cleanUtr }, { 'pendingBalancePayment.utr': cleanUtr }],
             orderId: { $ne: orderId },
-            paymentStatus: { $in: ['Paid', 'Paid via Wallet', 'Completed', 'Pending Verification'] }
+            paymentStatus: { $in: ['Paid', 'Paid via Wallet', 'Completed', 'Pending Verification', 'Balance Verification'] }
         }).lean();
         if (dupUtr) {
             return res.status(400).json({ success: false, error: 'This UTR / Reference ID has already been submitted on another order.' });
@@ -10343,19 +10925,45 @@ app.post('/api/checkout/manual/verify', upload.single('screenshot'), async (req,
 
         if (!screenshotUrl) return res.status(500).json({ success: false, error: 'Failed to upload screenshot' });
 
-        existingOrder.paymentId = cleanUtr;
-        existingOrder.paymentMethod = existingOrder.paymentMethod || 'Manual UPI';
-        existingOrder.manualPaymentProof = screenshotUrl;
-        existingOrder.paymentStatus = 'Pending Verification';
-        existingOrder.status = 'Pending Verification';
-        await existingOrder.save();
+        if (balanceMode) {
+            const maxRem = Number(existingOrder.remainingAmount || 0);
+            const rawDisc = Number(upiDiscountAmount || 0);
+            const expectedRoundDisc = maxRem >= 1
+                ? Math.max(0, Number((maxRem - Math.max(1, Math.round(maxRem * 0.985))).toFixed(2)))
+                : 0;
+            const maxAllowedDisc = Math.max(expectedRoundDisc, Number((maxRem * 0.015 + 0.5).toFixed(2)));
+            const validBalDisc = (Number.isFinite(rawDisc) && rawDisc > 0)
+                ? Math.min(maxAllowedDisc, Number(rawDisc.toFixed(2)))
+                : 0;
+            const submittedAmt = Math.min(maxRem, Math.max(1, Number(balanceAmount || Math.max(1, maxRem - validBalDisc))));
+            existingOrder.pendingBalancePayment = {
+                amount: submittedAmt,
+                upiDiscountAmount: validBalDisc,
+                utr: cleanUtr,
+                screenshotUrl,
+                paymentMethod: 'Manual UPI',
+                dealToken: String(dealToken || existingOrder.dealToken || '').trim().toUpperCase(),
+                submittedAt: new Date()
+            };
+            existingOrder.manualPaymentProof = screenshotUrl;
+            existingOrder.paymentStatus = 'Balance Verification';
+            await existingOrder.save();
+        } else {
+            existingOrder.paymentId = cleanUtr;
+            existingOrder.paymentMethod = existingOrder.paymentMethod || 'Manual UPI';
+            existingOrder.manualPaymentProof = screenshotUrl;
+            existingOrder.paymentStatus = 'Pending Verification';
+            existingOrder.status = 'Pending Verification';
+            await existingOrder.save();
+        }
 
         // Admin Notification
         const adminNumber = process.env.ADMIN_WHATSAPP_NUMBER;
         if (adminNumber) {
             const cleanNumber = adminNumber.toString().replace(/\D/g, '');
             const adminJid = `${cleanNumber.length === 10 ? '91' + cleanNumber : cleanNumber}@s.whatsapp.net`;
-            const msg = `⚠️ *Manual Payment Received*\n\n*Order ID:* ${existingOrder.orderId}\n*Customer:* ${existingOrder.customerName || 'N/A'}\n*Amount:* ₹${existingOrder.finalAmount || existingOrder.orderAmount || existingOrder.price || 0}\n*UTR:* ${utr}\n\nUser used manual payment mode. Please verify the payment authenticity in the Admin Panel.`;
+            const notifyAmt = balanceMode ? (existingOrder.pendingBalancePayment?.amount || 0) : (existingOrder.finalAmount || existingOrder.orderAmount || existingOrder.price || 0);
+            const msg = `⚠️ *${balanceMode ? 'Balance Manual Payment' : 'Manual Payment'} Received*\n\n*Order ID:* ${existingOrder.orderId}\n*Customer:* ${existingOrder.customerName || 'N/A'}\n*Amount:* ₹${notifyAmt}\n*UTR:* ${utr}\n\nPlease verify the payment authenticity in the Admin Panel.`;
             whatsappApi.sendTextMessage(adminJid, msg).catch(e => console.error("Admin Manual WA Error:", e));
         }
 
@@ -10369,7 +10977,7 @@ app.post('/api/checkout/manual/verify', upload.single('screenshot'), async (req,
 // ✅ FETCH PENDING MANUAL PAYMENTS (ADMIN)
 app.get('/api/admin/manual-payments', checkAuth, checkAdmin, async (req, res) => {
     try {
-        const query = { paymentStatus: 'Pending Verification' };
+        const query = { paymentStatus: { $in: ['Pending Verification', 'Balance Verification'] } };
         const filterType = String(req.query.type || '').trim();
         if (filterType === 'wallet_topup' || filterType === 'smm' || filterType === 'agency') {
             query.orderType = filterType;
@@ -10389,8 +10997,76 @@ app.post('/api/admin/manual-payments/:orderId/approve', checkAuth, checkAdmin, a
         const order = await Order.findOne({ orderId: req.params.orderId });
         if (!order) return res.status(404).json({ success: false, error: 'Order not found' });
 
-        if (order.paymentStatus !== 'Pending Verification') {
+        if (!['Pending Verification', 'Balance Verification'].includes(order.paymentStatus)) {
             return res.status(400).json({ success: false, error: 'Order is not pending verification' });
+        }
+
+        if (order.paymentStatus === 'Balance Verification' && order.pendingBalancePayment) {
+            const bal = order.pendingBalancePayment;
+            const balAmount = Number(bal.amount || order.remainingAmount || 0);
+            const balUpiDiscount = Math.max(0, Number(bal.upiDiscountAmount || 0));
+            const dealDoc = (bal.dealToken || order.dealToken)
+                ? await CustomDeal.findOne({ token: String(bal.dealToken || order.dealToken).trim().toUpperCase() })
+                : null;
+            if (dealDoc) {
+                dealDoc.linkedOrderId = order.orderId;
+                await applyDealInstallmentSettlement({
+                    deal: dealDoc,
+                    installmentAmount: balAmount,
+                    upiDiscountApplied: balUpiDiscount,
+                    paymentMethod: bal.paymentMethod || 'Manual UPI',
+                    paymentId: bal.utr || order.paymentId,
+                    label: (Number(order.paidAmount || 0) + balAmount + balUpiDiscount >= Number(order.totalProjectAmount || 0)) ? 'Final Balance Payment' : 'Milestone Payment',
+                    stage: 'balance'
+                });
+            } else {
+                const baseTotal = Number(order.totalProjectAmount || (Number(order.paidAmount || 0) + balAmount + balUpiDiscount));
+                const nextPaid = Number((Number(order.paidAmount || 0) + balAmount).toFixed(2));
+                const total = Math.max(nextPaid, Number((baseTotal - balUpiDiscount).toFixed(2)));
+                const nextRem = Math.max(0, Number((total - nextPaid).toFixed(2)));
+                order.totalProjectAmount = total;
+                order.paidAmount = nextPaid;
+                order.remainingAmount = nextRem;
+                order.orderAmount = nextPaid;
+                order.finalAmount = nextPaid;
+                order.price = `₹${nextPaid}`;
+                if (balUpiDiscount > 0) {
+                    order.upiDiscountAmount = Number((Number(order.upiDiscountAmount || 0) + balUpiDiscount).toFixed(2));
+                }
+                order.paymentStatus = nextRem <= 0 ? 'Paid' : 'Partially Paid';
+                order.paymentId = bal.utr || order.paymentId;
+                order.paymentHistory = [
+                    ...(Array.isArray(order.paymentHistory) ? order.paymentHistory : []),
+                    { label: nextRem <= 0 ? 'Final Balance Payment' : 'Milestone Payment', amount: balAmount, paymentMethod: 'Manual UPI', paymentId: bal.utr || '', status: 'Paid', paidAt: new Date() }
+                ];
+                order.pendingBalancePayment = null;
+                await order.save();
+            }
+            const freshOrder = await Order.findOne({ orderId: order.orderId });
+            if (freshOrder) dispatchWhatsAppInvoice(freshOrder);
+            return res.json({ success: true, message: 'Balance payment approved successfully' });
+        }
+
+        if (order.dealToken && Number(order.totalProjectAmount || 0) > 0) {
+            const dealDoc = await CustomDeal.findOne({ token: order.dealToken });
+            const initialAmt = Number(order.finalAmount || order.orderAmount || 0);
+            const initialUpiDisc = Math.max(0, Number(order.upiDiscountAmount || 0));
+            if (dealDoc) {
+                dealDoc.linkedOrderId = order.orderId;
+                const coversFullDeal = (initialAmt + initialUpiDisc) >= Number(dealDoc.totalAmount || 0);
+                await applyDealInstallmentSettlement({
+                    deal: dealDoc,
+                    installmentAmount: initialAmt,
+                    upiDiscountApplied: initialUpiDisc,
+                    paymentMethod: order.paymentMethod || 'Manual UPI',
+                    paymentId: order.paymentId || '',
+                    label: coversFullDeal ? 'Full Deal Payment' : 'Advance Booking Payment',
+                    stage: coversFullDeal ? 'full' : 'advance'
+                });
+                const freshOrder = await Order.findOne({ orderId: order.orderId });
+                if (freshOrder) dispatchWhatsAppInvoice(freshOrder);
+                return res.json({ success: true, message: 'Payment approved successfully' });
+            }
         }
 
         order.paymentStatus = 'Paid';
@@ -10457,8 +11133,15 @@ app.post('/api/admin/manual-payments/:orderId/reject', checkAuth, checkAdmin, as
         const order = await Order.findOne({ orderId: req.params.orderId });
         if (!order) return res.status(404).json({ success: false, error: 'Order not found' });
 
-        if (order.paymentStatus !== 'Pending Verification') {
+        if (!['Pending Verification', 'Balance Verification'].includes(order.paymentStatus)) {
             return res.status(400).json({ success: false, error: 'Order is not pending verification' });
+        }
+
+        if (order.paymentStatus === 'Balance Verification') {
+            order.paymentStatus = Number(order.paidAmount || 0) > 0 ? 'Partially Paid' : 'Pending';
+            order.pendingBalancePayment = null;
+            await order.save();
+            return res.json({ success: true, message: 'Balance payment proof rejected' });
         }
 
         order.paymentStatus = 'Failed';
@@ -10498,6 +11181,15 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
         let cleanCurrency = currency && currency.length === 3 ? currency : "INR";
         let finalPrice = 0;
         let appliedCouponPricing = null;
+        let resolvedDeal = null;
+        let resolvedDealState = null;
+        const incomingDealToken = String(req.body.dealToken || orderDetails?.dealToken || '').trim().toUpperCase();
+        const incomingDealPayMode = String(req.body.dealPayMode || orderDetails?.dealPayMode || 'advance').trim().toLowerCase();
+        const incomingDealPayAmount = req.body.dealPayAmount ?? orderDetails?.dealPayAmount ?? null;
+        const incomingIsCustomSplit = req.body.isCustomSplit === true || req.body.isCustomSplit === 'true' || orderDetails?.isCustomSplit === true || orderDetails?.isCustomSplit === 'true';
+        const incomingSplitTotalAmount = Number(req.body.splitTotalAmount ?? orderDetails?.splitTotalAmount ?? 0);
+        const incomingCustomPayAmount = Number(req.body.customPayAmount ?? orderDetails?.customPayAmount ?? 0);
+        let resolvedSelfSplit = null;
         const numericAmount = Number(amount);
         const numericBaseAmount = Number(baseAmount);
         const normalizedCouponCode = normalizeCouponCode(couponCode);
@@ -10580,12 +11272,24 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
                 return res.status(400).json({ success: false, error: 'Invalid topup amount' });
             }
             globalVariant = { name: 'Wallet Top-up' };
+        } else if (incomingDealToken) {
+            resolvedDeal = await CustomDeal.findOne({ token: incomingDealToken });
+            resolvedDealState = resolveDealInstallment(resolvedDeal, {
+                payMode: incomingDealPayMode,
+                customAmount: incomingDealPayAmount
+            });
+            finalPrice = resolvedDealState.payable;
+            cleanCurrency = resolvedDeal.currency || 'INR';
+            globalVariant = { name: resolvedDeal.title };
         } else {
             // Normal agency orders
+            let projectTotalAfterCoupon = 0;
             if (normalizedCouponCode) {
                 const couponBaseAmount = Number.isFinite(numericBaseAmount) && numericBaseAmount > 0
                     ? numericBaseAmount
-                    : Number.isFinite(numericAmount) ? numericAmount : 0;
+                    : (Number.isFinite(incomingSplitTotalAmount) && incomingSplitTotalAmount > 0
+                        ? incomingSplitTotalAmount
+                        : (Number.isFinite(numericAmount) ? numericAmount : 0));
 
                 if (!Number.isFinite(couponBaseAmount) || couponBaseAmount <= 0) {
                     return res.status(400).json({ success: false, error: 'Original amount is required when applying a coupon.' });
@@ -10597,16 +11301,34 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
                     moduleName: couponModule || orderType || 'general',
                     user: req.user
                 });
-                finalPrice = appliedCouponPricing.finalTotal;
+                projectTotalAfterCoupon = appliedCouponPricing.finalTotal;
+                finalPrice = projectTotalAfterCoupon;
             } else {
-                if (amount == null) {
+                const rawTotalCandidate = (incomingIsCustomSplit && Number.isFinite(incomingSplitTotalAmount) && incomingSplitTotalAmount > 0)
+                    ? incomingSplitTotalAmount
+                    : (Number.isFinite(numericBaseAmount) && numericBaseAmount > 0 ? numericBaseAmount : Number(String(amount || 0).replace(/[^\d.]/g, '')));
+                if (amount == null && !rawTotalCandidate) {
                     return res.status(400).json({ success: false, error: 'amount required' });
                 }
-                const cleanAmount = Number(String(amount).replace(/[^\d.]/g, ''));
+                const cleanAmount = Number(String(amount ?? rawTotalCandidate).replace(/[^\d.]/g, ''));
                 if (!Number.isFinite(cleanAmount) || cleanAmount <= 0) {
                     return res.status(400).json({ success: false, error: 'Invalid amount, must be a positive number' });
                 }
+                projectTotalAfterCoupon = Number.isFinite(rawTotalCandidate) && rawTotalCandidate > 0 ? rawTotalCandidate : cleanAmount;
                 finalPrice = cleanAmount;
+            }
+
+            if (incomingIsCustomSplit && projectTotalAfterCoupon > 1) {
+                const requestedCustom = Number.isFinite(incomingCustomPayAmount) && incomingCustomPayAmount > 0
+                    ? incomingCustomPayAmount
+                    : finalPrice;
+                if (Number.isFinite(requestedCustom) && requestedCustom >= 1 && requestedCustom < projectTotalAfterCoupon) {
+                    finalPrice = Number(requestedCustom.toFixed(2));
+                    resolvedSelfSplit = {
+                        projectTotal: Number(projectTotalAfterCoupon.toFixed(2)),
+                        advanceAmount: finalPrice
+                    };
+                }
             }
         }
 
@@ -10670,6 +11392,15 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
         } else {
             // For explicitly requested providers, mock a selectedGateway if needed by subsequent code
             selectedGateway = await PaymentGateway.findOne({ gatewayId: providerId, isActive: true }).lean();
+        }
+
+        let upiDiscountAmount = 0;
+        if (String(providerId || '').toLowerCase() === 'manual' && orderType !== 'wallet_topup' && finalPrice >= 1) {
+            const roundedFinal = Math.max(1, Math.round(finalPrice * (1 - 0.015)));
+            if (roundedFinal < finalPrice) {
+                upiDiscountAmount = Number((finalPrice - roundedFinal).toFixed(2));
+                finalPrice = roundedFinal;
+            }
         }
 
         switch (providerId) {
@@ -10956,8 +11687,37 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
             }
 
             case 'manual': {
+                if (resolvedDeal && resolvedDeal.linkedOrderId && Number(resolvedDeal.paidAmount || 0) > 0) {
+                    return res.json({
+                        success: true,
+                        provider: 'manual',
+                        internalOrderId: resolvedDeal.linkedOrderId,
+                        isBalancePayment: true,
+                        amount: finalPrice,
+                        upiDiscountAmount,
+                        dealToken: resolvedDeal.token,
+                        message: 'Pending balance manual verification'
+                    });
+                }
+
                 const generatedOrderId = "#ORD-" + Math.floor(100000 + Math.random() * 900000);
                 const merchantTransactionId = "MANUAL_" + Date.now();
+
+                let manualSplitDeal = resolvedDeal;
+                if (!manualSplitDeal && resolvedSelfSplit) {
+                    manualSplitDeal = await createUniqueCustomDeal({
+                        title: orderDetails?.package || 'Custom Split Order',
+                        clientName: customerName,
+                        clientEmail: customerEmail,
+                        clientPhone: customerPhone,
+                        notes: 'Client Checkout Custom Split (Manual UPI)',
+                        totalAmount: resolvedSelfSplit.projectTotal,
+                        advanceAmount: resolvedSelfSplit.advanceAmount,
+                        currency: cleanCurrency,
+                        linkedOrderId: generatedOrderId,
+                        createdBy: 'Client Self-Split'
+                    });
+                }
 
                 let resolvedTargetLink = req.body.targetLink || (orderDetails && orderDetails.targetLink) || (orderDetails && orderDetails.instaLink) || '';
                 if (typeof resolvedTargetLink === 'string' && resolvedTargetLink.includes(' (Target Country:')) {
@@ -10975,9 +11735,16 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
                     customerName,
                     email: customerEmail ? customerEmail.toLowerCase().trim() : '',
                     phone: customerPhone,
-                    package: orderDetails?.package || ((isSmm || orderType === 'smm') ? (globalVariant?.name || 'SMM Service') : 'Service Package'),
-                    price: orderDetails?.price || (cleanCurrency === 'USD' ? `$${finalPrice}` : `₹${finalPrice}`),
+                    package: manualSplitDeal ? manualSplitDeal.title : (orderDetails?.package || ((isSmm || orderType === 'smm') ? (globalVariant?.name || 'SMM Service') : 'Service Package')),
+                    price: cleanCurrency === 'USD' ? `$${finalPrice}` : `₹${finalPrice}`,
                     orderAmount: finalPrice,
+                    finalAmount: finalPrice,
+                    upiDiscountAmount,
+                    dealToken: manualSplitDeal ? manualSplitDeal.token : '',
+                    totalProjectAmount: manualSplitDeal ? manualSplitDeal.totalAmount : 0,
+                    paidAmount: 0,
+                    remainingAmount: manualSplitDeal ? manualSplitDeal.totalAmount : 0,
+                    paymentStage: resolvedDealState ? resolvedDealState.stage : (resolvedSelfSplit ? 'advance' : 'full'),
                     orderItems: Array.isArray(orderDetails?.orderItems) ? orderDetails.orderItems : (Array.isArray(req.body.items) ? req.body.items : []),
                     orderType: (orderType === 'wallet_topup') ? 'wallet_topup' : ((isSmm || orderType === 'smm') ? 'smm' : 'agency'),
                     serviceId: (isSmm || orderType === 'smm') ? (serviceId || orderDetails?.serviceId || '') : '',
@@ -11007,6 +11774,7 @@ app.post('/api/create-payment', optionalAuth, async (req, res) => {
                     provider: 'manual',
                     internalOrderId: generatedOrderId,
                     amount: finalPrice,
+                    upiDiscountAmount,
                     message: 'Pending manual verification'
                 });
             }
@@ -11439,8 +12207,13 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
             } catch (err) {
                 console.error("Server side recalculation error:", err);
             }
-        } else {
-            const amountCandidate = orderDetails?.price ?? orderDetails?.amount ?? 0;
+        }
+        const verifyIsSelfSplit = (req.body.isCustomSplit === true || req.body.isCustomSplit === 'true' || orderDetails?.isCustomSplit === true || orderDetails?.isCustomSplit === 'true')
+            && orderType === 'agency';
+        if (orderType !== 'smm') {
+            const amountCandidate = verifyIsSelfSplit
+                ? (orderDetails?.baseAmount ?? req.body.baseAmount ?? orderDetails?.splitTotalAmount ?? req.body.splitTotalAmount ?? orderDetails?.price ?? orderDetails?.amount ?? 0)
+                : (orderDetails?.price ?? orderDetails?.amount ?? 0);
             if (typeof amountCandidate === 'number') {
                 normalizedOrderAmount = Number.isFinite(amountCandidate) ? amountCandidate : 0;
             } else if (typeof amountCandidate === 'string') {
@@ -11515,48 +12288,117 @@ app.all('/api/verify-payment', optionalAuth, async (req, res) => {
         const remainingRunsVal = isDripActive ? runsVal : 0;
         const nextRunTimestamp = isDripActive ? new Date() : null;
 
-        const newOrder = new Order({
-            orderId: "#ORD-" + Math.floor(100000 + Math.random() * 900000),
-            paymentId: razorpay_payment_id,
-            paymentStatus: 'Paid',
-            workStatus: 'Work Pending',
-            status: 'Work Pending',
-            userId: resolvedUserId,
-            ...(orderDetails && typeof orderDetails === 'object' ? orderDetails : {}),
-            customerName: (orderDetails && (orderDetails.customerName || orderDetails.name)) || req.body.name || 'Guest User',
-            email: (orderDetails?.email || req.body.email || '').toLowerCase().trim(),
-            phone: orderDetails?.phone || req.body.phone || '',
-            package: orderDetails?.package || selectedVariantName || (orderType === 'smm' ? 'SMM Service' : 'Service Package'),
-            price: orderDetails?.price || (currency === 'USD' ? `$${normalizedOrderAmount}` : `₹${normalizedOrderAmount}`),
-            orderAmount: normalizedOrderAmount,
-            orderItems: resolvedOrderItems,
-            orderType: orderType,
-            serviceId: resolvedServiceId,
-            quantity: resolvedQuantity,
-            targetLink: resolvedTargetLink,
-            instaLink: resolvedTargetLink || orderDetails?.instaLink || '', // backward compatibility
-            selectedVariantName: selectedVariantName,
-            selectedVariantId: selectedVariantId,
-            selectedCountry: selectedCountry,
-            selectedQuality: selectedQuality,
-            selectedSpeed: selectedSpeed,
-            selectedRefill: selectedRefill,
-            selectedVariantBasePrice: selectedVariantBasePrice,
-            selectedVariantDiscountPercent: selectedVariantDiscountPercent,
-            selectedVariantDiscountAmount: selectedVariantDiscountAmount,
-            selectedVariantEffectivePrice: selectedVariantEffectivePrice,
-            isDripFeed: isDripActive,
-            runs: runsVal,
-            interval: intervalMins,
-            quantityPerRun: qtyPerRun,
-            remainingRuns: remainingRunsVal,
-            nextRunAt: nextRunTimestamp,
-            extraInput: req.body.extraInput || orderDetails?.extraInput || '',
-            extraInputType: req.body.extraInputType || orderDetails?.extraInputType || 'none',
-            date: new Date().toLocaleString()
-        });
+        const incomingDealToken = String(req.body.dealToken || orderDetails?.dealToken || '').trim().toUpperCase();
+        const incomingDealPayMode = String(req.body.dealPayMode || orderDetails?.dealPayMode || 'advance').trim().toLowerCase();
+        const incomingDealPayAmount = req.body.dealPayAmount ?? orderDetails?.dealPayAmount ?? null;
+        let verifiedDealDoc = null;
+        let verifiedDealState = null;
 
-        try { if (mongoose.connection.readyState === 1) await newOrder.save(); } catch (e) { }
+        if (incomingDealToken && orderType === 'agency') {
+            verifiedDealDoc = await CustomDeal.findOne({ token: incomingDealToken });
+            if (verifiedDealDoc) {
+                verifiedDealState = resolveDealInstallment(verifiedDealDoc, {
+                    payMode: incomingDealPayMode,
+                    customAmount: incomingDealPayAmount
+                });
+                normalizedOrderAmount = verifiedDealState.payable;
+            }
+        } else if (verifyIsSelfSplit && normalizedOrderAmount > 1) {
+            const verifyProjectTotal = Number(normalizedOrderAmount.toFixed(2));
+            const verifyCustomPay = Number(req.body.customPayAmount ?? orderDetails?.customPayAmount ?? 0);
+            if (Number.isFinite(verifyCustomPay) && verifyCustomPay >= 1 && verifyCustomPay < verifyProjectTotal) {
+                const cleanCustomPay = Number(verifyCustomPay.toFixed(2));
+                verifiedDealDoc = await createUniqueCustomDeal({
+                    title: orderDetails?.package || 'Custom Split Order',
+                    clientName: (orderDetails && (orderDetails.customerName || orderDetails.name)) || req.body.name || 'Guest User',
+                    clientEmail: orderDetails?.email || req.body.email || '',
+                    clientPhone: orderDetails?.phone || req.body.phone || '',
+                    notes: 'Client Checkout Custom Split',
+                    totalAmount: verifyProjectTotal,
+                    advanceAmount: cleanCustomPay,
+                    currency: req.body.currency || orderDetails?.currency || 'INR',
+                    createdBy: 'Client Self-Split'
+                });
+                verifiedDealState = {
+                    payable: cleanCustomPay,
+                    stage: 'advance',
+                    label: 'Advance Booking Payment'
+                };
+                normalizedOrderAmount = cleanCustomPay;
+            }
+        }
+
+        let newOrder = null;
+        if (verifiedDealDoc && verifiedDealState) {
+            const settlement = await applyDealInstallmentSettlement({
+                deal: verifiedDealDoc,
+                installmentAmount: normalizedOrderAmount,
+                paymentMethod: activeProvider === 'razorpay' ? 'Razorpay' : activeProvider.toUpperCase(),
+                paymentId: razorpay_payment_id,
+                label: verifiedDealState.label,
+                stage: verifiedDealState.stage,
+                orderPayload: {
+                    orderId: "#ORD-" + Math.floor(100000 + Math.random() * 900000),
+                    workStatus: 'Work Pending',
+                    status: 'Work Pending',
+                    userId: resolvedUserId,
+                    ...(orderDetails && typeof orderDetails === 'object' ? orderDetails : {}),
+                    customerName: (orderDetails && (orderDetails.customerName || orderDetails.name)) || req.body.name || verifiedDealDoc.clientName || 'Guest User',
+                    email: (orderDetails?.email || req.body.email || verifiedDealDoc.clientEmail || '').toLowerCase().trim(),
+                    phone: orderDetails?.phone || req.body.phone || verifiedDealDoc.clientPhone || '',
+                    package: verifiedDealDoc.title,
+                    orderItems: resolvedOrderItems,
+                    orderType: 'agency',
+                    targetLink: resolvedTargetLink,
+                    instaLink: resolvedTargetLink || orderDetails?.instaLink || '',
+                    date: new Date().toLocaleString()
+                }
+            });
+            newOrder = settlement?.order;
+        } else {
+            newOrder = new Order({
+                orderId: "#ORD-" + Math.floor(100000 + Math.random() * 900000),
+                paymentId: razorpay_payment_id,
+                paymentStatus: 'Paid',
+                workStatus: 'Work Pending',
+                status: 'Work Pending',
+                userId: resolvedUserId,
+                ...(orderDetails && typeof orderDetails === 'object' ? orderDetails : {}),
+                customerName: (orderDetails && (orderDetails.customerName || orderDetails.name)) || req.body.name || 'Guest User',
+                email: (orderDetails?.email || req.body.email || '').toLowerCase().trim(),
+                phone: orderDetails?.phone || req.body.phone || '',
+                package: orderDetails?.package || selectedVariantName || (orderType === 'smm' ? 'SMM Service' : 'Service Package'),
+                price: orderDetails?.price || (currency === 'USD' ? `$${normalizedOrderAmount}` : `₹${normalizedOrderAmount}`),
+                orderAmount: normalizedOrderAmount,
+                orderItems: resolvedOrderItems,
+                orderType: orderType,
+                serviceId: resolvedServiceId,
+                quantity: resolvedQuantity,
+                targetLink: resolvedTargetLink,
+                instaLink: resolvedTargetLink || orderDetails?.instaLink || '', // backward compatibility
+                selectedVariantName: selectedVariantName,
+                selectedVariantId: selectedVariantId,
+                selectedCountry: selectedCountry,
+                selectedQuality: selectedQuality,
+                selectedSpeed: selectedSpeed,
+                selectedRefill: selectedRefill,
+                selectedVariantBasePrice: selectedVariantBasePrice,
+                selectedVariantDiscountPercent: selectedVariantDiscountPercent,
+                selectedVariantDiscountAmount: selectedVariantDiscountAmount,
+                selectedVariantEffectivePrice: selectedVariantEffectivePrice,
+                isDripFeed: isDripActive,
+                runs: runsVal,
+                interval: intervalMins,
+                quantityPerRun: qtyPerRun,
+                remainingRuns: remainingRunsVal,
+                nextRunAt: nextRunTimestamp,
+                extraInput: req.body.extraInput || orderDetails?.extraInput || '',
+                extraInputType: req.body.extraInputType || orderDetails?.extraInputType || 'none',
+                date: new Date().toLocaleString()
+            });
+
+            try { if (mongoose.connection.readyState === 1) await newOrder.save(); } catch (e) { }
+        }
 
         if (orderType === 'wallet_topup') {
             const user = await User.findById(resolvedUserId);
@@ -12005,6 +12847,15 @@ app.post('/api/checkout/wallet', checkAuth, async (req, res) => {
         let selectedVariantDiscountAmount = 0;
         let selectedVariantEffectivePrice = 0;
 
+        const incomingDealToken = String(req.body.dealToken || orderDetails?.dealToken || '').trim().toUpperCase();
+        const incomingDealPayMode = String(req.body.dealPayMode || orderDetails?.dealPayMode || 'advance').trim().toLowerCase();
+        const incomingDealPayAmount = req.body.dealPayAmount ?? orderDetails?.dealPayAmount ?? null;
+        const walletIsSelfSplit = req.body.isCustomSplit === true || req.body.isCustomSplit === 'true' || orderDetails?.isCustomSplit === true || orderDetails?.isCustomSplit === 'true';
+        const walletCustomPayAmount = Number(req.body.customPayAmount ?? orderDetails?.customPayAmount ?? 0);
+        let walletSelfSplitMeta = null;
+        let walletDealDoc = null;
+        let walletDealState = null;
+
         if (isSmm || orderDetails?.isSmm || incomingOrderType === 'smm' || orderDetails?.orderType === 'smm') {
             orderType = 'smm';
             resolvedQuantity = Number(quantity || orderDetails?.quantity || 0);
@@ -12047,8 +12898,19 @@ app.post('/api/checkout/wallet', checkAuth, async (req, res) => {
             if (!Number.isFinite(finalChargeAmount) || finalChargeAmount <= 0) {
                 return res.status(400).json({ success: false, error: 'Invalid SMM variant price.' });
             }
+        } else if (incomingDealToken) {
+            walletDealDoc = await CustomDeal.findOne({ token: incomingDealToken });
+            walletDealState = resolveDealInstallment(walletDealDoc, {
+                payMode: incomingDealPayMode,
+                customAmount: incomingDealPayAmount
+            });
+            finalChargeAmount = walletDealState.payable;
         } else if (isNaN(finalChargeAmount) || finalChargeAmount <= 0) {
             return res.status(400).json({ success: false, error: 'Invalid checkout amount.' });
+        }
+
+        if (orderType !== 'smm') {
+            return res.status(403).json({ success: false, error: 'Wallet payment is only available for SMM orders.' });
         }
 
         // Fetch User and check wallet balance
@@ -12075,6 +12937,17 @@ app.post('/api/checkout/wallet', checkAuth, async (req, res) => {
                 orderDetails.couponDiscountAmount = appliedCouponPricing.discountAmount;
                 orderDetails.couponFinalTotal = appliedCouponPricing.finalTotal;
                 orderDetails.couponModule = appliedCouponPricing.module;
+            }
+        } else if (!walletDealDoc && walletIsSelfSplit && orderType === 'agency' && Number.isFinite(numericBaseAmount) && numericBaseAmount > 1) {
+            finalChargeAmount = numericBaseAmount;
+        }
+
+        if (!walletDealDoc && walletIsSelfSplit && orderType === 'agency' && finalChargeAmount > 1) {
+            if (Number.isFinite(walletCustomPayAmount) && walletCustomPayAmount >= 1 && walletCustomPayAmount < finalChargeAmount) {
+                const projectTot = Number(finalChargeAmount.toFixed(2));
+                const advAmt = Number(walletCustomPayAmount.toFixed(2));
+                walletSelfSplitMeta = { projectTotal: projectTot, advanceAmount: advAmt };
+                finalChargeAmount = advAmt;
             }
         }
 
@@ -12151,9 +13024,11 @@ app.post('/api/checkout/wallet', checkAuth, async (req, res) => {
         const remainingRunsVal = isDripActive ? runsVal : 0;
         const nextRunTimestamp = isDripActive ? new Date() : null;
 
-        // Create transaction history document first to get its unique _id
-        const packageName = orderDetails?.package || 'Service Package';
-        let txnDescription = `Purchased ${packageName} (Order ${generatedOrderId})`;
+        const targetOrderIdForTxn = (walletDealDoc && walletDealDoc.linkedOrderId) ? walletDealDoc.linkedOrderId : generatedOrderId;
+        const packageName = walletDealDoc ? walletDealDoc.title : (orderDetails?.package || 'Service Package');
+        let txnDescription = walletDealDoc
+            ? `${walletDealState?.label || 'Deal Payment'} for ${packageName} (Order ${targetOrderIdForTxn})`
+            : `Purchased ${packageName} (Order ${generatedOrderId})`;
         if (orderType === 'smm') {
             const detailParts = [selectedVariantName, selectedCountry, selectedSpeed].filter(Boolean);
             if (detailParts.length) {
@@ -12171,49 +13046,97 @@ app.post('/api/checkout/wallet', checkAuth, async (req, res) => {
         transaction.transactionId = finalTxnId;
         await transaction.save();
 
-        const newOrder = new Order({
-            orderId: generatedOrderId,
-            paymentId: finalTxnId,
-            paymentStatus: 'Paid via Wallet',
-            workStatus: 'Work Pending',
-            status: 'Work Pending',
-            userId: user._id,
-            ...(orderDetails && typeof orderDetails === 'object' ? orderDetails : {}),
-            customerName: (orderDetails && (orderDetails.customerName || orderDetails.name)) || user.name || 'Valued Customer',
-            email: (orderDetails?.email || user.email || '').toLowerCase().trim(),
-            phone: orderDetails?.phone || user.phone || '',
-            package: orderDetails?.package || selectedVariantName || (orderType === 'smm' ? 'SMM Service' : 'Service Package'),
-            price: orderDetails?.price || (orderDetails?.currency === 'USD' ? `$${finalChargeAmount}` : `₹${finalChargeAmount}`),
-            orderAmount: finalChargeAmount,
-            orderItems: resolvedOrderItems,
-            orderType: orderType,
-            serviceId: resolvedServiceId,
-            quantity: resolvedQuantity,
-            targetLink: resolvedTargetLink,
-            instaLink: resolvedTargetLink || orderDetails?.instaLink || '', // backward compatibility
-            selectedVariantName: selectedVariantName,
-            selectedVariantId: selectedVariantId,
-            selectedCountry: selectedCountry,
-            selectedQuality: selectedQuality,
-            selectedSpeed: selectedSpeed,
-            selectedRefill: selectedRefill,
-            selectedVariantBasePrice: selectedVariantBasePrice,
-            selectedVariantDiscountPercent: selectedVariantDiscountPercent,
-            selectedVariantDiscountAmount: selectedVariantDiscountAmount,
-            selectedVariantEffectivePrice: selectedVariantEffectivePrice,
-            isDripFeed: isDripActive,
-            runs: runsVal,
-            interval: intervalMins,
-            quantityPerRun: qtyPerRun,
-            remainingRuns: remainingRunsVal,
-            nextRunAt: nextRunTimestamp,
-            extraInput: req.body.extraInput || orderDetails?.extraInput || '',
-            extraInputType: req.body.extraInputType || orderDetails?.extraInputType || 'none',
-            date: new Date().toLocaleString()
-        });
+        if (!walletDealDoc && walletSelfSplitMeta) {
+            walletDealDoc = await createUniqueCustomDeal({
+                title: orderDetails?.package || 'Custom Split Order',
+                clientName: (orderDetails && (orderDetails.customerName || orderDetails.name)) || user.name || 'Valued Customer',
+                clientEmail: orderDetails?.email || user.email || '',
+                clientPhone: orderDetails?.phone || user.phone || '',
+                notes: 'Client Checkout Custom Split (Wallet)',
+                totalAmount: walletSelfSplitMeta.projectTotal,
+                advanceAmount: walletSelfSplitMeta.advanceAmount,
+                currency: orderDetails?.currency || req.body.currency || 'INR',
+                createdBy: 'Client Self-Split'
+            });
+            walletDealState = {
+                payable: walletSelfSplitMeta.advanceAmount,
+                stage: 'advance',
+                label: 'Advance Booking Payment'
+            };
+        }
 
-        if (mongoose.connection.readyState === 1) {
-            await newOrder.save();
+        let newOrder = null;
+        if (walletDealDoc && walletDealState) {
+            const settlement = await applyDealInstallmentSettlement({
+                deal: walletDealDoc,
+                installmentAmount: finalChargeAmount,
+                paymentMethod: 'Wallet',
+                paymentId: finalTxnId,
+                label: walletDealState.label,
+                stage: walletDealState.stage,
+                orderPayload: {
+                    orderId: generatedOrderId,
+                    workStatus: 'Work Pending',
+                    status: 'Work Pending',
+                    userId: user._id,
+                    ...(orderDetails && typeof orderDetails === 'object' ? orderDetails : {}),
+                    customerName: (orderDetails && (orderDetails.customerName || orderDetails.name)) || user.name || walletDealDoc.clientName || 'Valued Customer',
+                    email: (orderDetails?.email || user.email || walletDealDoc.clientEmail || '').toLowerCase().trim(),
+                    phone: orderDetails?.phone || user.phone || walletDealDoc.clientPhone || '',
+                    package: walletDealDoc.title,
+                    orderItems: resolvedOrderItems,
+                    orderType: 'agency',
+                    targetLink: resolvedTargetLink,
+                    instaLink: resolvedTargetLink || orderDetails?.instaLink || '',
+                    date: new Date().toLocaleString()
+                }
+            });
+            newOrder = settlement?.order;
+        } else {
+            newOrder = new Order({
+                orderId: generatedOrderId,
+                paymentId: finalTxnId,
+                paymentStatus: 'Paid via Wallet',
+                workStatus: 'Work Pending',
+                status: 'Work Pending',
+                userId: user._id,
+                ...(orderDetails && typeof orderDetails === 'object' ? orderDetails : {}),
+                customerName: (orderDetails && (orderDetails.customerName || orderDetails.name)) || user.name || 'Valued Customer',
+                email: (orderDetails?.email || user.email || '').toLowerCase().trim(),
+                phone: orderDetails?.phone || user.phone || '',
+                package: orderDetails?.package || selectedVariantName || (orderType === 'smm' ? 'SMM Service' : 'Service Package'),
+                price: orderDetails?.price || (orderDetails?.currency === 'USD' ? `$${finalChargeAmount}` : `₹${finalChargeAmount}`),
+                orderAmount: finalChargeAmount,
+                orderItems: resolvedOrderItems,
+                orderType: orderType,
+                serviceId: resolvedServiceId,
+                quantity: resolvedQuantity,
+                targetLink: resolvedTargetLink,
+                instaLink: resolvedTargetLink || orderDetails?.instaLink || '', // backward compatibility
+                selectedVariantName: selectedVariantName,
+                selectedVariantId: selectedVariantId,
+                selectedCountry: selectedCountry,
+                selectedQuality: selectedQuality,
+                selectedSpeed: selectedSpeed,
+                selectedRefill: selectedRefill,
+                selectedVariantBasePrice: selectedVariantBasePrice,
+                selectedVariantDiscountPercent: selectedVariantDiscountPercent,
+                selectedVariantDiscountAmount: selectedVariantDiscountAmount,
+                selectedVariantEffectivePrice: selectedVariantEffectivePrice,
+                isDripFeed: isDripActive,
+                runs: runsVal,
+                interval: intervalMins,
+                quantityPerRun: qtyPerRun,
+                remainingRuns: remainingRunsVal,
+                nextRunAt: nextRunTimestamp,
+                extraInput: req.body.extraInput || orderDetails?.extraInput || '',
+                extraInputType: req.body.extraInputType || orderDetails?.extraInputType || 'none',
+                date: new Date().toLocaleString()
+            });
+
+            if (mongoose.connection.readyState === 1) {
+                await newOrder.save();
+            }
         }
 
         if (normalizeCouponCode(orderDetails?.couponCode)) {
@@ -17190,10 +18113,13 @@ function resolveFinanceOrderAmount(order) {
 }
 
 function getFinanceNetOrderRevenue(order) {
-    if (!order || !isOrderPaymentPaid(order.paymentStatus)) return 0;
+    if (!order) return 0;
+    const payStatusLower = String(order.paymentStatus || '').trim().toLowerCase();
+    const isPartiallyPaid = ['partially paid', 'balance verification'].includes(payStatusLower) && Number(order.paidAmount || 0) > 0;
+    if (!isPartiallyPaid && !isOrderPaymentPaid(order.paymentStatus)) return 0;
     const workLower = String(order.workStatus || order.status || '').trim().toLowerCase();
     if (['cancelled', 'canceled', 'refunded'].includes(workLower)) return 0;
-    const gross = resolveFinanceOrderAmount(order);
+    const gross = isPartiallyPaid ? Number(order.paidAmount || 0) : resolveFinanceOrderAmount(order);
     if (gross <= 0) return 0;
     if (String(order.refundStatus || '').toLowerCase() === 'refunded' || order.partialRefundCredited) {
         if (workLower === 'partial' && Number(order.partialRefundAmount || 0) > 0) {
@@ -17211,7 +18137,7 @@ async function buildFinanceDashboardPayload({ year, month }) {
     const selectedMonth = selectedMonthRaw === 'all' ? 0 : parsePositiveInt(selectedMonthRaw, 0);
 
     const [orders, staffRows, paidPayouts, expenses, financeTransactions] = await Promise.all([
-        Order.find({ orderType: { $ne: 'wallet_topup' } }, 'orderId orderType customerName package orderAmount finalAmount amount value price paymentStatus workStatus status refundStatus partialRefundAmount partialRefundCredited createdAt date').lean(),
+        Order.find({ orderType: { $ne: 'wallet_topup' } }, 'orderId orderType customerName package orderAmount finalAmount amount value price paidAmount totalProjectAmount remainingAmount paymentStatus workStatus status refundStatus partialRefundAmount partialRefundCredited createdAt date').lean(),
         Staff.find({}, 'pendingPayout').lean(),
         Payout.find({ status: 'Paid' }).lean(),
         Expense.find().lean(),

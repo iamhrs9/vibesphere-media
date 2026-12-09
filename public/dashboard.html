@@ -1232,7 +1232,7 @@
     </script>
     <script src="/js/ga-events.js" defer></script>
     <link rel="stylesheet" href="/css/vibe-theme.css?v=11">
-    <link rel="stylesheet" href="/css/portals-theme.css?v=2">
+    <link rel="stylesheet" href="/css/portals-theme.css?v=3">
 </head>
 
 <body class="vibe-portal-dashboard">
@@ -3335,16 +3335,26 @@
                                     </div>`;
                                 }
 
-                                const displayPrice = order.price || (order.finalAmount ? '₹' + order.finalAmount : (order.orderAmount ? '₹' + order.orderAmount : '₹0'));
+                                const totalProjAmt = Number(order.totalProjectAmount || 0);
+                                const paidAmt = Number(order.paidAmount !== undefined && order.paidAmount !== null ? order.paidAmount : (totalProjAmt > 0 ? (order.orderAmount || order.finalAmount || 0) : 0));
+                                const remAmt = Number(order.remainingAmount !== undefined && order.remainingAmount !== null ? order.remainingAmount : (totalProjAmt > 0 ? Math.max(0, totalProjAmt - paidAmt) : 0));
+                                const displayPrice = totalProjAmt > 0
+                                    ? ('₹' + totalProjAmt.toLocaleString('en-IN'))
+                                    : (order.price || (order.finalAmount ? '₹' + order.finalAmount : (order.orderAmount ? '₹' + order.orderAmount : '₹0')));
                                 const payStatusStr = String(order.paymentStatus || '');
                                 const isPendingVerification = /^pending\s*verification$/i.test(payStatusStr.trim());
+                                const isBalanceVerification = /^balance\s*verification$/i.test(payStatusStr.trim());
+                                const isPartiallyPaid = /^partially\s*paid$/i.test(payStatusStr.trim()) || (totalProjAmt > 0 && remAmt > 0 && !isPendingVerification && !isBalanceVerification);
+                                const isAnyVerification = isPendingVerification || isBalanceVerification;
                                 const isPaymentFailed = /^(?:failed|rejected)$/i.test(payStatusStr.trim());
                                 const displayStatus = isCancelledOrder
                                     ? 'Cancelled'
                                     : (isPendingVerification
                                         ? 'Payment Verifying'
-                                        : (isPartialOrder ? 'Partial' : (isCompletedOrder ? (isSmm ? 'Completed' : 'Done') : (order.workStatus || order.status || 'Pending'))));
-                                const badgeClass = displayStatus === 'Completed' ? 'Done' : (isPendingVerification ? 'Pending' : displayStatus);
+                                        : (isBalanceVerification
+                                            ? 'Balance Verifying'
+                                            : (isPartialOrder ? 'Partial' : (isCompletedOrder ? (isSmm ? 'Completed' : 'Done') : (order.workStatus || order.status || 'Pending')))));
+                                const badgeClass = displayStatus === 'Completed' ? 'Done' : (isAnyVerification ? 'Pending' : displayStatus);
                                 const safeReasonText = escapeDashText(order.cancelReason || '');
                                 const isRefundCompleted = order.refundStatus === 'Refunded' || order.partialRefundCredited === true;
                                 const refundAmtDisp = Number(order.partialRefundAmount || order.orderAmount || 0).toFixed(2);
@@ -3369,20 +3379,54 @@
                                             ? `<div class="order-partial-reason-box"><i class="ri-pie-chart-2-line" style="vertical-align:middle;margin-right:4px;"></i><strong>Partial Update:</strong> ${safeReasonText || 'This order was partially delivered and remaining undelivered units are eligible for a refund. Contact support if not already credited to your wallet.'}${refundBannerSub}</div>`
                                             : ''));
 
-                                const pendingVerificationBanner = isPendingVerification
-                                    ? `<div style="margin:10px 0 4px;padding:11px 14px;border-radius:12px;background:rgba(255,251,235,0.94);border:1px solid #fde68a;color:#92400e;font-size:0.82rem;line-height:1.45;">
-                                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;">
-                                                <span>⏳ Manual Payment Under Verification</span>
-                                                <span style="font-size:0.74rem;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#92400e;">Usually verified in 15–60 mins</span>
+                                const pendingUtr = isBalanceVerification ? (order.pendingBalancePayment?.utr || '') : (order.paymentId || '');
+                                const pendingProof = isBalanceVerification ? (order.pendingBalancePayment?.screenshotUrl || '') : (order.manualPaymentProof || '');
+                                const pendingBalAmtTxt = isBalanceVerification && Number(order.pendingBalancePayment?.amount || 0) > 0
+                                    ? ` (₹${Number(order.pendingBalancePayment.amount).toLocaleString('en-IN')})`
+                                    : '';
+                                const pendingVerificationBanner = isAnyVerification
+                                    ? `<div class="dash-verify-banner">
+                                            <div class="dash-verify-banner-top">
+                                                <span>⏳ ${isBalanceVerification ? `Balance Payment Under Verification${pendingBalAmtTxt}` : 'Manual Payment Under Verification'}</span>
+                                                <span class="dash-verify-badge">Usually verified in 15–60 mins</span>
                                             </div>
-                                            <div style="margin-top:5px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-weight:600;">
-                                                ${order.paymentId ? `<span>UTR / Ref: <code style="background:rgba(255,255,255,0.85);padding:2px 7px;border-radius:6px;color:#78350f;">${escapeDashText(order.paymentId)}</code></span>` : ''}
-                                                ${order.manualPaymentProof ? `<a href="${escapeDashText(order.manualPaymentProof)}" target="_blank" rel="noopener" style="color:#2563eb;font-weight:700;text-decoration:none;">View Submitted Proof ↗</a>` : ''}
+                                            <div class="dash-verify-meta">
+                                                ${pendingUtr ? `<span>UTR / Ref: <code class="dash-verify-code">${escapeDashText(pendingUtr)}</code></span>` : ''}
+                                                ${pendingProof ? `<a href="${escapeDashText(pendingProof)}" target="_blank" rel="noopener" class="dash-verify-proof-link">View Submitted Proof ↗</a>` : ''}
                                             </div>
                                        </div>`
                                     : '';
 
-                                const isPaidOrder = /^(?:paid(?:\b.*)?|completed)$/i.test(String(order.paymentStatus || (String(order.status || '').toLowerCase() === 'pending' ? 'Pending' : 'Paid')).trim());
+                                const paymentHistoryArr = Array.isArray(order.paymentHistory) ? order.paymentHistory : [];
+                                const hasSplitTracker = totalProjAmt > 0 && (remAmt > 0 || paymentHistoryArr.length > 0);
+                                const splitPct = totalProjAmt > 0 ? Math.min(100, Math.max(0, Math.round((paidAmt / totalProjAmt) * 100))) : 100;
+                                const canPayRemainingBalance = remAmt > 0 && Boolean(order.dealToken) && !isPendingVerification && !isBalanceVerification && !isCancelledOrder && !isPaymentFailed;
+                                const payBalanceHref = order.dealToken ? `/checkout?deal=${encodeURIComponent(order.dealToken)}` : '';
+                                const splitPricePillHtml = (totalProjAmt > 0 && !isCancelledOrder)
+                                    ? (remAmt > 0
+                                        ? `<div class="dash-split-price-pill is-due">Paid ₹${paidAmt.toLocaleString('en-IN')} • Due ₹${remAmt.toLocaleString('en-IN')}</div>`
+                                        : `<div class="dash-split-price-pill is-settled">✅ Paid in Full (₹${totalProjAmt.toLocaleString('en-IN')})</div>`)
+                                    : '';
+                                const splitHistoryHtml = paymentHistoryArr.length > 0
+                                    ? `<div class="dash-split-history">${paymentHistoryArr.map((h) => `<span class="dash-split-chip">✓ ₹${Number(h.amount || 0).toLocaleString('en-IN')} • ${escapeDashText(h.stage || h.method || 'Paid')}${h.paidAt ? ` (${new Date(h.paidAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })})` : ''}</span>`).join('')}</div>`
+                                    : '';
+                                const splitPaymentBanner = (hasSplitTracker && !isCancelledOrder && !isPendingVerification)
+                                    ? `<div class="dash-split-summary-box ${remAmt > 0 ? 'is-due' : 'is-settled'}">
+                                            <div class="dash-split-summary-top">
+                                                <span class="dash-split-summary-title">💳 Split Payment Summary (${splitPct}%)</span>
+                                                <span class="dash-split-summary-meta ${remAmt > 0 ? 'is-due' : 'is-settled'}">Paid ₹${paidAmt.toLocaleString('en-IN')} / ₹${totalProjAmt.toLocaleString('en-IN')}${remAmt > 0 ? ` • Remaining ₹${remAmt.toLocaleString('en-IN')}` : ' • Fully Settled'}</span>
+                                            </div>
+                                            <div class="dash-split-track">
+                                                <div class="dash-split-fill ${remAmt > 0 ? 'is-due' : 'is-settled'}" style="width:${splitPct}%;"></div>
+                                            </div>
+                                            ${splitHistoryHtml}
+                                       </div>`
+                                    : '';
+                                const payBalanceButtonHtml = canPayRemainingBalance
+                                    ? `<a href="${payBalanceHref}" class="btn-doc btn-pay-balance"><i class="ri-bank-card-line"></i> Pay Balance (₹${remAmt.toLocaleString('en-IN')})</a>`
+                                    : '';
+
+                                const isPaidOrder = /^(?:paid(?:\b.*)?|completed|partially\s*paid|balance\s*verification)$/i.test(String(order.paymentStatus || (String(order.status || '').toLowerCase() === 'pending' ? 'Pending' : 'Paid')).trim());
                                 const rawDeliveredVal = (order.deliveredQuantity !== undefined && order.deliveredQuantity !== null && Number(order.deliveredQuantity) > 0)
                                     ? Number(order.deliveredQuantity)
                                     : ((order.providerRemains !== undefined && order.providerRemains !== null && qtyNum > 0)
@@ -3433,6 +3477,7 @@
                             </div>
                             <div style="text-align: right;">
                                 <div class="price-tag">${escapeDashText(displayPrice)}</div>
+                                ${splitPricePillHtml}
                                 <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;align-items:center;">
                                     <span class="status ${badgeClass}" style="display: inline-block; margin-top: 5px;">${escapeDashText(displayStatus)}</span>
                                     ${refundBadgeHtml}
@@ -3441,6 +3486,7 @@
                         </div>
 
                         ${pendingVerificationBanner}
+                        ${splitPaymentBanner}
                         ${cancelReasonBlock}
                         ${smmProgressHtml}
                         <div id="refillNotice_${String(order.orderId || '').replace(/[^a-zA-Z0-9_-]/g, '_')}" style="display:none;margin:10px 0 4px;padding:10px 13px;border-radius:12px;background:rgba(255,251,235,0.92);border:1px solid #fde68a;color:#92400e;font-size:0.83rem;font-weight:600;line-height:1.45;"></div>
@@ -3466,6 +3512,7 @@
                         </div>`}
 
                         <div class="action-buttons" style="margin-top: 20px; border-top: 1px dashed rgba(203, 213, 225, 0.8); padding-top: 14px;">
+                            ${payBalanceButtonHtml}
                             ${liveSyncButtonHtml}
                             ${refillButtonHtml}
                             <a href="/api/download-invoice/${safeOrderId}" target="_blank" class="btn-doc btn-invoice">
