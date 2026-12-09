@@ -5,12 +5,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Staff Dashboard | VibeSphere Media</title>
+    <link rel="icon" type="image/png" href="/assets/images/New%20favicon%20light.png">
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('vibeTheme') === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (_) {}
+        })();
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdn.jsdelivr.net/npm/remixicon@2.5.0/fonts/remixicon.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@500;600;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <style>
@@ -2233,9 +2243,11 @@
         }
     </style>
     <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" href="/css/vibe-theme.css?v=10">
+    <link rel="stylesheet" href="/css/portals-theme.css?v=2">
 </head>
 
-<body class="staff-dashboard-bg h-screen overflow-hidden">
+<body class="staff-dashboard-bg h-screen overflow-hidden" data-no-theme-dock="true">
 
     <div class="dashboard-container h-screen w-full flex overflow-hidden" style="display: none;">
         <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden"
@@ -2243,7 +2255,7 @@
         <aside id="staffSidebar"
             class="sidebar fixed inset-y-0 left-0 z-50 w-64 h-full flex-shrink-0 overflow-y-auto transform -translate-x-full lg:relative lg:translate-x-0 transition duration-300 ease-in-out bg-white">
             <div class="sidebar-logo">
-                <h2>VibeSphere<span>.</span></h2>
+                <img src="/assets/images/new%20logo%20light.png" alt="VibeSphere Media" data-theme-logo style="height:54px; width:auto; object-fit:contain; margin-bottom:8px; display:block;">
                 <p>Commission Staff Console</p>
             </div>
             <ul class="sidebar-menu">
@@ -2286,10 +2298,15 @@
                         <span class="attendance-chip">Loading attendance...</span>
                     </div>
 
+                    <button type="button" class="vibe-portal-theme-btn" data-portal-theme-toggle aria-label="Toggle color theme">
+                        <i data-theme-icon class="ri-moon-line"></i>
+                        <span data-theme-text>Dark</span>
+                    </button>
+
                     <div class="header-profile relative">
                         <button type="button" class="profile-trigger" onclick="toggleProfileMenu()" aria-label="Open profile menu">
                             <img id="headerProfileImg" class="profile-circle"
-                                style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 1.5px solid rgba(125, 95, 255, 0.55); padding: 0;"
+                                style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--line-strong, rgba(121, 11, 19, 0.35)); padding: 0;"
                                 src="">
                         </button>
                         <div id="profileDropdown" class="hidden absolute right-0 top-full mt-2 w-48 bg-white rounded-xl shadow-xl border border-gray-100 z-[100] py-2">
@@ -3092,25 +3109,25 @@
             </div>
             <div id="view-chat" class="tab-content" style="display: none; height: 85vh;">
                 <section class="task-section"
-                    style="height: 100%; display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 12px; background: #f8fafc;">
+                    style="height: 100%; display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 12px; background: var(--bg-base, #FFF0DC);">
                     <div
-                        style="background: #ffffff; padding: 15px 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
-                        <h2 style="margin: 0; font-size: 18px; color: #1e293b;"><i class="ri-chat-smile-3-fill"
-                                style="color: #6c63ff;"></i> Agency Global Chat</h2>
+                        style="background: var(--panel-strong, #FFF8EE); padding: 15px 20px; border-bottom: 1px solid var(--line, rgba(121,11,19,0.16)); display: flex; justify-content: space-between; align-items: center;">
+                        <h2 style="margin: 0; font-size: 18px; color: var(--text-primary, #790B13);"><i class="ri-chat-smile-3-fill"
+                                style="color: var(--accent, #790B13);"></i> Agency Global Chat</h2>
                         <span id="chatStatusBadge"
                             style="background: #d1fae5; color: #10b981; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold;">Live
                             🟢</span>
                     </div>
 
                     <div id="staffPinnedBanner"
-                        style="display:none;background:#eff6ff;padding:10px 16px;border-bottom:1px solid #dbeafe;align-items:center;justify-content:space-between;gap:12px;">
+                        style="display:none;background:var(--accent-soft, #F5DEC2);padding:10px 16px;border-bottom:1px solid var(--line, rgba(121,11,19,0.16));align-items:center;justify-content:space-between;gap:12px;">
                         <div style="min-width:0;display:flex;flex-direction:column;gap:4px;">
-                            <strong style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#2563eb;">Pinned Message</strong>
+                            <strong style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-primary, #790B13);">Pinned Message</strong>
                             <span id="staffPinnedBannerText"
-                                style="font-size:13px;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">No pinned message</span>
+                                style="font-size:13px;color:var(--text-secondary, #5C1D22);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">No pinned message</span>
                         </div>
                         <button onclick="scrollToPinnedStaffMessage()"
-                            style="background:#ffffff;border:1px solid #dbeafe;color:#2563eb;border-radius:10px;padding:8px 10px;cursor:pointer;font-weight:700;">Pin</button>
+                            style="background:var(--panel-strong, #FFF8EE);border:1px solid var(--line-strong, rgba(121,11,19,0.28));color:var(--text-primary, #790B13);border-radius:10px;padding:8px 10px;cursor:pointer;font-weight:700;">Pin</button>
                     </div>
 
                     <div id="teamChatMessages"
@@ -3118,7 +3135,7 @@
                     </div>
 
                     <div
-                        style="background: #ffffff; padding: 15px 20px; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 10px; position: relative;">
+                        style="background: var(--panel-strong, #FFF8EE); padding: 15px 20px; border-top: 1px solid var(--line, rgba(121,11,19,0.16)); display: flex; flex-direction: column; gap: 10px; position: relative;">
 
                         <div id="staffChatFilePreview"
                             style="display: none; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; position: relative;">
@@ -3149,7 +3166,7 @@
                                 style="flex: 1; padding: 12px 15px; border: 1px solid #cbd5e1; border-radius: 25px; outline: none; background: #f1f5f9; font-size: 14px;"
                                 onkeypress="if(event.key === 'Enter') sendChatMessage()">
                             <button id="teamSendBtn" onclick="sendChatMessage()"
-                                style="background: #6c63ff; color: white; border: none; width: 45px; height: 45px; border-radius: 50%; cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 20px; transition: 0.3s; flex-shrink: 0;"><i
+                                style="background: var(--vg-cta-bg, #790B13); color: var(--vg-cta-text, #FFF0DC); border: none; width: 45px; height: 45px; border-radius: 50%; cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 20px; transition: 0.3s; flex-shrink: 0;"><i
                                     class="ri-send-plane-fill"></i></button>
                         </div>
                     </div>
@@ -3160,10 +3177,10 @@
             <div id="view-helpdesk" class="tab-content" style="display: none;">
                 <section class="task-section">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-                        <h2 style="margin:0;"><i class="ri-customer-service-2-line" style="color:#6c63ff;"></i> Client
+                        <h2 style="margin:0;"><i class="ri-customer-service-2-line" style="color:var(--accent,#790B13);"></i> Client
                             Helpdesk</h2>
                         <span id="staffTicketCount"
-                            style="background:#e0e7ff;color:#6c63ff;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:bold;">0
+                            style="background:var(--accent-soft,#F5DEC2);color:var(--text-primary,#790B13);padding:5px 12px;border-radius:20px;font-size:12px;font-weight:bold;">0
                             Tickets</span>
                     </div>
                     <div class="task-table-wrapper w-full overflow-x-auto pb-4">
@@ -3186,9 +3203,9 @@
             <!-- 📚 STAFF KNOWLEDGE BASE SECTION -->
             <div id="view-kb" class="tab-content" style="display: none;">
                 <section class="task-section">
-                    <h2 style="margin-bottom:20px;"><i class="ri-book-read-line" style="color:#6c63ff;"></i> Knowledge
+                    <h2 style="margin-bottom:20px;"><i class="ri-book-read-line" style="color:var(--accent,#790B13);"></i> Knowledge
                         Base 📚</h2>
-                    <p style="color:#64748b;margin-bottom:20px;font-size:14px;">Sales Scripts, Pricing PDFs, Important
+                    <p style="color:var(--text-tertiary,#8C4A50);margin-bottom:20px;font-size:14px;">Sales Scripts, Pricing PDFs, Important
                         Links — everything you need to crush your targets! 🚀</p>
                     <div id="staffResourcesList"
                         style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:15px;"></div>
@@ -3199,9 +3216,9 @@
             <div id="view-meetings" class="tab-content" style="display: none;">
                 <section class="task-section">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-                        <h2 style="margin:0;"><i class="ri-vidicon-line" style="color:#6c63ff;"></i> Team Meetings</h2>
+                        <h2 style="margin:0;"><i class="ri-vidicon-line" style="color:var(--accent,#790B13);"></i> Team Meetings</h2>
                         <span id="staffMeetCount"
-                            style="background:#e0e7ff;color:#6c63ff;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:bold;">0
+                            style="background:var(--accent-soft,#F5DEC2);color:var(--text-primary,#790B13);padding:5px 12px;border-radius:20px;font-size:12px;font-weight:bold;">0
                             Meetings</span>
                     </div>
                     <div id="staffMeetingsList"
@@ -3217,7 +3234,7 @@
                 <div
                     style="background: #1e293b; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155;">
                     <h3 style="color: white; margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px;">
-                        <i class="ri-vidicon-fill" style="color: #6c63ff;"></i> Live Meeting
+                        <i class="ri-vidicon-fill" style="color: #FFF0DC;"></i> Live Meeting
                     </h3>
                     <div style="display: flex; gap: 10px;">
                         <button id="staff-jaas-copy-btn" onclick="copyMeetingLink('staff-jaas-copy-btn')"
@@ -5710,14 +5727,14 @@
             const isMe = msg.senderEmail === staffData.email;
             const isAdmin = msg.role === 'Admin';
 
-            let bubbleColor = isMe ? '#6c63ff' : '#ffffff';
-            let textColor = isMe ? '#ffffff' : '#1e293b';
+            let bubbleColor = isMe ? 'var(--vg-cta-bg, #790B13)' : 'var(--panel-strong, #FFF8EE)';
+            let textColor = isMe ? 'var(--vg-cta-text, #FFF0DC)' : 'var(--text-secondary, #5C1D22)';
             let alignSelf = isMe ? 'flex-end' : 'flex-start';
             let borderRadius = isMe ? '15px 15px 0 15px' : '15px 15px 15px 0';
 
             if (isAdmin) {
-                bubbleColor = '#1e293b';
-                textColor = '#ffffff';
+                bubbleColor = '#2D0509';
+                textColor = '#FFF0DC';
                 borderRadius = '15px 15px 15px 0';
                 alignSelf = 'flex-start';
             }
@@ -5770,7 +5787,7 @@
 
             isStaffUploading = true;
             previewContainer.style.display = 'block';
-            previewDiv.innerHTML = `<div style="display:flex;align-items:center;gap:8px;"><div style="width:18px;height:18px;border:3px solid #e2e8f0;border-top:3px solid #6c63ff;border-radius:50%;animation:staffSpin 1s linear infinite;"></div><span style="font-size:13px;color:#475569;">Uploading...</span></div><style>@keyframes staffSpin{to{transform:rotate(360deg)}}</style>`;
+            previewDiv.innerHTML = `<div style="display:flex;align-items:center;gap:8px;"><div style="width:18px;height:18px;border:3px solid var(--accent-soft,#F5DEC2);border-top:3px solid var(--accent,#790B13);border-radius:50%;animation:staffSpin 1s linear infinite;"></div><span style="font-size:13px;color:var(--text-secondary,#5C1D22);">Uploading...</span></div><style>@keyframes staffSpin{to{transform:rotate(360deg)}}</style>`;
 
             try {
                 const formData = new FormData();
@@ -6083,7 +6100,7 @@
                         <td>
                             <div style="display:flex;gap:4px;">
                                 <input type="text" id="sreply-${t._id}" placeholder="Reply..." style="flex:1;padding:5px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
-                                <button onclick="replyStaffTicket('${t._id}')" style="background:#6c63ff;color:white;border:none;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px;">Send</button>
+                                <button onclick="replyStaffTicket('${t._id}')" style="background:var(--vg-cta-bg,#790B13);color:var(--vg-cta-text,#FFF0DC);border:none;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px;">Send</button>
                             </div>
                         </td>
                     </tr>`;
@@ -6133,17 +6150,17 @@
                 data.resources.forEach(r => {
                     const typeIcons = { 'link': '🔗', 'text': '📝', 'pdf': '📄' };
                     const typeBg = { 'link': '#eff6ff', 'text': '#f0fdf4', 'pdf': '#fef3c7' };
-                    const contentHtml = r.type === 'link' ? `<a href="${r.content}" target="_blank" style="color:#6c63ff;text-decoration:none;word-break:break-all;font-size:13px;">🔗 ${r.content}</a>`
-                        : r.type === 'pdf' ? `<a href="${r.content}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;background:#6c63ff;color:white;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;">📥 Download PDF</a>`
-                            : `<p style="font-size:13px;color:#475569;margin:0;white-space:pre-wrap;max-height:120px;overflow-y:auto;">${r.content}</p>`;
+                    const contentHtml = r.type === 'link' ? `<a href="${r.content}" target="_blank" style="color:var(--text-primary,#790B13);text-decoration:none;word-break:break-all;font-size:13px;">🔗 ${r.content}</a>`
+                        : r.type === 'pdf' ? `<a href="${r.content}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;background:var(--vg-cta-bg,#790B13);color:var(--vg-cta-text,#FFF0DC);padding:8px 14px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;">📥 Download PDF</a>`
+                            : `<p style="font-size:13px;color:var(--text-secondary,#5C1D22);margin:0;white-space:pre-wrap;max-height:120px;overflow-y:auto;">${r.content}</p>`;
 
                     list.innerHTML += `
-                    <div style="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:18px;transition:0.3s;" onmouseover="this.style.boxShadow='0 8px 20px rgba(0,0,0,0.06)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='none';this.style.transform='translateY(0)'">
+                    <div style="background:var(--panel-strong,#FFF8EE);border:1px solid var(--line,rgba(121,11,19,0.16));border-radius:12px;padding:18px;transition:0.3s;" onmouseover="this.style.boxShadow='var(--shadow-lg)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='none';this.style.transform='translateY(0)'">
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                            <span style="font-size:11px;background:${typeBg[r.type]};padding:3px 10px;border-radius:12px;font-weight:bold;">${typeIcons[r.type]} ${r.type.toUpperCase()}</span>
-                            <span style="font-size:11px;color:#94a3b8;">${new Date(r.date).toLocaleDateString()}</span>
+                            <span style="font-size:11px;background:${typeBg[r.type]};color:#5C1D22;padding:3px 10px;border-radius:12px;font-weight:bold;">${typeIcons[r.type]} ${r.type.toUpperCase()}</span>
+                            <span style="font-size:11px;color:var(--text-tertiary,#8C4A50);">${new Date(r.date).toLocaleDateString()}</span>
                         </div>
-                        <h4 style="margin-bottom:10px;color:#1e293b;font-size:15px;">${r.title}</h4>
+                        <h4 style="margin-bottom:10px;color:var(--text-primary,#790B13);font-size:15px;">${r.title}</h4>
                         ${contentHtml}
                     </div>`;
                 });
@@ -6175,13 +6192,13 @@
                     const staffName = staffData ? staffData.name : 'Staff';
 
                     list.innerHTML += `
-                    <div style="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:20px;border-left:4px solid ${statusColors[m.status] || '#cbd5e1'};transition:0.3s;" onmouseover="this.style.boxShadow='0 8px 20px rgba(0,0,0,0.06)'" onmouseout="this.style.boxShadow='none'">
+                    <div style="background:var(--panel-strong,#FFF8EE);border:1px solid var(--line,rgba(121,11,19,0.16));border-radius:12px;padding:20px;border-left:4px solid ${statusColors[m.status] || 'var(--line-strong)'};transition:0.3s;" onmouseover="this.style.boxShadow='var(--shadow-lg)'" onmouseout="this.style.boxShadow='none'">
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
                             <span style="font-size:12px;padding:3px 10px;border-radius:12px;font-weight:bold;background:${statusBg[m.status]};color:${statusColors[m.status]};">${m.status === 'Live' ? '🔴 LIVE NOW' : m.status === 'Ended' ? '⭕ Ended' : '📅 Scheduled'}</span>
                         </div>
-                        <h4 style="margin-bottom:8px;color:#1e293b;font-size:16px;">${m.topic}</h4>
-                        <p style="font-size:13px;color:#64748b;margin-bottom:14px;">🕒 ${new Date(m.scheduledTime).toLocaleString()}</p>
-                        ${isUpcoming ? `<button onclick="joinStaffMeeting('${m.roomName}', '${staffName}')" style="width:100%;background:#6c63ff;color:white;border:none;padding:12px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:14px;transition:0.3s;display:flex;align-items:center;justify-content:center;gap:8px;" onmouseover="this.style.background='#5a52d5'" onmouseout="this.style.background='#6c63ff'"><i class="ri-vidicon-line"></i> Join Meeting</button>` : '<p style="color:#94a3b8;font-size:13px;text-align:center;">Meeting ended</p>'}
+                        <h4 style="margin-bottom:8px;color:var(--text-primary,#790B13);font-size:16px;">${m.topic}</h4>
+                        <p style="font-size:13px;color:var(--text-tertiary,#8C4A50);margin-bottom:14px;">🕒 ${new Date(m.scheduledTime).toLocaleString()}</p>
+                        ${isUpcoming ? `<button onclick="joinStaffMeeting('${m.roomName}', '${staffName}')" style="width:100%;background:var(--vg-cta-bg,#790B13);color:var(--vg-cta-text,#FFF0DC);border:none;padding:12px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:14px;transition:0.3s;display:flex;align-items:center;justify-content:center;gap:8px;"><i class="ri-vidicon-line"></i> Join Meeting</button>` : '<p style="color:var(--text-tertiary,#8C4A50);font-size:13px;text-align:center;">Meeting ended</p>'}
                     </div>`;
                 });
             } catch (e) { console.error('Staff meetings error:', e); }
@@ -6281,6 +6298,7 @@
         });
 
     </script>
+    <script src="/js/utils/portal-theme.js?v=1"></script>
 </body>
 
 </html>

@@ -14,7 +14,7 @@ window.initSiteSettingsSection = async function () {
         section.dataset.moduleMounted = 'true';
 
         section.innerHTML = `
-            <div class="h-full w-full flex flex-col p-6 animate-fade-in" style="background: #f8fafc; font-family: 'Outfit', sans-serif;">
+            <div class="h-full w-full flex flex-col p-6 animate-fade-in" style="background: transparent; font-family: inherit;">
                 <div class="flex justify-between items-center mb-8 flex-wrap gap-3">
                     <div>
                         <h2 class="text-3xl font-bold text-slate-800 flex items-center gap-3">

@@ -37,7 +37,7 @@
             const displayName = isManualUpi ? 'MANUAL UPI & QR' : escapeHtml(gw.gatewayId || 'Gateway').toUpperCase();
 
             return `
-                <div class="rounded-2xl shadow-sm border border-white/80 p-6 flex flex-col relative transition-all hover:shadow-md" style="background:linear-gradient(145deg,rgba(255,255,255,0.88),rgba(248,250,252,0.8));backdrop-filter:blur(18px);">
+                <div class="pg-gateway-card rounded-2xl shadow-sm border border-white/80 p-6 flex flex-col relative transition-all hover:shadow-md">
                     <div class="flex justify-between items-start mb-4">
                         <div class="flex items-center gap-3">
                             <div class="w-10 h-10 ${isManualUpi ? 'bg-emerald-50 border-emerald-100' : 'bg-indigo-50 border-indigo-100'} rounded-xl flex items-center justify-center border">

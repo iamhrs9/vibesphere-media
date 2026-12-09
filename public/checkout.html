@@ -5,11 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Checkout - VibeSphere</title>
+    <script>try { var t = localStorage.getItem('vibeTheme'); document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
+    <link rel="icon" type="image/png" href="/assets/images/New%20favicon%20light.png">
+    <link rel="apple-touch-icon" href="/assets/images/New%20favicon%20light.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- Google Fonts -->
     <link
-        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
     <!-- Confetti Script -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
@@ -25,9 +28,9 @@
             --vs-border-strong: rgba(107, 70, 193, 0.22);
             --vs-text: #111827;
             --vs-muted: #64748b;
-            --vs-primary: #6d3ef4;
-            --vs-primary-deep: #5b21b6;
-            --vs-primary-soft: rgba(109, 62, 244, 0.11);
+            --vs-primary: #790B13;
+            --vs-primary-deep: #5E080E;
+            --vs-primary-soft: rgba(121, 11, 19, 0.11);
             --vs-shadow: 0 30px 70px rgba(15, 23, 42, 0.08);
             --vs-radius: 28px;
         }
@@ -49,9 +52,9 @@
             color: var(--vs-text);
             font-family: 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background:
-                radial-gradient(circle at top left, rgba(109, 62, 244, 0.13), transparent 30%),
+                radial-gradient(circle at top left, rgba(121, 11, 19, 0.13), transparent 30%),
                 radial-gradient(circle at top right, rgba(14, 165, 233, 0.1), transparent 24%),
-                linear-gradient(180deg, #f8faff 0%, #eef2ff 100%);
+                linear-gradient(180deg, #f8faff 0%, #F7E3CA 100%);
         }
 
         body::before,
@@ -70,7 +73,7 @@
         body::before {
             top: -140px;
             left: -140px;
-            background: radial-gradient(circle, rgba(109, 62, 244, 0.18), rgba(109, 62, 244, 0));
+            background: radial-gradient(circle, rgba(121, 11, 19, 0.18), rgba(121, 11, 19, 0));
         }
 
         body::after {
@@ -163,12 +166,12 @@
             width: calc(100% - 64px);
             height: 3px;
             border-radius: 999px;
-            background: linear-gradient(90deg, rgba(109, 62, 244, 0.9), rgba(109, 62, 244, 0.18));
+            background: linear-gradient(90deg, rgba(121, 11, 19, 0.9), rgba(121, 11, 19, 0.18));
         }
 
         .step:nth-child(2)::after,
         .step:nth-child(3)::after {
-            background: linear-gradient(90deg, rgba(109, 62, 244, 0.22), rgba(109, 62, 244, 0.16));
+            background: linear-gradient(90deg, rgba(121, 11, 19, 0.22), rgba(121, 11, 19, 0.16));
         }
 
         .step__dot {
@@ -182,14 +185,14 @@
             font-size: 0.95rem;
             font-weight: 800;
             background: #fff;
-            color: #7c3aed;
-            border: 2px solid rgba(109, 62, 244, 0.18);
-            box-shadow: 0 10px 20px rgba(109, 62, 244, 0.12);
+            color: #790B13;
+            border: 2px solid rgba(121, 11, 19, 0.18);
+            box-shadow: 0 10px 20px rgba(121, 11, 19, 0.12);
         }
 
         .step.is-active .step__dot {
             color: #fff;
-            background: linear-gradient(135deg, #6d3ef4, #7f4ef5 55%, #9c6cff);
+            background: linear-gradient(135deg, #790B13, #9E141E 55%, #9E141E);
             border-color: transparent;
         }
 
@@ -202,7 +205,7 @@
         }
 
         .step.is-active .step__label {
-            color: #6d3ef4;
+            color: #790B13;
             font-weight: 700;
         }
 
@@ -215,7 +218,7 @@
         }
 
         .secure-chip i {
-            color: #7c3aed;
+            color: #790B13;
             font-size: 1.5rem;
         }
 
@@ -260,7 +263,7 @@
         }
 
         .hero-copy h1 .accent {
-            color: #6d3ef4;
+            color: #790B13;
         }
 
         .hero-copy p {
@@ -284,7 +287,7 @@
             inset: 0 0 auto;
             height: 150px;
             background:
-                radial-gradient(circle at top right, rgba(109, 62, 244, 0.08), transparent 40%),
+                radial-gradient(circle at top right, rgba(121, 11, 19, 0.08), transparent 40%),
                 radial-gradient(circle at top left, rgba(14, 165, 233, 0.06), transparent 38%);
             pointer-events: none;
         }
@@ -309,8 +312,8 @@
             place-items: center;
             color: #fff;
             font-size: 1.2rem;
-            background: linear-gradient(135deg, #6d3ef4, #7f4ef5 60%, #9b67ff);
-            box-shadow: 0 16px 30px rgba(109, 62, 244, 0.18);
+            background: linear-gradient(135deg, #790B13, #9E141E 60%, #9E141E);
+            box-shadow: 0 16px 30px rgba(121, 11, 19, 0.18);
             flex: 0 0 auto;
         }
 
@@ -412,8 +415,8 @@
             margin-top: 18px;
             padding: 18px;
             border-radius: 24px;
-            border: 1px solid rgba(109, 62, 244, 0.16);
-            background: linear-gradient(135deg, rgba(109, 62, 244, 0.08), rgba(14, 165, 233, 0.04));
+            border: 1px solid rgba(121, 11, 19, 0.16);
+            background: linear-gradient(135deg, rgba(121, 11, 19, 0.08), rgba(14, 165, 233, 0.04));
             display: grid;
             gap: 12px;
         }
@@ -449,7 +452,7 @@
         }
 
         .breakdown-row--total strong {
-            color: #6d3ef4;
+            color: #790B13;
             font-size: clamp(1.25rem, 2vw, 1.8rem);
             font-weight: 800;
             letter-spacing: -0.03em;
@@ -504,26 +507,26 @@
 
         input:focus,
         select:focus {
-            border-color: rgba(109, 62, 244, 0.42);
-            box-shadow: 0 0 0 4px rgba(109, 62, 244, 0.12);
+            border-color: rgba(121, 11, 19, 0.42);
+            box-shadow: 0 0 0 4px rgba(121, 11, 19, 0.12);
         }
 
         .coupon-card__button {
             border: none;
             padding: 15px 22px;
             border-radius: 16px;
-            background: linear-gradient(135deg, #6d3ef4, #7f4ef5 55%, #9b67ff);
+            background: linear-gradient(135deg, #790B13, #9E141E 55%, #9E141E);
             color: #fff;
             font-size: 0.94rem;
             font-weight: 800;
             cursor: pointer;
-            box-shadow: 0 18px 30px rgba(109, 62, 244, 0.18);
+            box-shadow: 0 18px 30px rgba(121, 11, 19, 0.18);
             transition: transform 0.18s ease, box-shadow 0.18s ease;
         }
 
         .coupon-card__button:hover {
             transform: translateY(-1px);
-            box-shadow: 0 22px 34px rgba(109, 62, 244, 0.2);
+            box-shadow: 0 22px 34px rgba(121, 11, 19, 0.2);
         }
 
         .coupon-card__button:disabled {
@@ -574,7 +577,7 @@
 
         .payment-method-card:hover {
             transform: translateY(-1px);
-            border-color: rgba(109, 62, 244, 0.24);
+            border-color: rgba(121, 11, 19, 0.24);
             box-shadow: 0 18px 30px rgba(15, 23, 42, 0.06);
         }
 
@@ -594,7 +597,7 @@
             width: 22px;
             height: 22px;
             border-radius: 999px;
-            border: 2px solid rgba(109, 62, 244, 0.34);
+            border: 2px solid rgba(121, 11, 19, 0.34);
             background: #fff;
             position: relative;
             flex: 0 0 auto;
@@ -605,7 +608,7 @@
             position: absolute;
             inset: 4px;
             border-radius: 999px;
-            background: linear-gradient(135deg, #6d3ef4, #8d5eff);
+            background: linear-gradient(135deg, #790B13, #9E141E);
         }
 
         .payment-method-card__icon {
@@ -614,9 +617,9 @@
             border-radius: 18px;
             display: grid;
             place-items: center;
-            background: linear-gradient(135deg, rgba(109, 62, 244, 0.11), rgba(123, 92, 255, 0.06));
-            border: 1px solid rgba(109, 62, 244, 0.12);
-            color: #6d3ef4;
+            background: linear-gradient(135deg, rgba(121, 11, 19, 0.11), rgba(123, 92, 255, 0.06));
+            border: 1px solid rgba(121, 11, 19, 0.12);
+            color: #790B13;
             font-size: 1.45rem;
         }
 
@@ -649,8 +652,8 @@
             justify-content: center;
             padding: 7px 12px;
             border-radius: 999px;
-            background: rgba(109, 62, 244, 0.1);
-            color: #6d3ef4;
+            background: rgba(121, 11, 19, 0.1);
+            color: #790B13;
             font-size: 0.76rem;
             font-weight: 800;
             letter-spacing: 0.02em;
@@ -670,7 +673,7 @@
         .method-balance strong {
             display: block;
             margin-top: 6px;
-            color: #6d3ef4;
+            color: #790B13;
             font-size: 1.18rem;
             line-height: 1;
             font-weight: 800;
@@ -700,9 +703,9 @@
         }
 
         .method-logo-set .accent {
-            color: #6d3ef4;
-            background: rgba(109, 62, 244, 0.1);
-            border-color: rgba(109, 62, 244, 0.14);
+            color: #790B13;
+            background: rgba(121, 11, 19, 0.1);
+            border-color: rgba(121, 11, 19, 0.14);
         }
 
         .payment-method-card--wallet {
@@ -751,7 +754,7 @@
         }
 
         .trust-strip__left i {
-            color: #6d3ef4;
+            color: #790B13;
             font-size: 1.45rem;
             flex: 0 0 auto;
         }
@@ -814,7 +817,7 @@
         .checkout-paybar__total strong {
             display: block;
             margin-top: 8px;
-            color: #6d3ef4;
+            color: #790B13;
             font-size: clamp(1.7rem, 2.8vw, 2.4rem);
             line-height: 1;
             font-weight: 800;
@@ -827,13 +830,13 @@
             border: none;
             border-radius: 20px;
             padding: 16px 22px;
-            background: linear-gradient(135deg, #6d3ef4, #7c4ef5 52%, #9c6cff);
+            background: linear-gradient(135deg, #790B13, #9E141E 52%, #9E141E);
             color: #fff;
             cursor: pointer;
             font-size: 1.02rem;
             font-weight: 800;
             letter-spacing: 0.01em;
-            box-shadow: 0 22px 40px rgba(109, 62, 244, 0.28);
+            box-shadow: 0 22px 40px rgba(121, 11, 19, 0.28);
             display: inline-flex;
             align-items: center;
             justify-content: space-between;
@@ -850,7 +853,7 @@
 
         .btn-pay:hover {
             transform: translateY(-2px);
-            box-shadow: 0 28px 50px rgba(109, 62, 244, 0.33);
+            box-shadow: 0 28px 50px rgba(121, 11, 19, 0.33);
             filter: brightness(1.02);
         }
 
@@ -903,7 +906,7 @@
 
         .checkout-footer__link:hover,
         .checkout-footer__link:focus-visible {
-            color: #6d3ef4;
+            color: #790B13;
             outline: none;
         }
 
@@ -1215,8 +1218,8 @@
         }
 
         .payment-method-card.is-active {
-            border-color: #6d3ef4 !important;
-            box-shadow: 0 0 0 1px rgba(109, 62, 244, 0.1) !important;
+            border-color: #790B13 !important;
+            box-shadow: 0 0 0 1px rgba(121, 11, 19, 0.1) !important;
         }
 
         .payment-method-card__radio {
@@ -1246,7 +1249,7 @@
             padding: 5px 9px !important;
             border-radius: 999px !important;
             background: #f3ecff !important;
-            color: #6d3ef4 !important;
+            color: #790B13 !important;
             font-size: 0.7rem !important;
         }
 
@@ -1673,8 +1676,8 @@
         }
 
         .payment-method-card.is-active {
-            border-color: #6d3ef4 !important;
-            box-shadow: 0 0 0 1px rgba(109, 62, 244, 0.12) !important;
+            border-color: #790B13 !important;
+            box-shadow: 0 0 0 1px rgba(121, 11, 19, 0.12) !important;
         }
 
         .payment-method-card__radio {
@@ -1905,7 +1908,8 @@
       gtag('config', 'G-T2S183WP4V');
     </script>
     <script src="/js/ga-events.js" defer></script>
-    <link rel="stylesheet" href="/css/home-glass.css?v=11">
+    <link rel="stylesheet" href="/css/vibe-theme.css?v=10">
+    <link rel="stylesheet" href="/css/home-glass.css?v=42">
 </head>
 
 <body class="home-glass-v2 checkout-glass-v2">
@@ -1918,7 +1922,7 @@
             <path d="M30.6 24v19h3.5v-6.2h3.5c4 0 7.2-2.9 7.2-6.5 0-3.6-3.2-6.3-7.2-6.3h-7z" fill="#0f172a" />
             <path d="M34.1 27.1h3.1c1.8 0 3.2 1.1 3.2 2.5 0 1.5-1.4 2.7-3.2 2.7h-3.1v-5.2z" fill="#ffffff" />
             <rect x="46.5" y="24" width="3.4" height="19" rx="1.7" fill="#0f172a" />
-            <path d="M24.8 20.8c0 0 4.5-2.1 8.9.1M30.7 18.6c0 0 6.1-2.5 10.8 1.7" fill="none" stroke="#6d3ef4"
+            <path d="M24.8 20.8c0 0 4.5-2.1 8.9.1M30.7 18.6c0 0 6.1-2.5 10.8 1.7" fill="none" stroke="#790B13"
                 stroke-width="2.2" stroke-linecap="round" />
             <path d="M37.3 18.9c0 0 5.5 1.5 8.1 5.8" fill="none" stroke="#ef4444" stroke-width="2.2"
                 stroke-linecap="round" />
@@ -1968,9 +1972,9 @@
                 font-style="italic" letter-spacing="-0.03em" fill="#1e3a8a">Razorpay</text>
         </symbol>
         <symbol id="icon-wallet" viewBox="0 0 64 64">
-            <rect x="12" y="16" width="40" height="28" rx="8" fill="none" stroke="#6d3ef4" stroke-width="4" />
-            <path d="M18 24h28M40 32h12" stroke="#6d3ef4" stroke-width="4" stroke-linecap="round" />
-            <circle cx="44" cy="32" r="3" fill="#6d3ef4" />
+            <rect x="12" y="16" width="40" height="28" rx="8" fill="none" stroke="#790B13" stroke-width="4" />
+            <path d="M18 24h28M40 32h12" stroke="#790B13" stroke-width="4" stroke-linecap="round" />
+            <circle cx="44" cy="32" r="3" fill="#790B13" />
         </symbol>
         <symbol id="icon-card" viewBox="0 0 64 64">
             <rect x="10" y="18" width="44" height="28" rx="8" fill="none" stroke="#667085" stroke-width="4" />
@@ -1983,9 +1987,9 @@
             <path d="M10 44h44" stroke="#667085" stroke-width="4" stroke-linecap="round" />
         </symbol>
         <symbol id="icon-shield" viewBox="0 0 64 64">
-            <path d="M32 8l18 6v12c0 13-7 22-18 30-11-8-18-17-18-30V14l18-6z" fill="none" stroke="#6d3ef4"
+            <path d="M32 8l18 6v12c0 13-7 22-18 30-11-8-18-17-18-30V14l18-6z" fill="none" stroke="#790B13"
                 stroke-width="4" />
-            <path d="M24 31l6 6 10-12" fill="none" stroke="#6d3ef4" stroke-width="4" stroke-linecap="round"
+            <path d="M24 31l6 6 10-12" fill="none" stroke="#790B13" stroke-width="4" stroke-linecap="round"
                 stroke-linejoin="round" />
         </symbol>
         <symbol id="icon-lock" viewBox="0 0 24 24">
@@ -1999,7 +2003,7 @@
             <div class="brand-lockup">
                 <a href="/" class="flex items-center gap-2 cursor-pointer"
                     style="text-decoration: none; color: inherit;">
-                    <img src="/vibeicon.png" alt="VibeSphere Media">
+                    <img src="/assets/images/New%20favicon%20light.png" data-theme-favicon alt="VibeSphere Media">
                     <div style="display: flex; flex-direction: column;">
                         <strong>VIBESPHERE</strong>
                         <span>MEDIA</span>
@@ -2215,7 +2219,7 @@
                         </div>
 
                         <!-- MANUAL PAYMENT DETAILS (Hidden by default) -->
-                        <div id="manualPaymentDetails" class="hidden mt-4 p-5 rounded-2xl border border-[#6d3ef4]/20" style="background: rgba(109, 62, 244, 0.03); backdrop-filter: blur(10px);">
+                        <div id="manualPaymentDetails" class="hidden mt-4 p-5 rounded-2xl border border-[#790B13]/20" style="background: rgba(121, 11, 19, 0.03); backdrop-filter: blur(10px);">
                             <h3 class="text-sm font-bold text-gray-800 mb-3 uppercase tracking-wider flex items-center gap-2">
                                 <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
                                 Scan to Pay
@@ -2224,7 +2228,7 @@
                                 <!-- QR Code Area -->
                                 <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-100 flex-shrink-0 w-40 h-40 flex items-center justify-center relative overflow-hidden">
                                     <div id="manualQrLoader" class="absolute inset-0 bg-white/80 flex items-center justify-center z-10 backdrop-blur-sm">
-                                        <div class="w-6 h-6 border-2 border-[#6d3ef4] border-t-transparent rounded-full animate-spin"></div>
+                                        <div class="w-6 h-6 border-2 border-[#790B13] border-t-transparent rounded-full animate-spin"></div>
                                     </div>
                                     <img id="manualQrImage" src="" alt="UPI QR Code" class="w-full h-full object-contain hidden" />
                                 </div>
@@ -2233,7 +2237,7 @@
                                 <div class="flex-1 w-full space-y-4">
                                     <div>
                                         <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Total Amount</label>
-                                        <div id="manualPaymentAmount" class="text-2xl font-black text-[#6d3ef4]">₹0.00</div>
+                                        <div id="manualPaymentAmount" class="text-2xl font-black text-[#790B13]">₹0.00</div>
                                         <div class="text-[10px] text-gray-400 mt-0.5">Please pay exactly this amount to avoid delays.</div>
                                     </div>
                                     <div id="manualUpiActionsWrap" class="hidden space-y-2 p-2.5 rounded-xl bg-white/90 border border-indigo-100">
@@ -2241,7 +2245,7 @@
                                             <span class="text-xs font-semibold text-gray-600 truncate">UPI: <strong id="manualUpiIdText" class="text-gray-900"></strong></span>
                                             <button type="button" id="manualCopyUpiBtn" onclick="copyManualUpiId()" class="px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold hover:bg-indigo-100 transition whitespace-nowrap">Copy UPI</button>
                                         </div>
-                                        <a id="manualUpiPayAppLink" href="#" class="inline-flex items-center justify-center gap-1.5 w-full py-1.5 px-3 rounded-lg bg-[#6d3ef4] text-white text-xs font-bold hover:opacity-95 transition">
+                                        <a id="manualUpiPayAppLink" href="#" class="inline-flex items-center justify-center gap-1.5 w-full py-1.5 px-3 rounded-lg bg-[#790B13] text-white text-xs font-bold hover:opacity-95 transition">
                                             <i class="ri-smartphone-line"></i> Open UPI App to Pay
                                         </a>
                                     </div>
@@ -2249,11 +2253,11 @@
                                     <div class="space-y-3 pt-2 border-t border-gray-200/50">
                                         <div>
                                             <label class="block text-xs font-semibold text-gray-600 mb-1">Transaction ID (UTR) <span class="text-red-500">*</span></label>
-                                            <input type="text" id="manualUtrInput" placeholder="e.g. 312345678901" class="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#6d3ef4] focus:ring-1 focus:ring-[#6d3ef4] transition-all">
+                                            <input type="text" id="manualUtrInput" placeholder="e.g. 312345678901" class="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#790B13] focus:ring-1 focus:ring-[#790B13] transition-all">
                                         </div>
                                         <div>
                                             <label class="block text-xs font-semibold text-gray-600 mb-1">Payment Screenshot <span class="text-red-500">*</span></label>
-                                            <input type="file" id="manualScreenshotInput" accept="image/*" class="w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-[#6d3ef4] file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-[#6d3ef4]/10 file:text-[#6d3ef4] hover:file:bg-[#6d3ef4]/20 transition-all">
+                                            <input type="file" id="manualScreenshotInput" accept="image/*" class="w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-[#790B13] file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-[#790B13]/10 file:text-[#790B13] hover:file:bg-[#790B13]/20 transition-all">
                                         </div>
                                     </div>
                                 </div>
@@ -2294,9 +2298,9 @@
                                 <use href="#icon-lock"></use>
                             </svg>
                             <span>By proceeding, you agree to our <a
-                                    class="font-medium text-[#6d3ef4] hover:text-[#5b21b6] focus-visible:text-[#5b21b6] focus-visible:outline-none"
+                                    class="font-medium text-[#790B13] hover:text-[#5E080E] focus-visible:text-[#5E080E] focus-visible:outline-none"
                                     href="/terms">Terms &amp; Conditions</a> and <a
-                                    class="font-medium text-[#6d3ef4] hover:text-[#5b21b6] focus-visible:text-[#5b21b6] focus-visible:outline-none"
+                                    class="font-medium text-[#790B13] hover:text-[#5E080E] focus-visible:text-[#5E080E] focus-visible:outline-none"
                                     href="/privacy-policy">Privacy Policy.</a></span>
                         </div>
                     </section>
@@ -2315,7 +2319,7 @@
                 We couldn't process your payment. This could be due to a network issue or the transaction was cancelled.
             </p>
             <button type="button" onclick="resetCheckout()"
-                class="bg-gradient-to-r from-[#6d3ef4] to-[#7f4ef5] text-white px-8 py-3.5 rounded-2xl font-bold tracking-wide shadow-lg shadow-[#6d3ef4]/20 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#6d3ef4]/30 transition-all duration-200 flex items-center gap-2">
+                class="bg-gradient-to-r from-[#790B13] to-[#9E141E] text-white px-8 py-3.5 rounded-2xl font-bold tracking-wide shadow-lg shadow-[#790B13]/20 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#790B13]/30 transition-all duration-200 flex items-center gap-2">
                 <i class="ri-refresh-line"></i>
                 Retry Payment
             </button>
@@ -2327,7 +2331,7 @@
                 <div class="panel text-center pb-8 border border-emerald-100/50 relative overflow-hidden bg-white h-full">
                         <!-- Decorative background elements -->
                         <div
-                            class="absolute top-0 right-0 -mr-16 -mt-16 w-48 h-48 rounded-full bg-gradient-to-br from-[#6d3ef4]/5 to-emerald-400/5 blur-3xl pointer-events-none">
+                            class="absolute top-0 right-0 -mr-16 -mt-16 w-48 h-48 rounded-full bg-gradient-to-br from-[#790B13]/5 to-emerald-400/5 blur-3xl pointer-events-none">
                         </div>
 
                         <div class="relative z-10 flex flex-col items-center px-4 md:px-8 mt-4">
@@ -2483,7 +2487,7 @@
                                         }
                                     </style>
                                     <div
-                                        class="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-[#6d3ef4] to-[#7f4ef5]">
+                                        class="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-[#790B13] to-[#9E141E]">
                                     </div>
                                     <div class="flex justify-between items-start mb-3">
                                         <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Order
@@ -2549,8 +2553,8 @@
                             <!-- Step 2 -->
                             <div class="relative flex items-start gap-4">
                                 <div
-                                    class="w-5 h-5 rounded-full bg-white flex-shrink-0 z-10 border-4 border-[#6d3ef4] shadow-sm ring-1 ring-gray-100 flex items-center justify-center">
-                                    <div class="w-2 h-2 bg-[#6d3ef4] rounded-full animate-pulse"></div>
+                                    class="w-5 h-5 rounded-full bg-white flex-shrink-0 z-10 border-4 border-[#790B13] shadow-sm ring-1 ring-gray-100 flex items-center justify-center">
+                                    <div class="w-2 h-2 bg-[#790B13] rounded-full animate-pulse"></div>
                                 </div>
                                 <div class="pt-0.5">
                                     <h4 class="text-sm font-bold text-gray-900">Campaign Processing</h4>
@@ -2565,12 +2569,12 @@
                     <div class="w-full flex flex-col gap-3 mt-4 border-t border-gray-100 pt-6">
                         <div class="flex gap-3">
                             <a href="/dashboard?tab=orders"
-                                class="flex-1 bg-gradient-to-r from-[#6d3ef4] to-[#7f4ef5] text-white px-4 py-3.5 rounded-xl font-bold tracking-wide shadow-lg shadow-[#6d3ef4]/20 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#6d3ef4]/30 transition-all duration-200 flex items-center justify-center gap-2 text-sm">
+                                class="flex-1 bg-gradient-to-r from-[#790B13] to-[#9E141E] text-white px-4 py-3.5 rounded-xl font-bold tracking-wide shadow-lg shadow-[#790B13]/20 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#790B13]/30 transition-all duration-200 flex items-center justify-center gap-2 text-sm">
                                 <i class="ri-dashboard-line text-lg"></i>
                                 Dashboard
                             </a>
                             <a href="/"
-                                class="flex-1 bg-white border border-gray-200 text-gray-700 px-4 py-3.5 rounded-xl font-bold tracking-wide hover:border-[#6d3ef4] hover:text-[#6d3ef4] hover:bg-[#6d3ef4]/5 transition-all duration-200 flex items-center justify-center gap-2 text-sm">
+                                class="flex-1 bg-white border border-gray-200 text-gray-700 px-4 py-3.5 rounded-xl font-bold tracking-wide hover:border-[#790B13] hover:text-[#790B13] hover:bg-[#790B13]/5 transition-all duration-200 flex items-center justify-center gap-2 text-sm">
                                 <i class="ri-home-4-line text-lg"></i>
                                 Home
                             </a>
@@ -2599,23 +2603,23 @@
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
                         <input type="text" id="modalName" required
-                            class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:ring-2 focus:ring-[#6d3ef4] outline-none transition-all"
+                            class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:ring-2 focus:ring-[#790B13] outline-none transition-all"
                             placeholder="John Doe">
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
                         <input type="email" id="modalEmail" required
-                            class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:ring-2 focus:ring-[#6d3ef4] outline-none transition-all"
+                            class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:ring-2 focus:ring-[#790B13] outline-none transition-all"
                             placeholder="john@example.com">
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">WhatsApp Number</label>
                         <input type="tel" id="modalPhone" required
-                            class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:ring-2 focus:ring-[#6d3ef4] outline-none transition-all"
+                            class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:ring-2 focus:ring-[#790B13] outline-none transition-all"
                             placeholder="+91 98765 43210">
                     </div>
                     <button type="submit"
-                        class="w-full mt-6 bg-gradient-to-r from-[#6d3ef4] to-[#7f4ef5] text-white px-8 py-3.5 rounded-xl font-bold tracking-wide shadow-lg hover:shadow-xl transition-all">
+                        class="w-full mt-6 bg-gradient-to-r from-[#790B13] to-[#9E141E] text-white px-8 py-3.5 rounded-xl font-bold tracking-wide shadow-lg hover:shadow-xl transition-all">
                         Continue to Payment
                     </button>
                 </form>
@@ -4114,7 +4118,7 @@
                                 }
                             },
                             "prefill": { "name": name, "email": email, "contact": phone },
-                            "theme": { "color": "#6d3ef4" },
+                            "theme": { "color": "#790B13" },
                             "modal": {
                                 "ondismiss": function() {
                                     showPaymentFailed('Payment cancelled by user.');
@@ -4464,12 +4468,12 @@
             revealBtn.style.fontSize = '20px';
             revealBtn.style.fontWeight = '700';
             revealBtn.style.borderRadius = '50px'; // Sleek pill shape
-            revealBtn.style.background = 'rgba(109, 62, 244, 0.85)'; // Theme Purple
+            revealBtn.style.background = 'rgba(121, 11, 19, 0.85)'; // Theme Purple
             revealBtn.style.backdropFilter = 'blur(10px)'; // Glassmorphism
             revealBtn.style.color = 'white';
             revealBtn.style.border = '1px solid rgba(255, 255, 255, 0.2)'; // Thin subtle border
             revealBtn.style.cursor = 'pointer';
-            revealBtn.style.boxShadow = '0 8px 32px rgba(109, 62, 244, 0.4)'; // Soft aesthetic glow
+            revealBtn.style.boxShadow = '0 8px 32px rgba(121, 11, 19, 0.4)'; // Soft aesthetic glow
             revealBtn.style.fontFamily = 'Space Grotesk, sans-serif';
             revealBtn.style.letterSpacing = '1px';
             revealBtn.style.transition = 'all 0.3s ease';
@@ -4478,11 +4482,11 @@
             const styleBtn = document.createElement('style');
             styleBtn.innerHTML = `
                 @keyframes floatBtn {
-                    0% { transform: translateY(0px); box-shadow: 0 8px 32px rgba(109, 62, 244, 0.4); }
-                    50% { transform: translateY(-8px); box-shadow: 0 12px 40px rgba(109, 62, 244, 0.6); }
-                    100% { transform: translateY(0px); box-shadow: 0 8px 32px rgba(109, 62, 244, 0.4); }
+                    0% { transform: translateY(0px); box-shadow: 0 8px 32px rgba(121, 11, 19, 0.4); }
+                    50% { transform: translateY(-8px); box-shadow: 0 12px 40px rgba(121, 11, 19, 0.6); }
+                    100% { transform: translateY(0px); box-shadow: 0 8px 32px rgba(121, 11, 19, 0.4); }
                 }
-                button:active { transform: scale(0.95) !important; background: rgba(109, 62, 244, 1) !important; border-color: rgba(255,255,255,0.4) !important; }
+                button:active { transform: scale(0.95) !important; background: rgba(121, 11, 19, 1) !important; border-color: rgba(255,255,255,0.4) !important; }
             `;
             document.head.appendChild(styleBtn);
 
@@ -4760,6 +4764,8 @@
             }
         }
     </script>
+    <script src="/js/utils/auth.js"></script>
+    <script src="/js/utils/global-ui.js?v=6"></script>
 </body>
 
 </html>

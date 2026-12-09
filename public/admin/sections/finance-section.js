@@ -21,7 +21,7 @@
                             <p class="section-subtitle">Real-time paid revenue, net profit, salaries, expenses, and manual payment approvals.</p>
                         </div>
                         <div class="section-actions">
-                            <button class="section-refresh-btn" style="background:rgba(255,255,255,0.88);backdrop-filter:blur(10px);" onclick="fetchFinanceData()"><i class="ri-refresh-line"></i> Refresh</button>
+                            <button class="section-refresh-btn" onclick="fetchFinanceData()"><i class="ri-refresh-line"></i> Refresh</button>
                         </div>
                     </div>
 
@@ -74,19 +74,19 @@
                     </div>
 
                     <div class="finance-glass-panel">
-                        <h3 style="margin:0 0 4px;font-size:1.05rem;font-weight:800;color:#0f172a;">➕ Log Business Expense</h3>
-                        <p style="margin:0 0 14px;font-size:0.8rem;color:#64748b;">Record ads, server, tools or operational spends.</p>
+                        <h3 style="margin:0 0 4px;font-size:1.05rem;font-weight:800;color:var(--text, #790B13);">➕ Log Business Expense</h3>
+                        <p style="margin:0 0 14px;font-size:0.8rem;color:var(--muted-soft, #8C4A50);">Record ads, server, tools or operational spends.</p>
                         <div style="display:flex;flex-direction:column;gap:12px;">
                             <div>
-                                <label style="display:block;font-size:0.75rem;font-weight:700;color:#475569;margin-bottom:4px;">Title</label>
+                                <label style="display:block;font-size:0.75rem;font-weight:700;color:var(--text, #790B13);margin-bottom:4px;">Title</label>
                                 <input type="text" id="expTitle" class="finance-form-control" placeholder="e.g. Facebook Ads / Hosting">
                             </div>
                             <div>
-                                <label style="display:block;font-size:0.75rem;font-weight:700;color:#475569;margin-bottom:4px;">Amount (₹)</label>
+                                <label style="display:block;font-size:0.75rem;font-weight:700;color:var(--text, #790B13);margin-bottom:4px;">Amount (₹)</label>
                                 <input type="number" id="expAmount" class="finance-form-control" step="0.01" min="0.01" placeholder="5000">
                             </div>
                             <div>
-                                <label style="display:block;font-size:0.75rem;font-weight:700;color:#475569;margin-bottom:4px;">Category</label>
+                                <label style="display:block;font-size:0.75rem;font-weight:700;color:var(--text, #790B13);margin-bottom:4px;">Category</label>
                                 <select id="expCategory" class="finance-form-control">
                                     <option value="Ads">📢 Ads &amp; Marketing</option>
                                     <option value="Server">🖥️ Server &amp; Infra</option>
@@ -95,7 +95,7 @@
                                     <option value="General">📦 General</option>
                                 </select>
                             </div>
-                            <button type="button" id="addExpenseBtn" onclick="addExpense(this)" style="width:100%;height:40px;min-height:40px;border:none;border-radius:12px;background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;font-size:0.88rem;font-weight:700;cursor:pointer;box-shadow:0 8px 18px rgba(79,70,229,0.22);">Add Expense</button>
+                            <button type="button" id="addExpenseBtn" onclick="addExpense(this)" style="width:100%;height:40px;min-height:40px;border:none;border-radius:12px;background:var(--vg-cta-bg, #790B13);color:var(--vg-cta-text, #FFF0DC);font-size:0.88rem;font-weight:700;cursor:pointer;box-shadow:var(--shadow-sm);">Add Expense</button>
                         </div>
                     </div>
                 </div>

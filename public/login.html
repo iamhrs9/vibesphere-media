@@ -6,10 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login | VibeSphere Media</title>
 
+    <script>try { var t = localStorage.getItem('vibeTheme'); document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="/css/home-glass.css?v=6">
+    <link rel="icon" type="image/png" href="/assets/images/New%20favicon%20light.png">
+    <link rel="apple-touch-icon" href="/assets/images/New%20favicon%20light.png">
 
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 
@@ -143,13 +145,15 @@
       gtag('config', 'G-T2S183WP4V');
     </script>
     <script src="/js/ga-events.js" defer></script>
+    <link rel="stylesheet" href="/css/vibe-theme.css?v=10">
+    <link rel="stylesheet" href="/css/home-glass.css?v=42">
 </head>
 
 <body class="home-glass-v2 auth-glass-v2">
 
     <nav>
         <a href="/" class="logo-link">
-            <img src="logo.webp" alt="VibeSphere" class="logo-img">
+            <img src="/assets/images/new%20logo%20light.png" alt="VibeSphere" class="logo-img">
         </a>
 
         <ul class="nav-links">
@@ -180,7 +184,7 @@
 
                     <div style="text-align: right; margin-top: -5px; margin-bottom: 15px;">
                         <a href="#" onclick="showForgotPassword()"
-                            style="color: #6c63ff; font-size: 0.85rem; text-decoration: none; font-weight: 500;">Forgot
+                            style="color: var(--text-heading); font-size: 0.85rem; text-decoration: none; font-weight: 600;">Forgot
                             Password?</a>
                     </div>
 
@@ -212,10 +216,10 @@
                     </button>
                 </div>
 
-                <p style="text-align: center; color: #475569; font-size: 0.9rem; margin-top: 25px;">
+                <p style="text-align: center; color: var(--text-body); font-size: 0.9rem; margin-top: 25px;">
                     Don't have an account?
                     <a href="#" onclick="toggleForm('signupForm')"
-                        style="color: #6c63ff; font-weight: 600; text-decoration: none;">Create one</a>
+                        style="color: var(--text-heading); font-weight: 700; text-decoration: none;">Create one</a>
                 </p>
             </div>
 
@@ -450,7 +454,7 @@
         }
     </script>
     <script src="/js/utils/auth.js"></script>
-    <script src="/js/utils/global-ui.js"></script>
+    <script src="/js/utils/global-ui.js?v=6"></script>
     <script src="/js/login.js" defer></script>
 </body>
 

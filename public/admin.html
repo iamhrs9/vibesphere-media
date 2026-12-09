@@ -6,8 +6,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Admin Dashboard - VibeSphere</title>
+    <link rel="icon" type="image/png" href="/assets/images/New%20favicon%20light.png">
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('vibeTheme') === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (_) {}
+        })();
+    </script>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     <link rel="stylesheet" href="/admin-css/admin-global.css">
     <link rel="stylesheet" href="/admin-css/team-chat-section.css">
@@ -1107,15 +1117,26 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="/css/vibe-theme.css?v=10">
+    <link rel="stylesheet" href="/css/portals-theme.css?v=3">
 </head>
 
-<body>
+<body class="vibe-portal-admin" data-no-theme-dock="true">
 
     <div id="login-screen">
+        <div style="position:fixed; top:18px; right:18px; z-index:20;">
+            <button type="button" class="vibe-portal-theme-btn" data-portal-theme-toggle aria-label="Toggle color theme">
+                <i data-theme-icon class="ri-moon-line"></i>
+                <span data-theme-text>Dark</span>
+            </button>
+        </div>
         <div class="login-box">
+            <div style="display:flex; justify-content:center; margin-bottom:14px;">
+                <img src="/assets/images/new%20logo%20light.png" alt="VibeSphere Media" data-theme-logo style="height:58px; width:auto; object-fit:contain;">
+            </div>
             <h2>Admin Login 🔒</h2>
             <form onsubmit="event.preventDefault(); adminLogin();">
-                <input type="email" id="adminEmail" placeholder="Enter Admin Email" autocomplete="email" style="margin-bottom: 12px; width: 100%; padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.5); color: #fff;">
+                <input type="email" id="adminEmail" placeholder="Enter Admin Email" autocomplete="email" style="margin-bottom: 12px; width: 100%; padding: 12px; border-radius: 8px;">
                 <input type="password" id="adminPass" placeholder="Enter Admin Password"
                     autocomplete="current-password">
                 <button type="submit">Access Dashboard</button>
@@ -1133,8 +1154,8 @@
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-brand">
             <div style="display:flex;align-items:center;gap:10px;">
-                <div
-                    style="width:38px;height:38px;background:linear-gradient(135deg,#1d4ed8,#38bdf8);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;">
+                <div class="sidebar-brand-icon"
+                    style="width:38px;height:38px;background:linear-gradient(135deg,#790B13,#96101A);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#FFF0DC;">
                     <svg viewBox="0 0 24 24" aria-hidden="true"
                         style="width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;">
                         <path d="M13 2L4 14h7l-1 8 10-13h-7l0-7z"></path>
@@ -1435,6 +1456,10 @@
                     <span class="eyebrow">Live Status</span>
                     <span id="topbarStatusText" class="value">Dashboard Ready</span>
                 </div>
+                <button type="button" class="vibe-portal-theme-btn" data-portal-theme-toggle aria-label="Toggle color theme">
+                    <i data-theme-icon class="ri-moon-line"></i>
+                    <span data-theme-text>Dark</span>
+                </button>
             </div>
         </div>
 
@@ -1555,7 +1580,7 @@
                 <div
                     style="background: #1e293b; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155;">
                     <h3 style="color: white; margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px;">
-                        <i class="ri-vidicon-fill" style="color: #6c63ff;"></i> Live Meeting
+                        <i class="ri-vidicon-fill" style="color: #FFF0DC;"></i> Live Meeting
                     </h3>
                     <div style="display: flex; gap: 10px;">
                         <button id="jaas-copy-btn" onclick="copyMeetingLink('jaas-copy-btn')"
@@ -2269,21 +2294,21 @@
             <!-- ✏️ EDIT MEETING MODAL -->
             <div id="editMeetingModal"
                 style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10000; justify-content:center; align-items:center;">
-                <div class="staff-card" style="width:90%; max-width:400px; padding:25px; background:white;">
+                <div class="staff-card" style="width:90%; max-width:400px; padding:25px; background:var(--panel-strong,#FFF8EE);">
                     <h3 style="margin-bottom:10px;">Reschedule Meeting ✏️</h3>
-                    <p id="editMeetTopic" style="font-size:14px; color:#64748b; margin-bottom:20px; font-weight:500;">
+                    <p id="editMeetTopic" style="font-size:14px; color:var(--muted-soft,#8C4A50); margin-bottom:20px; font-weight:500;">
                     </p>
 
-                    <label style="font-size:12px; color:#64748b; display:block; margin-bottom:5px;">New Date &
+                    <label style="font-size:12px; color:var(--muted-soft,#8C4A50); display:block; margin-bottom:5px;">New Date &
                         Time</label>
                     <input type="datetime-local" id="editMeetTime"
-                        style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:20px;">
+                        style="width:100%; padding:12px; border:1px solid var(--line-strong,rgba(121,11,19,0.28)); border-radius:8px; margin-bottom:20px;">
 
                     <div style="display:flex; gap:10px;">
                         <button onclick="closeEditMeetingModal()"
-                            style="flex:1; padding:12px; border:none; background:#f1f5f9; color:#64748b; border-radius:8px; cursor:pointer; font-weight:bold;">Cancel</button>
+                            style="flex:1; padding:12px; border:none; background:var(--primary-soft,#F5DEC2); color:var(--text,#790B13); border-radius:8px; cursor:pointer; font-weight:bold;">Cancel</button>
                         <button onclick="updateMeetingTime()"
-                            style="flex:1; padding:12px; border:none; background:#6c63ff; color:white; border-radius:8px; cursor:pointer; font-weight:bold;">Update
+                            style="flex:1; padding:12px; border:none; background:var(--vg-cta-bg,#790B13); color:var(--vg-cta-text,#FFF0DC); border-radius:8px; cursor:pointer; font-weight:bold;">Update
                             Time</button>
                     </div>
                 </div>
@@ -2321,14 +2346,14 @@
             <script src="/admin/sections/content-knowledge-sections.js?v=20261206-1"></script>
             <script src="/admin/sections/orders-commerce-sections.js"></script>
             <script src="/admin/sections/staff-attendance-sections.js"></script>
-            <script src="/admin/sections/finance-section.js"></script>
+            <script src="/admin/sections/finance-section.js?v=20261209-1"></script>
             <script src="/admin/sections/document-approvals-section.js"></script>
             <script src="/admin/sections/smm-rates-section.js?v=20260529-4"></script>
             <script src="/admin/sections/coupons-section.js?v=20260529-2"></script>
             <script src="/admin/sections/banner-management-section.js?v=20260602-1"></script>
             <script src="/admin/sections/legal-management-section.js?v=20261205-1"></script>
-            <script src="/admin/sections/site-settings-section.js?v=20261205-2"></script>
-            <script src="/admin/sections/payment-gateways-section.js"></script>
+            <script src="/admin/sections/site-settings-section.js?v=20261209-1"></script>
+            <script src="/admin/sections/payment-gateways-section.js?v=20261209-1"></script>
             <script src="/admin/sections/whatsapp-control-section.js"></script>
             <script>
                 window.mountAdminTeamChatSection?.();
@@ -2351,6 +2376,7 @@
     </div><!-- /.dashboard -->
     </div><!-- /.main-wrap -->
 
+    <script src="/js/utils/portal-theme.js?v=1"></script>
 </body>
 
 </html>

@@ -61,12 +61,12 @@
       ]
     }
     </script>
+    <script>try { var t = localStorage.getItem('vibeTheme'); document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="/css/home-glass.css?v=6">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
-    <link rel="icon" type="image/png" href="icon.png">
-    <link rel="apple-touch-icon" href="icon.png">
+    <link rel="icon" type="image/png" href="/assets/images/New%20favicon%20light.png">
+    <link rel="apple-touch-icon" href="/assets/images/New%20favicon%20light.png">
 
     <style>
         /* --- ABOUT SPECIFIC STYLES --- */
@@ -358,6 +358,8 @@
       gtag('config', 'G-T2S183WP4V');
     </script>
     <script src="/js/ga-events.js" defer></script>
+    <link rel="stylesheet" href="/css/vibe-theme.css?v=10">
+    <link rel="stylesheet" href="/css/home-glass.css?v=42">
 </head>
 
 <body class="home-glass-v2 about-glass-v2">
@@ -365,7 +367,7 @@
     <nav class="global-nav">
         <div class="nav-container">
             <a href="/" class="logo-link">
-                <img src="/logo.webp" alt="VibeSphere Media Logo" class="logo-img">
+                <img src="/assets/images/new%20logo%20light.png" alt="VibeSphere Media Logo" class="logo-img">
             </a>
 
             <ul class="nav-links" id="nav-menu">
@@ -410,7 +412,7 @@
 
     <header class="hero-about">
         <span class="badge">EST. 2022 • SRI GANGANAGAR, RAJASTHAN</span>
-        <h1>Not Just an Agency. <br>We Are a <span style="color:#6c63ff;">Revolution.</span></h1>
+        <h1>Not Just an Agency. <br>We Are a <span>Revolution.</span></h1>
         <p>From a small room with slow internet to managing 1200+ brands globally. This is the story of grit, code, and
             caffeine.</p>
     </header>
@@ -421,7 +423,7 @@
                 alt="Our Journey">
         </div>
         <div class="about-text">
-            <h2>Humble Beginnings, <br><span style="color:#6c63ff;">Global Vision.</span></h2>
+            <h2>Humble Beginnings, <br><span>Global Vision.</span></h2>
 
             <p><strong>It all started in 2022...</strong> inside a small room. Two friends, one shared vision, and zero
                 funding. We didn't have a fancy headquarters—just an old laptop and an endless supply of passion.</p>
@@ -449,9 +451,8 @@
     </section>
 
     <section class="team-section">
-        <h2 style="font-size: 3rem; color: #1e293b; margin-bottom: 10px; font-weight: 800;">Meet The <span
-                style="color:#6c63ff;">Visionaries</span></h2>
-        <p style="color:#64748b; font-size: 1.1rem; margin-bottom: 20px;">The relentless minds driving our mission
+        <h2 style="font-size: 3rem; margin-bottom: 10px; font-weight: 800;">Meet The <span>Visionaries</span></h2>
+        <p style="font-size: 1.1rem; margin-bottom: 20px;">The relentless minds driving our mission
             forward.</p>
 
         <div class="team-grid">
@@ -579,7 +580,7 @@
     </script>
 
     <script src="/js/utils/auth.js"></script>
-    <script src="/js/utils/global-ui.js"></script>
+    <script src="/js/utils/global-ui.js?v=6"></script>
 </body>
 
 </html>

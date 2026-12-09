@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>404 - Page Not Found | VibeSphere</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;700&display=swap" rel="stylesheet">
+    <script>try { var t = localStorage.getItem('vibeTheme'); document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
+    <link rel="icon" type="image/png" href="/assets/images/New%20favicon%20light.png">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     
     <style>
@@ -79,8 +81,8 @@
             opacity: 0.1;
             animation: move 10s linear infinite;
         }
-        .c1 { width: 200px; height: 200px; background: #6B46C1; top: -100px; left: -100px; }
-        .c2 { width: 300px; height: 300px; background: #0284c7; bottom: -100px; right: -100px; }
+        .c1 { width: 200px; height: 200px; background: #790B13; top: -100px; left: -100px; }
+        .c2 { width: 300px; height: 300px; background: #9E141E; bottom: -100px; right: -100px; }
 
         @keyframes float {
             0%, 100% { transform: translateY(0); }
@@ -94,7 +96,8 @@
         }
     </style>
     <meta name="robots" content="noindex, nofollow">
-    <link rel="stylesheet" href="/css/home-glass.css?v=6">
+    <link rel="stylesheet" href="/css/vibe-theme.css?v=10">
+    <link rel="stylesheet" href="/css/home-glass.css?v=42">
 </head>
 <body class="home-glass-v2 error404-glass-v2">
 
@@ -110,6 +113,7 @@
             <i class="ri-home-4-line"></i> Back to Home
         </a>
     </div>
-
+    <script src="/js/utils/auth.js"></script>
+    <script src="/js/utils/global-ui.js?v=6" defer></script>
 </body>
 </html>

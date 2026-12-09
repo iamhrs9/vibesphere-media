@@ -36,13 +36,17 @@
     </script>
     <script src="/js/ga-events.js" defer></script>
 
-    <link rel="preload" as="image" href="/logo.webp">
+    <script>try { var t = localStorage.getItem('vibeTheme'); document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); } catch (e) { }</script>
+    <link rel="preload" as="image" href="/assets/images/new%20logo%20light.png">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="/css/home-glass.css?v=22">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/vibe-theme.css?v=10">
+    <link rel="stylesheet" href="/css/home-glass.css?v=42">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
-    <link rel="icon" type="image/png" href="vibeicon.png">
-    <link rel="apple-touch-icon" href="vibeicon.png">
+    <link rel="icon" type="image/png" href="/assets/images/New%20favicon%20light.png">
+    <link rel="apple-touch-icon" href="/assets/images/New%20favicon%20light.png">
 
     <script type="application/ld+json">
     {
@@ -103,7 +107,7 @@
     <nav class="global-nav">
         <div class="nav-container">
             <a href="/" class="logo-link">
-                <img src="/logo.webp" alt="VibeSphere Media Logo" class="logo-img">
+                <img src="/assets/images/new%20logo%20light.png" alt="VibeSphere Media Logo" class="logo-img">
             </a>
 
             <ul class="nav-links" id="nav-menu">
@@ -149,9 +153,51 @@
 
     <section class="home" id="home">
         <div class="home-content">
+            <div class="hero-partner-pill">#1 DIGITAL &amp; CREATIVE GROWTH PARTNER</div>
             <div class="hero-accent-line"></div>
             <h1>We Grow Brands <br>With <span>Smart Digital Strategies.</span></h1>
             <p>VibeSphere Media helps brands scale through design, data &amp; performance.</p>
+
+            <div class="hero-social-proof" aria-label="Client trust and ratings">
+                <div class="hero-avatar-stack" aria-hidden="true">
+                    <span class="hero-avatar hero-avatar--1">
+                        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect width="36" height="36" fill="#E8C7BF"/>
+                            <path d="M9 36c0-6.2 4-10.2 9-10.2s9 4 9 10.2" fill="#8C3940"/>
+                            <circle cx="18" cy="14.5" r="5.5" fill="#F2CFC6"/>
+                            <path d="M12.2 14c0-4.2 2.6-6.8 5.8-6.8s5.8 2.6 5.8 6.8c-.4 3.4-.8 6.4-.8 7.5h-1.8c.2-2 .2-4.6-.8-6.2-1.2 1-3.6 1-4.8 0-1 1.6-1 4.2-.8 6.2H13c0-1.1-.4-4.1-.8-7.5z" fill="#5E080E"/>
+                        </svg>
+                    </span>
+                    <span class="hero-avatar hero-avatar--2">
+                        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect width="36" height="36" fill="#DFB6AC"/>
+                            <path d="M8.5 36c0-6 4.2-10 9.5-10s9.5 4 9.5 10" fill="#790B13"/>
+                            <circle cx="18" cy="15" r="5.2" fill="#ECC3B8"/>
+                            <path d="M12.4 15.2c0-4.4 2.5-7 5.6-7s5.6 2.6 5.6 7c0 3-.4 5.5-.8 6.8h-2c.2-2.2 0-4.8-1-6-1.4.8-2.4.8-3.6 0-1 1.2-1.2 3.8-1 6h-2c-.4-1.3-.8-3.8-.8-6.8z" fill="#4A070D"/>
+                        </svg>
+                    </span>
+                    <span class="hero-avatar hero-avatar--3">
+                        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect width="36" height="36" fill="#F1D6CE"/>
+                            <path d="M9 36c0-5.8 4-9.8 9-9.8s9 4 9 9.8" fill="#6D1E25"/>
+                            <circle cx="18" cy="14.6" r="5.2" fill="#E8B9AC"/>
+                            <path d="M12.8 13.8c.3-3.8 2.4-6 5.2-6s4.9 2.2 5.2 6c-.8-1.4-2.5-2-5.2-2s-4.4.6-5.2 2z" fill="#5E080E"/>
+                            <path d="M14 16.5c.7 2.2 2.2 3.5 4 3.5s3.3-1.3 4-3.5c-.6.8-2.2 1.2-4 1.2s-3.4-.4-4-1.2z" fill="#5E080E" opacity="0.65"/>
+                        </svg>
+                    </span>
+                    <span class="hero-avatar hero-avatar--4">
+                        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect width="36" height="36" fill="#D9ABA0"/>
+                            <path d="M8.5 36c0-5.8 4.2-9.8 9.5-9.8s9.5 4 9.5 9.8" fill="#5E080E"/>
+                            <circle cx="18" cy="14.8" r="5.3" fill="#C98D81"/>
+                            <path d="M12.7 13.6c.4-3.6 2.5-5.8 5.3-5.8s4.9 2.2 5.3 5.8c-1.1-1.3-2.9-1.8-5.3-1.8s-4.2.5-5.3 1.8z" fill="#3B0D12"/>
+                        </svg>
+                    </span>
+                </div>
+                <span class="hero-proof-text">
+                    Trusted by 250+ creators<span class="proof-extra-desktop"> &amp; brands</span> <span class="proof-sep">•</span> <strong>4.9★</strong> (140+ reviews)
+                </span>
+            </div>
 
             <div class="buttons">
                 <a href="/packages" class="btn-ref-primary">Get Started <i class="ri-arrow-right-line"></i></a>
@@ -159,6 +205,14 @@
                     <span class="play-dot"><i class="ri-play-fill"></i></span>
                     View Services
                 </a>
+            </div>
+
+            <div class="hero-inline-metrics" aria-label="Agency performance highlights">
+                <span><strong>14M+</strong> <span class="metric-extra-desktop">Total </span>Reach</span>
+                <span class="metric-sep" aria-hidden="true">•</span>
+                <span><strong>3.4x</strong> Avg ROAS</span>
+                <span class="metric-sep" aria-hidden="true">•</span>
+                <span><strong>120+</strong> <span class="metric-extra-desktop">Global </span>Clients</span>
             </div>
 
             <div class="scroll-down">
@@ -171,15 +225,21 @@
             <div class="hero-analytics-scene">
                 <div class="hero-ambient-aura"></div>
                 <svg class="hero-orbit-svg" viewBox="0 0 540 380" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <ellipse cx="270" cy="195" rx="235" ry="110" transform="rotate(-14 270 195)"
-                        stroke="rgba(139,92,246,0.26)" stroke-width="1.5" />
-                    <circle cx="48" cy="240" r="4" fill="#a78bfa" />
-                    <circle cx="490" cy="145" r="4" fill="#818cf8" />
+                    <ellipse cx="270" cy="195" rx="235" ry="110" transform="rotate(-14 270 195)" stroke="currentColor"
+                        stroke-opacity="0.22" stroke-width="1.5" />
+                    <circle cx="48" cy="240" r="4" fill="currentColor" fill-opacity="0.55" />
+                    <circle cx="490" cy="145" r="4" fill="currentColor" fill-opacity="0.72" />
                 </svg>
 
-                <div class="hero-float-pill">
-                    <i class="ri-line-chart-fill"></i>
-                    <span>Grow Faster</span>
+                <div class="hero-scene-pills">
+                    <div class="hero-float-pill">
+                        <i class="ri-line-chart-fill"></i>
+                        <span>Grow Faster</span>
+                    </div>
+                    <a href="/services" class="hero-showreel-pill">
+                        <span>Watch Showreel</span>
+                        <i class="ri-play-fill"></i>
+                    </a>
                 </div>
 
                 <div class="hero-mini-tile left">
@@ -187,25 +247,25 @@
                 </div>
 
                 <div class="hero-growth-card">
-                    <div class="hero-growth-label">Your Growth</div>
+                    <div class="hero-growth-label">Quarterly Growth</div>
                     <div class="hero-growth-stat">
-                        +248% <i class="ri-arrow-right-up-line up-arrow"></i>
+                        +64% <i class="ri-arrow-right-up-line up-arrow"></i>
                     </div>
-                    <svg viewBox="0 0 270 96" fill="none" xmlns="http://www.w3.org/2000/svg"
+                    <svg class="hero-growth-svg" viewBox="0 0 270 96" fill="none" xmlns="http://www.w3.org/2000/svg"
                         style="width:100%;height:90px;display:block;">
                         <defs>
                             <linearGradient id="growthAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.28" />
-                                <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0" />
+                                <stop offset="0%" stop-color="#9E141E" stop-opacity="0.24" />
+                                <stop offset="100%" stop-color="#9E141E" stop-opacity="0" />
                             </linearGradient>
                         </defs>
                         <path
                             d="M6 82 C 42 78, 55 58, 92 60 C 128 62, 145 34, 184 36 C 216 38, 232 16, 260 12 L 260 92 L 6 92 Z"
                             fill="url(#growthAreaGrad)" />
                         <path d="M6 82 C 42 78, 55 58, 92 60 C 128 62, 145 34, 184 36 C 216 38, 232 16, 260 12"
-                            stroke="#6c4cf6" stroke-width="3" stroke-linecap="round" />
-                        <circle cx="184" cy="36" r="5" fill="#6c4cf6" stroke="#ffffff" stroke-width="2" />
-                        <circle cx="260" cy="12" r="5.5" fill="#4f46e5" stroke="#ffffff" stroke-width="2" />
+                            stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+                        <circle cx="184" cy="36" r="5" fill="currentColor" stroke="#FFF8EE" stroke-width="2" />
+                        <circle cx="260" cy="12" r="5.5" fill="currentColor" stroke="#FFF8EE" stroke-width="2" />
                     </svg>
                 </div>
 
@@ -217,6 +277,13 @@
                 </div>
 
                 <div class="hero-mini-tile right">&lt;/&gt;</div>
+
+                <a href="/services" class="hero-reel-audio-pill" aria-label="Watch VibeSphere 2026 Showreel">
+                    <span class="reel-audio-title">PLAY 2026 REEL</span>
+                    <svg class="reel-waveform-svg" viewBox="0 0 120 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M4 9V9M8 7V11M12 5V13M16 3V15M20 6V12M24 8V10M28 4V14M32 2V16M36 5V13M40 7V11M44 8V10M48 4V14M52 2V16M56 6V12M60 8V10M64 3V15M68 5V13M72 7V11M76 4V14M80 6V12M84 8V10M88 3V15M92 5V13M96 6V12M100 4V14M104 7V11M108 6V12M112 8V10M116 9V9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    </svg>
+                </a>
             </div>
         </div>
     </section>
@@ -235,7 +302,7 @@
     </section>
 
     <section class="ref-services-section" id="services">
-        <span class="ref-pill-eyebrow"><i class="ri-sparkling-2-fill"></i> Our Services</span>
+        <span class="ref-pill-eyebrow"><i class="ri-apps-2-line"></i> Our Services</span>
         <h2 class="ref-section-title">Services <span>We Offer</span></h2>
         <p class="ref-section-sub">Modern solutions for your brand's growth.</p>
 
@@ -389,7 +456,8 @@
         <div class="results-bento-head">
             <span class="ref-pill-eyebrow"><i class="ri-award-fill"></i> Proven Results</span>
             <h2 class="ref-section-title">Real Outcomes We <span>Delivered</span></h2>
-            <p class="ref-section-sub">Verified growth, seamless checkout stacks, and fast web engineering across brands &amp; creators.</p>
+            <p class="ref-section-sub">Verified growth, seamless checkout stacks, and fast web engineering across brands
+                &amp; creators.</p>
         </div>
 
         <div class="results-bento-grid">
@@ -399,7 +467,8 @@
                     <span class="result-time-chip">90 Days</span>
                 </div>
                 <div class="result-metric">+185% <span>Organic Reach</span></div>
-                <p>Structured Reels storytelling paired with targeted growth campaigns turned stagnant profiles into daily lead magnets.</p>
+                <p>Structured Reels storytelling paired with targeted growth campaigns turned stagnant profiles into
+                    daily lead magnets.</p>
             </div>
 
             <div class="result-glass-card">
@@ -408,7 +477,8 @@
                     <span class="result-time-chip">Live Sync</span>
                 </div>
                 <div class="result-metric">99.4% <span>Checkout Success</span></div>
-                <p>Integrated UPI QR, Razorpay, PhonePe &amp; Wallet systems into custom web and mobile apps with instant webhook verification.</p>
+                <p>Integrated UPI QR, Razorpay, PhonePe &amp; Wallet systems into custom web and mobile apps with
+                    instant webhook verification.</p>
             </div>
 
             <div class="result-glass-card">
@@ -417,7 +487,8 @@
                     <span class="result-time-chip">Under 1.2s Load</span>
                 </div>
                 <div class="result-metric">3.2x <span>Lead Conversion</span></div>
-                <p>Redesigned conversion funnels, SEO architecture &amp; WhatsApp inquiry automation for modern clinics, SaaS &amp; D2C stores.</p>
+                <p>Redesigned conversion funnels, SEO architecture &amp; WhatsApp inquiry automation for modern clinics,
+                    SaaS &amp; D2C stores.</p>
             </div>
         </div>
     </section>
@@ -430,16 +501,20 @@
             </div>
 
             <div class="quick-goal-chips" role="group" aria-label="Select service interest">
-                <button type="button" class="quick-goal-chip active" data-goal="Website Development" onclick="selectQuickGoal(this)">
+                <button type="button" class="quick-goal-chip active" data-goal="Website Development"
+                    onclick="selectQuickGoal(this)">
                     <i class="ri-code-s-slash-line"></i> Website Dev
                 </button>
-                <button type="button" class="quick-goal-chip" data-goal="App &amp; Web Payment Integration" onclick="selectQuickGoal(this)">
+                <button type="button" class="quick-goal-chip" data-goal="App &amp; Web Payment Integration"
+                    onclick="selectQuickGoal(this)">
                     <i class="ri-secure-payment-line"></i> Payment Integration
                 </button>
-                <button type="button" class="quick-goal-chip" data-goal="Social Media Growth" onclick="selectQuickGoal(this)">
+                <button type="button" class="quick-goal-chip" data-goal="Social Media Growth"
+                    onclick="selectQuickGoal(this)">
                     <i class="ri-rocket-line"></i> Social Growth
                 </button>
-                <button type="button" class="quick-goal-chip" data-goal="SEO &amp; Performance Ads" onclick="selectQuickGoal(this)">
+                <button type="button" class="quick-goal-chip" data-goal="SEO &amp; Performance Ads"
+                    onclick="selectQuickGoal(this)">
                     <i class="ri-bar-chart-grouped-line"></i> SEO &amp; Ads
                 </button>
             </div>
@@ -461,7 +536,7 @@
             <p>See what the community is saying in real-time!</p>
 
             <button onclick="openReviewModal()" class="btn-ref-glass" style="cursor:pointer;margin-top:4px;">
-                <i class="ri-edit-box-line" style="color:#6c4cf6;"></i> Write a Review
+                <i class="ri-edit-box-line"></i> Write a Review
             </button>
         </div>
 
@@ -488,7 +563,8 @@
             <div>
                 <span class="ref-pill-eyebrow"><i class="ri-article-line"></i> Growth Playbooks</span>
                 <h2 class="ref-section-title">Latest <span>Insights &amp; Guides</span></h2>
-                <p class="ref-section-sub">Fresh playbooks on Instagram growth, fast web engineering &amp; checkout optimization.</p>
+                <p class="ref-section-sub">Fresh playbooks on Instagram growth, fast web engineering &amp; checkout
+                    optimization.</p>
             </div>
             <a href="/blog" class="btn-ref-glass home-blogs-all-btn">
                 All Articles <i class="ri-arrow-right-line"></i>
@@ -527,7 +603,8 @@
         <div class="home-faq-head">
             <span class="ref-pill-eyebrow"><i class="ri-question-answer-line"></i> Quick Answers</span>
             <h2 class="ref-section-title">Frequently Asked <span>Questions</span></h2>
-            <p class="ref-section-sub">Everything you need to know before starting a campaign, website, or payment integration.</p>
+            <p class="ref-section-sub">Everything you need to know before starting a campaign, website, or payment
+                integration.</p>
         </div>
 
         <div class="home-faq-list">
@@ -537,7 +614,8 @@
                     <i class="ri-add-line" aria-hidden="true"></i>
                 </summary>
                 <div class="home-faq-body">
-                    Never. Every social growth and VibeSMM service is 100% password-free — we only require your public profile URL or post link.
+                    Never. Every social growth and VibeSMM service is 100% password-free — we only require your public
+                    profile URL or post link.
                 </div>
             </details>
 
@@ -547,7 +625,8 @@
                     <i class="ri-add-line" aria-hidden="true"></i>
                 </summary>
                 <div class="home-faq-body">
-                    Yes! We handle end-to-end App &amp; Web payment integration — including Razorpay, PhonePe, UPI QR flows, wallet ledgers, and webhook verification — tailored to your tech stack.
+                    Yes! We handle end-to-end App &amp; Web payment integration — including Razorpay, PhonePe, UPI QR
+                    flows, wallet ledgers, and webhook verification — tailored to your tech stack.
                 </div>
             </details>
 
@@ -557,7 +636,8 @@
                     <i class="ri-add-line" aria-hidden="true"></i>
                 </summary>
                 <div class="home-faq-body">
-                    Automated VibeSMM orders typically start within minutes after payment confirmation, while custom web engineering and branding timelines are shared upfront (usually 5–10 business days).
+                    Automated VibeSMM orders typically start within minutes after payment confirmation, while custom web
+                    engineering and branding timelines are shared upfront (usually 5–10 business days).
                 </div>
             </details>
 
@@ -567,7 +647,9 @@
                     <i class="ri-add-line" aria-hidden="true"></i>
                 </summary>
                 <div class="home-faq-body">
-                    Every order status and transaction syncs directly inside your <a href="/dashboard">Client Dashboard</a>, backed by 24/7 WhatsApp support and transparent <a href="/refundpolicy">Refund Policy</a> coverage.
+                    Every order status and transaction syncs directly inside your <a href="/dashboard">Client
+                        Dashboard</a>, backed by 24/7 WhatsApp support and transparent <a href="/refundpolicy">Refund
+                        Policy</a> coverage.
                 </div>
             </details>
         </div>
@@ -617,19 +699,20 @@
     </div>
 
     <div id="detailsModal"
-        style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000;">
+        style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(20, 6, 8, 0.58); backdrop-filter: blur(8px); justify-content: center; align-items: center; z-index: 1000;">
         <div
-            style="background: white; padding: 30px; border-radius: 12px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
-            <h3 style="margin-bottom: 20px; color: #333;">Enter Service Details</h3>
+            style="background: var(--surface-card, #FFF8EE); border: 1px solid var(--border-subtle, rgba(121, 11, 19, 0.16)); padding: 30px; border-radius: 20px; width: 90%; max-width: 400px; text-align: center; box-shadow: var(--shadow-hover);">
+            <h3 style="margin-bottom: 20px; color: var(--text-heading, #790B13); font-family: var(--font-display);">
+                Enter Service Details</h3>
             <input type="hidden" id="selectedPackage">
             <input type="hidden" id="selectedPrice">
             <input type="text" id="instaId" placeholder="Your Instagram ID Link (e.g. instagram.com/user)"
-                style="width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 6px;">
+                style="width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-primary); color: var(--text-heading);">
             <button onclick="goToCheckout()"
-                style="background: #6B46C1; color: white; padding: 12px 25px; border: none; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold;">Proceed
+                style="background: var(--vg-cta-bg, #790B13); color: var(--vg-cta-text, #FFF0DC); padding: 12px 25px; border: none; border-radius: 999px; cursor: pointer; width: 100%; font-weight: 700;">Proceed
                 to Checkout</button>
             <button onclick="closeModal()"
-                style="margin-top: 10px; background: transparent; border: none; color: #666; cursor: pointer;">Cancel</button>
+                style="margin-top: 10px; background: transparent; border: none; color: var(--text-muted); cursor: pointer;">Cancel</button>
         </div>
     </div>
     <section class="bottom-cta-section" id="bottomCtaStrip" aria-label="Get started with VibeSphere">
@@ -637,11 +720,12 @@
             <div class="bottom-cta-copy">
                 <span class="ref-pill-eyebrow"><i class="ri-rocket-2-fill"></i> Ready to Launch?</span>
                 <h2>Ready to Scale Your <span>Brand &amp; Tech?</span></h2>
-                <p>Launch a high-converting website, integrate App &amp; Web payments, or boost your social reach today.</p>
+                <p>Launch a high-converting website, integrate App &amp; Web payments, or boost your social reach today.
+                </p>
             </div>
             <div class="bottom-cta-actions">
                 <a href="/contact" class="btn-ref-primary">Start a Project <i class="ri-arrow-right-line"></i></a>
-                <a href="/packages" class="btn-ref-glass"><i class="ri-stack-line" style="color:#6c4cf6;"></i> Explore Packages</a>
+                <a href="/packages" class="btn-ref-glass"><i class="ri-stack-line"></i> Explore Packages</a>
             </div>
             <div class="bottom-cta-glow" aria-hidden="true"></div>
         </div>
@@ -649,8 +733,8 @@
 
     <footer class="ref-footer">
         <div style="margin-bottom: 12px;">
-            <h2 style="color: #17153b; font-weight: 700; margin-bottom: 4px;">VibeSphere Media</h2>
-            <p style="color: #5a5d7c; font-size: 0.9rem; margin: 0;">Growing Brands Digitally.</p>
+            <h2 style="font-weight: 700; margin-bottom: 4px;">VibeSphere Media</h2>
+            <p style="font-size: 0.9rem; margin: 0;">Growing Brands Digitally.</p>
         </div>
         <div class="ref-footer-links">
             <a href="/">Home</a>
@@ -667,9 +751,9 @@
             <a href="/verify-staff">Verify Staff</a>
             <a href="/careers">Careers</a>
         </div>
-        <div style="border-top: 1px solid rgba(108, 76, 246, 0.1); padding-top: 16px;">
-            <p style="font-size: 0.8rem; color: #7b7f9e; margin: 0;">&copy; 2026 VibeSphere Media. All rights reserved.
-                Built with ❤️ by <strong style="color: #17153b; font-weight: 600;">VibeSphere Creative Lab</strong>
+        <div class="ref-footer-bottom">
+            <p style="font-size: 0.8rem; margin: 0;">&copy; 2026 VibeSphere Media. All rights reserved.
+                Built with ❤️ by <strong>VibeSphere Creative Lab</strong>
             </p>
         </div>
     </footer>
@@ -753,12 +837,12 @@
                 }
 
                 const gradients = [
-                    'linear-gradient(135deg, #6c63ff, #3b82f6)',
-                    'linear-gradient(135deg, #ec4899, #f43f5e)',
-                    'linear-gradient(135deg, #10b981, #059669)',
-                    'linear-gradient(135deg, #f59e0b, #d97706)',
-                    'linear-gradient(135deg, #8b5cf6, #6366f1)',
-                    'linear-gradient(135deg, #06b6d4, #0284c7)'
+                    'linear-gradient(135deg, #790B13, #9E141E)',
+                    'linear-gradient(135deg, #5E080E, #790B13)',
+                    'linear-gradient(135deg, #8C4A50, #5C1D22)',
+                    'linear-gradient(135deg, #9E141E, #5E080E)',
+                    'linear-gradient(135deg, #790B13, #3B0D12)',
+                    'linear-gradient(135deg, #5C1D22, #790B13)'
                 ];
 
                 let cardsHTML = reviews.map(review => {
@@ -894,7 +978,7 @@
                     return;
                 }
 
-                const fallbackCover = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ede9fe"/><stop offset="100%" stop-color="#e0f2fe"/></linearGradient></defs><rect width="800" height="440" fill="url(#g)"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#5b3df5" font-family="sans-serif" font-size="26" font-weight="700">VibeSphere Insights</text></svg>');
+                const fallbackCover = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFF0DC"/><stop offset="100%" stop-color="#F7E3CA"/></linearGradient></defs><rect width="800" height="440" fill="url(#g)"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#790B13" font-family="Georgia,serif" font-size="28" font-weight="700">VibeSphere Insights</text></svg>');
 
                 grid.innerHTML = published.map(blog => {
                     let dateStr = 'Recent';
@@ -1023,7 +1107,7 @@
         }
     </style>
     <script src="/js/utils/auth.js" defer></script>
-    <script src="/js/utils/global-ui.js" defer></script>
+    <script src="/js/utils/global-ui.js?v=6" defer></script>
 </body>
 
 </html>

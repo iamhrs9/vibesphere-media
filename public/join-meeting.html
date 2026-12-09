@@ -5,8 +5,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Join Meeting | VibeSphere Media</title>
+    <link rel="icon" type="image/png" href="/assets/images/New%20favicon%20light.png">
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('vibeTheme') === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (_) {}
+        })();
+    </script>
     <!-- Premium Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@2.5.0/fonts/remixicon.css" rel="stylesheet">
     <script src="https://8x8.vc/external_api.js" crossorigin="anonymous"></script>
     <style>
@@ -221,12 +231,17 @@
             display: none;
         }
     </style>
+    <link rel="stylesheet" href="/css/vibe-theme.css?v=10">
+    <link rel="stylesheet" href="/css/portals-theme.css?v=2">
 </head>
 
-<body>
+<body class="vibe-portal-join">
 
     <div class="premium-card">
-        <div class="logo">VibeSphere<span>.</span></div>
+        <div class="logo" style="display:flex; flex-direction:column; align-items:center; gap:10px; margin-bottom:24px;">
+            <img src="/assets/images/new%20logo%20light.png" alt="VibeSphere Media" data-theme-logo style="height:64px; width:auto; object-fit:contain;">
+            <span>Meeting Room</span>
+        </div>
 
         <!-- 1. Loading State -->
         <div id="loading-state" class="state-container active">
@@ -433,6 +448,7 @@
             setTimeout(() => { window.location.href = 'https://vibespheremedia.in'; }, 4000);
         }
     </script>
+    <script src="/js/utils/portal-theme.js?v=1"></script>
 </body>
 
 </html>

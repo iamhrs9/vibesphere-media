@@ -5,8 +5,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Staff Portal Login | VibeSphere Media</title>
+    <link rel="icon" type="image/png" href="/assets/images/New%20favicon%20light.png">
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('vibeTheme') === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (_) {}
+        })();
+    </script>
     <link href="https://cdn.jsdelivr.net/npm/remixicon@2.5.0/fonts/remixicon.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body.staff-login-bg {
             background: #f4f7fe;
@@ -114,12 +124,17 @@
         }
     </style>
     <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" href="/css/vibe-theme.css?v=10">
+    <link rel="stylesheet" href="/css/portals-theme.css?v=2">
 </head>
 
 <body class="staff-login-bg">
 
     <div class="login-card">
-        <h2>VibeSphere<span>.</span></h2>
+        <div style="display:flex; justify-content:center; margin-bottom:14px;">
+            <img src="/assets/images/new%20logo%20light.png" alt="VibeSphere Media" data-theme-logo style="height:64px; width:auto; object-fit:contain;">
+        </div>
+        <h2>Staff Portal<span>.</span></h2>
 
         <div id="loginSection">
             <p>Secure Staff Portal Login</p>
@@ -133,7 +148,7 @@
                     <label style="display: flex; justify-content: space-between;">
                         Password
                         <a onclick="showForgot()"
-                            style="color: #7d5fff; font-weight: 500; cursor: pointer; text-decoration: none; font-size: 12px;">Forgot?</a>
+                            style="color: var(--text-heading, #790B13); font-weight: 600; cursor: pointer; text-decoration: none; font-size: 12px;">Forgot?</a>
                     </label>
                     <input type="password" id="staffPassword" placeholder="••••••••" autocomplete="current-password"
                         required>
@@ -288,6 +303,7 @@
             btn.innerText = "Update Password";
         });
     </script>
+    <script src="/js/utils/portal-theme.js?v=1"></script>
 </body>
 
 </html>

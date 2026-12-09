@@ -1,4 +1,150 @@
+const VIBE_THEME_KEY = 'vibeTheme';
+const VIBE_LIGHT_LOGO = '/assets/images/new%20logo%20light.png';
+const VIBE_DARK_LOGO = '/assets/images/New%20logo%20Dark.png';
+const VIBE_LIGHT_FAVICON = '/assets/images/New%20favicon%20light.png';
+const VIBE_DARK_FAVICON = '/assets/images/New%20favicon%20Dark.png';
+
+const VibeTheme = {
+    get: () => {
+        try {
+            const saved = localStorage.getItem(VIBE_THEME_KEY);
+            return saved === 'dark' ? 'dark' : 'light';
+        } catch (_) {
+            return 'light';
+        }
+    },
+    ensureStylesheet: () => {
+        if (!document.head || document.querySelector('link[href*="/css/vibe-theme.css"]')) return;
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '/css/vibe-theme.css?v=10';
+        document.head.appendChild(link);
+    },
+    syncAssets: (theme) => {
+        const isDark = theme === 'dark';
+        const targetLogo = isDark ? VIBE_DARK_LOGO : VIBE_LIGHT_LOGO;
+        const targetFavicon = isDark ? VIBE_DARK_FAVICON : VIBE_LIGHT_FAVICON;
+
+        document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"], img[data-theme-favicon]').forEach((el) => {
+            const attr = el.tagName === 'IMG' ? 'src' : 'href';
+            if (el.getAttribute(attr) !== targetFavicon) {
+                el.setAttribute(attr, targetFavicon);
+            }
+        });
+
+        document.querySelectorAll('img.logo-img, img[data-theme-logo], .logo-link img, img[src*="logo.webp"], img[src*="logo%20light"], img[src*="logo%20Dark"]').forEach((img) => {
+            if (img.getAttribute('src') !== targetLogo) {
+                img.setAttribute('src', targetLogo);
+            }
+        });
+    },
+    syncControls: (theme) => {
+        const isDark = theme === 'dark';
+        const dock = document.getElementById('vibeThemeDock');
+        if (dock) {
+            const sunBtn = dock.querySelector('[data-theme-pick="light"]');
+            const moonBtn = dock.querySelector('[data-theme-pick="dark"]');
+            if (sunBtn) sunBtn.classList.toggle('is-active', !isDark);
+            if (moonBtn) moonBtn.classList.toggle('is-active', isDark);
+            dock.setAttribute('data-active-theme', theme);
+        }
+        const navBtn = document.getElementById('vibeNavThemeBtn');
+        if (navBtn) {
+            const icon = navBtn.querySelector('i');
+            if (icon) {
+                icon.className = isDark ? 'ri-sun-line' : 'ri-moon-line';
+            }
+            navBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+            navBtn.title = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+        }
+    },
+    set: (theme) => {
+        const next = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem(VIBE_THEME_KEY, next); } catch (_) {}
+        VibeTheme.syncAssets(next);
+        VibeTheme.syncControls(next);
+        window.dispatchEvent(new CustomEvent('vibe-theme-change', { detail: { theme: next } }));
+        return next;
+    },
+    toggle: () => VibeTheme.set(VibeTheme.get() === 'dark' ? 'light' : 'dark'),
+    mountNavThemeButton: () => {
+        const navActions = document.querySelector('.global-nav .nav-actions');
+        const hamburger = navActions?.querySelector('.hamburger');
+        if (!navActions || !hamburger || document.getElementById('vibeNavThemeBtn')) return;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'vibeNavThemeBtn';
+        btn.className = 'vibe-nav-theme-btn';
+        btn.setAttribute('aria-label', 'Toggle color theme');
+        btn.innerHTML = '<i class="ri-moon-line"></i>';
+        btn.addEventListener('click', () => VibeTheme.toggle());
+
+        navActions.insertBefore(btn, hamburger);
+        VibeTheme.syncControls(VibeTheme.get());
+    },
+    mountDock: () => {
+        VibeTheme.mountNavThemeButton();
+        if (!document.body || document.getElementById('vibeThemeDock')) return;
+        const path = (window.location.pathname || '').toLowerCase();
+        if (path.includes('admin') || path.includes('staff-dashboard')) return;
+
+        const dock = document.createElement('div');
+        dock.id = 'vibeThemeDock';
+        dock.className = 'vibe-theme-dock';
+        dock.setAttribute('role', 'region');
+        dock.setAttribute('aria-label', 'Color theme switcher');
+        dock.innerHTML = `
+            <span class="vibe-theme-dock__label">THEME</span>
+            <div class="vibe-theme-dock__pill">
+                <button type="button" class="vibe-theme-btn" data-theme-pick="light" aria-label="Light mode" title="Light Mode">
+                    <i class="ri-sun-line"></i>
+                </button>
+                <div class="vibe-theme-track" role="button" tabindex="0" aria-label="Toggle light and dark theme">
+                    <span class="vibe-theme-track__thumb"></span>
+                </div>
+                <button type="button" class="vibe-theme-btn" data-theme-pick="dark" aria-label="Dark mode" title="Dark Mode">
+                    <i class="ri-moon-line"></i>
+                </button>
+            </div>
+        `;
+
+        dock.querySelectorAll('[data-theme-pick]').forEach((btn) => {
+            btn.addEventListener('click', () => VibeTheme.set(btn.getAttribute('data-theme-pick')));
+        });
+        const track = dock.querySelector('.vibe-theme-track');
+        if (track) {
+            track.addEventListener('click', () => VibeTheme.toggle());
+            track.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    VibeTheme.toggle();
+                }
+            });
+        }
+
+        document.body.appendChild(dock);
+        VibeTheme.syncControls(VibeTheme.get());
+    }
+};
+
+// Apply saved theme immediately to minimize flash
+VibeTheme.ensureStylesheet();
+document.documentElement.setAttribute('data-theme', VibeTheme.get());
+VibeTheme.syncAssets(VibeTheme.get());
+
+if (document.readyState !== 'loading') {
+    VibeTheme.mountDock();
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
+    VibeTheme.ensureStylesheet();
+    const activeTheme = VibeTheme.get();
+    document.documentElement.setAttribute('data-theme', activeTheme);
+    VibeTheme.syncAssets(activeTheme);
+    VibeTheme.mountDock();
+
     // 0. Initialize Auth (recover session if needed)
     await VibeAuth.init();
     TopBanner.init();
@@ -127,7 +273,7 @@ function ensureTopBannerStyles() {
         #${TOP_BANNER_ROOT_ID} {
             width: 100%;
             position: relative;
-            z-index: 1100;
+            z-index: 2100;
             isolation: isolate;
         }
 
@@ -139,9 +285,9 @@ function ensureTopBannerStyles() {
             width: 100%;
             min-height: 32px;
             padding: 0.375rem 0;
-            background: linear-gradient(90deg, #6d28d9 0%, #4f46e5 45%, #2563eb 100%);
-            color: #fff;
-            box-shadow: 0 14px 30px rgba(37, 99, 235, 0.18);
+            background: linear-gradient(90deg, #790B13 0%, #5E080E 100%);
+            color: #FFF0DC;
+            box-shadow: 0 14px 30px rgba(121, 11, 19, 0.24);
             border-bottom: 1px solid rgba(255, 255, 255, 0.12);
         }
 
@@ -178,6 +324,9 @@ function ensureTopBannerStyles() {
         }
 
         #${TOP_BANNER_ROOT_ID} .animate-marquee {
+            display: flex;
+            align-items: center;
+            width: max-content;
             animation: marquee-scroll 15s linear infinite;
         }
 
@@ -211,7 +360,7 @@ function buildTopBannerMarkup(text) {
     const safeText = escapeTopBannerHtml(tickerText || String(text ?? '').trim()) || '\u00A0';
 
     return `
-        <div class="vs-top-banner-shell overflow-hidden whitespace-nowrap bg-gradient-to-r from-purple-600 to-blue-600 py-1.5 text-white text-sm">
+        <div class="vs-top-banner-shell" style="background: linear-gradient(90deg, #790B13 0%, #5E080E 100%); color: #FFF0DC; padding: 6px 0; font-size: 0.875rem; overflow: hidden; white-space: nowrap;">
             <div class="flex w-max animate-marquee" aria-label="${escapeTopBannerHtml(String(text ?? '').replace(/\r?\n+/g, ' • '))}">
                 <span class="pr-8">${prefix}<span>${safeText}</span></span>
                 <span class="pr-8" aria-hidden="true">${prefix}<span>${safeText}</span></span>
@@ -243,7 +392,8 @@ const TopBanner = {
             const settings = response?.banners;
             if (!settings) return;
 
-            const isSmmPage = window.location.pathname.toLowerCase().includes('/smm');
+            const path = window.location.pathname.toLowerCase();
+            const isSmmPage = document.body.classList.contains('vibesmm-glass-v2') || path.includes('vibesmm') || path.includes('/smm');
             const bannerText = isSmmPage ? settings.smmBannerText : settings.normalBannerText;
             const isActive = isSmmPage ? settings.isSmmActive : settings.isNormalActive;
 
@@ -298,6 +448,14 @@ const VibeUI = {
             } else {
                 badge.style.display = 'none';
             }
+            document.querySelectorAll('.mobile-cart-badge').forEach((el) => {
+                if (count > 0) {
+                    el.textContent = String(count);
+                    el.style.display = 'inline-flex';
+                } else {
+                    el.style.display = 'none';
+                }
+            });
         };
 
         try {
@@ -392,9 +550,40 @@ const VibeUI = {
                 mobileProfile.remove();
             }
 
+            // Mobile quick drawer actions (Cart + Login) when navbar topbar stays compact
+            if (navMenu) {
+                let mobileAuthRow = document.getElementById('mobile-auth-quick-row');
+                if (!mobileAuthRow) {
+                    mobileAuthRow = document.createElement('li');
+                    mobileAuthRow.id = 'mobile-auth-quick-row';
+                    mobileAuthRow.className = 'mobile-auth-li';
+                    navMenu.appendChild(mobileAuthRow);
+                }
+                mobileAuthRow.innerHTML = `
+                    <a href="/cart" class="mobile-drawer-pill"><i class="ri-shopping-cart-line"></i> Cart <span class="mobile-cart-badge" style="display:none;">0</span></a>
+                    <a href="/login" class="mobile-drawer-pill primary"><i class="ri-login-box-line"></i> Login</a>
+                `;
+            }
+
             // Also hide menu if it was open
             const menu = document.getElementById('account-menu');
             if (menu) menu.classList.add('hidden');
+        }
+
+        if (user && navMenu) {
+            let mobileCartRow = document.getElementById('mobile-auth-quick-row');
+            if (!mobileCartRow) {
+                mobileCartRow = document.createElement('li');
+                mobileCartRow.id = 'mobile-auth-quick-row';
+                mobileCartRow.className = 'mobile-auth-li';
+                const mobileProfile = document.getElementById('mobile-profile-section');
+                if (mobileProfile) navMenu.insertBefore(mobileCartRow, mobileProfile);
+                else navMenu.appendChild(mobileCartRow);
+            }
+            mobileCartRow.innerHTML = `
+                <a href="/cart" class="mobile-drawer-pill"><i class="ri-shopping-cart-line"></i> My Cart <span class="mobile-cart-badge" style="display:none;">0</span></a>
+                <a href="/dashboard?tab=wallet" class="mobile-drawer-pill"><i class="ri-wallet-3-line"></i> Wallet</a>
+            `;
         }
 
         // Sync wallet navigation pill
@@ -528,18 +717,18 @@ const VibeUI = {
             dropdown = document.createElement('div');
             dropdown.id = 'nav-wallet-dropdown';
             dropdown.className = 'wallet-dropdown-menu hidden';
-            dropdown.style.cssText = 'position: absolute; right: 0; top: 110%; background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 16px; box-shadow: 0 10px 30px rgba(108, 99, 255, 0.12); z-index: 10000; min-width: 220px; overflow: hidden; padding: 8px 0; display: flex; flex-direction: column; text-align: left;';
+            dropdown.style.cssText = 'position: absolute; right: 0; top: 110%; background: var(--surface-card, #FFF8EE); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--border-subtle, rgba(121, 11, 19, 0.16)); border-radius: 16px; box-shadow: var(--shadow-hover, 0 18px 42px rgba(121, 11, 19, 0.16)); z-index: 10000; min-width: 220px; overflow: hidden; padding: 8px 0; display: flex; flex-direction: column; text-align: left;';
 
             dropdown.innerHTML = `
-                <a href="/dashboard?tab=wallet" class="wallet-dropdown-item" style="display: flex; align-items: center; gap: 10px; padding: 12px 18px; color: #334155; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: 0.2s;" onclick="localStorage.setItem('wallet_action', 'topup')">
-                    <i class="ri-add-circle-line" style="color: #6c63ff; font-size: 1.05rem;"></i> Top-up Wallet
+                <a href="/dashboard?tab=wallet" class="wallet-dropdown-item" style="display: flex; align-items: center; gap: 10px; padding: 12px 18px; color: var(--text-body, #5C1D22); text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: 0.2s;" onclick="localStorage.setItem('wallet_action', 'topup')">
+                    <i class="ri-add-circle-line" style="color: var(--text-heading, #790B13); font-size: 1.05rem;"></i> Top-up Wallet
                 </a>
-                <a href="/dashboard?tab=wallet" class="wallet-dropdown-item" style="display: flex; align-items: center; gap: 10px; padding: 12px 18px; color: #334155; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: 0.2s;" onclick="localStorage.setItem('wallet_action', 'transactions')">
-                    <i class="ri-receipt-line" style="color: #6c63ff; font-size: 1.05rem;"></i> View Transactions
+                <a href="/dashboard?tab=wallet" class="wallet-dropdown-item" style="display: flex; align-items: center; gap: 10px; padding: 12px 18px; color: var(--text-body, #5C1D22); text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: 0.2s;" onclick="localStorage.setItem('wallet_action', 'transactions')">
+                    <i class="ri-receipt-line" style="color: var(--text-heading, #790B13); font-size: 1.05rem;"></i> View Transactions
                 </a>
-                <hr style="border: 0; border-top: 1px solid rgba(108, 99, 255, 0.1); margin: 6px 0;">
-                <a href="/dashboard?tab=wallet" class="wallet-dropdown-item" style="display: flex; align-items: center; gap: 10px; padding: 12px 18px; color: #334155; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: 0.2s;">
-                    <i class="ri-dashboard-line" style="color: #6c63ff; font-size: 1.05rem;"></i> Wallet Dashboard
+                <hr style="border: 0; border-top: 1px solid var(--border-subtle, rgba(121, 11, 19, 0.14)); margin: 6px 0;">
+                <a href="/dashboard?tab=wallet" class="wallet-dropdown-item" style="display: flex; align-items: center; gap: 10px; padding: 12px 18px; color: var(--text-heading, #790B13); text-decoration: none; font-size: 0.88rem; font-weight: 700; transition: 0.2s;">
+                    <i class="ri-dashboard-line" style="color: var(--text-heading, #790B13); font-size: 1.05rem;"></i> Wallet Dashboard
                 </a>
             `;
 
@@ -583,7 +772,7 @@ const VibeUI = {
             <i class="ri-wallet-3-line"></i>
             <span id="nav-wallet-balance" style="display: inline-flex; align-items: center; gap: 4px;">
                 <svg class="wallet-spinner" viewBox="0 0 50 50" style="width: 12px; height: 12px; display: inline-block;">
-                    <circle cx="25" cy="25" r="20" fill="none" stroke="#6c63ff" stroke-width="5" stroke-linecap="round" style="stroke-dasharray: 50, 150; stroke-dashoffset: 0;"></circle>
+                    <circle cx="25" cy="25" r="20" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" style="stroke-dasharray: 50, 150; stroke-dashoffset: 0;"></circle>
                 </svg>
                 ...
             </span>
@@ -761,27 +950,27 @@ const VibeUI = {
 
         overlay.innerHTML = `
             <div style="
-                background: rgba(255, 255, 255, 0.82);
-                backdrop-filter: blur(30px);
-                -webkit-backdrop-filter: blur(30px);
-                border: 1px solid rgba(255, 255, 255, 0.45);
+                background: var(--surface-card, #FFF8EE);
+                backdrop-filter: blur(26px);
+                -webkit-backdrop-filter: blur(26px);
+                border: 1px solid var(--border-subtle, rgba(121, 11, 19, 0.16));
                 border-radius: 24px;
                 padding: 32px;
                 width: 90%;
                 max-width: 420px;
-                box-shadow: 0 30px 60px rgba(0,0,0,0.18);
+                box-shadow: var(--shadow-hover, 0 22px 48px rgba(0, 0, 0, 0.22));
                 text-align: center;
                 transform: scale(0.9);
                 transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
             " class="confirm-content">
                 <div style="font-size: 2.5rem; margin-bottom: 14px;">⚠️</div>
-                <h3 style="margin: 0 0 10px 0; font-size: 1.3rem; font-weight: 800; color: #0f172a; font-family: inherit;">Please Confirm</h3>
-                <p style="margin: 0 0 28px 0; font-size: 0.95rem; color: #475569; line-height: 1.5; font-family: inherit; font-weight: 600;">${escapeHtml(message)}</p>
+                <h3 style="margin: 0 0 10px 0; font-size: 1.3rem; font-weight: 800; color: var(--text-heading, #790B13); font-family: var(--font-display, inherit);">Please Confirm</h3>
+                <p style="margin: 0 0 28px 0; font-size: 0.95rem; color: var(--text-body, #5C1D22); line-height: 1.5; font-family: inherit; font-weight: 600;">${escapeHtml(message)}</p>
                 <div style="display: flex; gap: 14px; justify-content: center;">
                     <button id="confirm-cancel-btn" style="
-                        background: rgba(148, 163, 184, 0.1);
-                        color: #475569;
-                        border: 1px solid rgba(148, 163, 184, 0.25);
+                        background: var(--surface-pill, #F5DEC2);
+                        color: var(--text-body, #5C1D22);
+                        border: 1px solid var(--border-subtle, rgba(121, 11, 19, 0.2));
                         padding: 12px 24px;
                         border-radius: 12px;
                         font-weight: 700;
@@ -792,8 +981,8 @@ const VibeUI = {
                         font-family: inherit;
                     ">Cancel</button>
                     <button id="confirm-ok-btn" style="
-                        background: #6c63ff;
-                        color: #fff;
+                        background: var(--vg-cta-bg, #790B13);
+                        color: var(--vg-cta-text, #FFF0DC);
                         border: none;
                         padding: 12px 24px;
                         border-radius: 12px;
@@ -801,7 +990,7 @@ const VibeUI = {
                         font-size: 0.92rem;
                         cursor: pointer;
                         flex: 1;
-                        box-shadow: 0 8px 20px rgba(108, 99, 255, 0.3);
+                        box-shadow: var(--shadow-card, 0 12px 24px rgba(121, 11, 19, 0.24));
                         transition: all 0.25s;
                         font-family: inherit;
                     ">Confirm</button>
@@ -850,6 +1039,7 @@ const VibeUI = {
     };
 })();
 
+window.VibeTheme = VibeTheme;
 window.VibeUI = VibeUI;
 window.VibeGuestCart = VibeGuestCart;
 window.TopBanner = TopBanner;

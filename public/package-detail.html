@@ -57,10 +57,12 @@
       }
     }
     </script>
+    <script>try { var t = localStorage.getItem('vibeTheme'); document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
     <link rel="stylesheet" href="/style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
-    <link rel="icon" type="image/png" href="/vibeicon.png">
+    <link rel="icon" type="image/png" href="/assets/images/New%20favicon%20light.png">
+    <link rel="apple-touch-icon" href="/assets/images/New%20favicon%20light.png">
     <style>
         body {
             font-family: 'Poppins', 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -485,7 +487,8 @@
       gtag('config', 'G-T2S183WP4V');
     </script>
     <script src="/js/ga-events.js" defer></script>
-    <link rel="stylesheet" href="/css/home-glass.css?v=6">
+    <link rel="stylesheet" href="/css/vibe-theme.css?v=10">
+    <link rel="stylesheet" href="/css/home-glass.css?v=42">
 </head>
 
 <body class="home-glass-v2 package-detail-glass-v2">
@@ -493,7 +496,7 @@
     <nav class="global-nav">
         <div class="nav-container">
             <a href="/" class="logo-link">
-                <img src="/logo.webp" alt="VibeSphere Media Logo" class="logo-img">
+                <img src="/assets/images/new%20logo%20light.png" alt="VibeSphere Media Logo" class="logo-img">
             </a>
 
             <ul class="nav-links" id="nav-menu">
@@ -635,9 +638,9 @@
                 </div>
 
                 <div id="login-to-review"
-                    style="background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px; padding:20px; text-align:center; margin-bottom:32px;">
-                    <p style="margin:0; font-size:0.9rem; color:#64748b;">Please <a href="/login"
-                            style="color:#6B46C1; font-weight:600; text-decoration:none;">Login</a> to share your review
+                    style="background:var(--surface-pill); border:1px dashed var(--border-strong); border-radius:14px; padding:20px; text-align:center; margin-bottom:32px;">
+                    <p style="margin:0; font-size:0.9rem; color:var(--text-body);">Please <a href="/login"
+                            style="color:var(--text-heading); font-weight:700; text-decoration:underline;">Login</a> to share your review
                         with the community.</p>
                 </div>
 
@@ -652,12 +655,12 @@
 
     <div id="cart-auth-modal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(10, 10, 20, 0.55); align-items:center; justify-content:center; padding:16px;">
         <div style="width:min(460px, 100%); background:#fff; border-radius:16px; padding:24px; box-shadow:0 24px 60px rgba(20,20,40,0.2);">
-            <h3 style="margin:0 0 8px; color:#1a0533;">Add To Cart</h3>
-            <p style="margin:0 0 18px; color:#555; line-height:1.5;">Choose how you want to continue with this package.</p>
+            <h3 style="margin:0 0 8px; color:var(--text-heading, #790B13); font-family:var(--font-display);">Add To Cart</h3>
+            <p style="margin:0 0 18px; color:var(--text-body, #5C1D22); line-height:1.5;">Choose how you want to continue with this package.</p>
             <div style="display:flex; flex-direction:column; gap:10px;">
-                <button type="button" id="guest-cart-btn" style="border:none; border-radius:10px; padding:12px 14px; cursor:pointer; font-weight:600; background:#6B46C1; color:#fff;">Continue without Login</button>
-                <button type="button" id="login-cart-btn" style="border-radius:10px; padding:12px 14px; cursor:pointer; font-weight:600; background:#fff; color:#6B46C1; border:1px solid #6B46C1;">Login to Save Cart</button>
-                <button type="button" id="close-cart-modal" style="border:none; border-radius:10px; padding:12px 14px; cursor:pointer; font-weight:600; background:#f6f2ff; color:#6B46C1;">Cancel</button>
+                <button type="button" id="guest-cart-btn" style="border:none; border-radius:999px; padding:12px 14px; cursor:pointer; font-weight:700; background:var(--vg-cta-bg, #790B13); color:var(--vg-cta-text, #FFF0DC);">Continue without Login</button>
+                <button type="button" id="login-cart-btn" style="border-radius:999px; padding:12px 14px; cursor:pointer; font-weight:700; background:var(--surface-pill, #F5DEC2); color:var(--text-heading, #790B13); border:1px solid var(--border-strong);">Login to Save Cart</button>
+                <button type="button" id="close-cart-modal" style="border:none; border-radius:999px; padding:12px 14px; cursor:pointer; font-weight:600; background:transparent; color:var(--text-muted);">Cancel</button>
             </div>
         </div>
     </div>
@@ -668,7 +671,7 @@
     </footer>
 
     <script src="/js/utils/auth.js"></script>
-    <script src="/js/utils/global-ui.js"></script>
+    <script src="/js/utils/global-ui.js?v=6"></script>
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         const packageId = urlParams.get('packageId');

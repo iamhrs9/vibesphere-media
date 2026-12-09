@@ -3281,7 +3281,11 @@ app.get('/cart', (req, res) => res.sendFile(path.join(__dirname, 'public', 'cart
 const mongoURI = process.env.MONGO_URI;
 
 if (mongoURI) {
-    mongoose.connect(mongoURI)
+    mongoose.connect(mongoURI, {
+        serverSelectionTimeoutMS: 15000,
+        socketTimeoutMS: 45000,
+        family: 4
+    })
         .then(async () => {
             console.log("✅ MongoDB Connected Successfully!");
             startDripFeedWorker();
@@ -15390,13 +15394,23 @@ app.post('/api/admin/blogs/auto-run-now', async (_req, res) => {
     }
 });
 
+let autoBlogTransientRetryCount = 0;
+
+function isTransientAutoBlogNetworkError(err) {
+    const msg = String(err?.message || err || '');
+    return /ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNREFUSED|ETIMEDOUT|MongoNetworkError|MongoServerSelectionError|Topology is closed/i.test(msg);
+}
+
 function startAutoBlogWorker() {
     console.log('🤖 AI Auto-Blog Scheduler initialized (checking every 60 seconds).');
 
     const checkAndPublishScheduledBlog = async () => {
         if (isAutoBlogWorkerBusy) return;
+        if (mongoose.connection.readyState !== 1) return;
         isAutoBlogWorkerBusy = true;
         let nextTopic = '';
+        let poppedQueueEntry = '';
+        let previousCursor = 0;
         let targetCategory = 'Digital Marketing';
         let activeConfigRef = null;
         try {
@@ -15404,6 +15418,7 @@ function startAutoBlogWorker() {
             const config = await AutoBlogConfig.findOne({ enabled: true, nextRunAt: { $lte: now } });
             if (!config) return;
             activeConfigRef = config;
+            previousCursor = Number(config.categoryCursor || 0);
 
             const nextRunAt = computeNextScheduledRunAt(Date.now(), config.intervalMinutes || 1440, config);
             const queue = Array.isArray(config.topicQueue) ? [...config.topicQueue] : [];
@@ -15426,6 +15441,7 @@ function startAutoBlogWorker() {
                 parsedEntry = { topic: '', explicitCategory: '' };
             }
 
+            poppedQueueEntry = rawEntry || '';
             nextTopic = parsedEntry.topic;
             const picked = pickScheduledCategory(config, parsedEntry, 0);
             targetCategory = picked.category;
@@ -15454,9 +15470,27 @@ function startAutoBlogWorker() {
                 source: 'scheduled',
                 autoPublish: true
             });
+            autoBlogTransientRetryCount = 0;
             console.log(`✅ [AutoBlog Scheduler] Published scheduled blog! Next run: ${nextRunAt.toISOString()}`);
         } catch (err) {
             console.error('❌ [AutoBlog Scheduler] Run failed:', err.message);
+            if (activeConfigRef && isTransientAutoBlogNetworkError(err) && autoBlogTransientRetryCount < 3) {
+                autoBlogTransientRetryCount += 1;
+                const retryAt = new Date(Date.now() + 5 * 60 * 1000);
+                const restoreUpdate = {
+                    $set: {
+                        nextRunAt: retryAt,
+                        categoryCursor: previousCursor
+                    }
+                };
+                if (poppedQueueEntry) {
+                    restoreUpdate.$push = { topicQueue: { $each: [poppedQueueEntry], $position: 0 } };
+                }
+                await AutoBlogConfig.updateOne({ _id: activeConfigRef._id }, restoreUpdate).catch(() => {});
+                console.warn(`⏳ [AutoBlog Scheduler] Transient network/DNS issue; rescheduled retry #${autoBlogTransientRetryCount} for ${retryAt.toISOString()}`);
+            } else {
+                autoBlogTransientRetryCount = 0;
+            }
             await recordAutoBlogFailure({
                 topic: nextTopic,
                 source: 'scheduled',

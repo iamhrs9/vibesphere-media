@@ -4,8 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Offline | VibeSphere</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;800&display=swap" rel="stylesheet">
+    <script>try { var t = localStorage.getItem('vibeTheme'); document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
+    <link rel="icon" type="image/png" href="/assets/images/New%20favicon%20light.png">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/vibe-theme.css?v=10">
+    <link rel="stylesheet" href="/css/home-glass.css?v=42">
     
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -154,7 +158,7 @@
 
     </style>
 </head>
-<body>
+<body class="home-glass-v2 error404-glass-v2">
 
     <div class="bg-gradient"></div>
     <div class="orb orb-1"></div>
@@ -174,5 +178,7 @@
         </button>
     </div>
 
+    <script src="/js/utils/auth.js"></script>
+    <script src="/js/utils/global-ui.js?v=6" defer></script>
 </body>
 </html>

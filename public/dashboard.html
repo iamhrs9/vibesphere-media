@@ -5,8 +5,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Dashboard | VibeSphere</title>
+    <link rel="icon" type="image/png" href="/assets/images/New%20favicon%20light.png">
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('vibeTheme') === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (_) {}
+        })();
+    </script>
 
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js" defer></script>
 
@@ -1217,14 +1227,16 @@
         gtag('config', 'G-T2S183WP4V');
     </script>
     <script src="/js/ga-events.js" defer></script>
+    <link rel="stylesheet" href="/css/vibe-theme.css?v=10">
+    <link rel="stylesheet" href="/css/portals-theme.css?v=2">
 </head>
 
-<body>
+<body class="vibe-portal-dashboard">
 
     <div class="dashboard-wrapper" style="display: none;">
         <nav>
             <a href="/" class="logo-area">
-                <img src="logo.webp" alt="Logo" class="logo-img">
+                <img src="/assets/images/new%20logo%20light.png" alt="Logo" class="logo-img" data-theme-logo>
             </a>
 
             <div class="nav-right">
@@ -1268,11 +1280,11 @@
         <!-- Dashboard Tab Nav -->
         <div class="dash-glass-tabbar">
             <div style="max-width:1020px; margin:0 auto; padding:0 20px; display:flex; gap:0;">
-                <button id="tabOrders" onclick="showDashTab('orders')"
-                    style="padding:14px 20px; border:none; background:transparent; font-weight:700; font-size:0.9rem; color:#6c63ff; border-bottom:2px solid #6c63ff; cursor:pointer; font-family:inherit; transition:0.2s;">📦
+                <button id="tabOrders" class="is-active" onclick="showDashTab('orders')"
+                    style="padding:14px 20px; border:none; background:transparent; font-weight:700; font-size:0.9rem; color:var(--text-heading, #790B13); border-bottom:2px solid var(--brand-primary, #790B13); cursor:pointer; font-family:inherit; transition:0.2s;">📦
                     My Orders</button>
                 <button id="tabWallet" onclick="showDashTab('wallet')"
-                    style="padding:14px 20px; border:none; background:transparent; font-weight:600; font-size:0.9rem; color:#64748b; border-bottom:2px solid transparent; cursor:pointer; font-family:inherit; transition:0.2s;">💳
+                    style="padding:14px 20px; border:none; background:transparent; font-weight:600; font-size:0.9rem; color:var(--text-muted, #8C4A50); border-bottom:2px solid transparent; cursor:pointer; font-family:inherit; transition:0.2s;">💳
                     My Wallet</button>
             </div>
         </div>
@@ -1357,8 +1369,8 @@
                     <div class="wallet-hero-top">
                         <div>
                             <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-                                <img src="/logo.webp" alt="VibeSphere"
-                                    style="height:22px;filter:brightness(0) invert(1);opacity:0.85;">
+                                <img src="/assets/images/New%20logo%20Dark.png" alt="VibeSphere"
+                                    style="height:38px;opacity:0.95;">
                                 <span
                                     style="font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;opacity:0.6;font-weight:600;">VibeSphere
                                     Wallet</span>
@@ -1441,7 +1453,7 @@
                 <div
                     style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 15px;">
                     <h3 style="margin: 0; color: #1e293b; display: flex; align-items: center; gap: 8px;">
-                        <i class="ri-shield-keyhole-fill" style="color: #3b82f6;"></i> Account Security
+                        <i class="ri-shield-keyhole-fill" style="color: var(--brand-primary, #790B13);"></i> Account Security
                     </h3>
                     <button onclick="document.getElementById('securityModal').style.display='none'"
                         style="background: #f1f5f9; border: none; width: 30px; height: 30px; border-radius: 50%; font-size: 18px; cursor: pointer; color: #64748b; display: flex; justify-content: center; align-items: center;">&times;</button>
@@ -1565,9 +1577,9 @@
                         <div id="manualTopupUpiWrap" style="display:none; margin-top:10px; padding:8px 10px; background:#fff; border:1px solid #e2e8f0; border-radius:10px; font-size:0.78rem;">
                             <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;">
                                 <span style="color:#475569;font-weight:600;">UPI: <strong id="manualTopupUpiText" style="color:#0f172a;"></strong></span>
-                                <button type="button" onclick="copyTopupUpiId(this)" style="border:none;background:#eef2ff;color:#4f46e5;padding:3px 9px;border-radius:6px;font-size:0.72rem;font-weight:700;cursor:pointer;">Copy</button>
+                                <button type="button" onclick="copyTopupUpiId(this)" style="border:none;background:var(--surface-pill,#F5DEC2);color:var(--text-heading,#790B13);padding:3px 9px;border-radius:6px;font-size:0.72rem;font-weight:700;cursor:pointer;">Copy</button>
                             </div>
-                            <a id="manualTopupPayAppLink" href="#" style="display:inline-block;margin-top:7px;padding:6px 12px;border-radius:8px;background:#6c63ff;color:#fff;font-size:0.76rem;font-weight:700;text-decoration:none;">Pay via UPI App ↗</a>
+                            <a id="manualTopupPayAppLink" href="#" style="display:inline-block;margin-top:7px;padding:6px 12px;border-radius:8px;background:var(--vg-cta-bg,#790B13);color:var(--vg-cta-text,#FFF0DC);font-size:0.76rem;font-weight:700;text-decoration:none;">Pay via UPI App ↗</a>
                         </div>
                     </div>
 
@@ -1590,9 +1602,9 @@
 
                 <!-- Action Button -->
                 <button id="btnTopupSubmit" onclick="initiateTopup()"
-                    style="width: 100%; background: linear-gradient(135deg, #6c63ff, #4f46e5); color: white; border: none; padding: 16px; border-radius: 14px; font-weight: bold; cursor: pointer; font-size: 1rem; transition: all 0.3s ease; box-shadow: 0 8px 20px rgba(108, 99, 255, 0.25);"
-                    onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 12px 25px rgba(108, 99, 255, 0.35)'"
-                    onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 8px 20px rgba(108, 99, 255, 0.25)'">
+                    style="width: 100%; background: var(--vg-cta-bg, #790B13); color: var(--vg-cta-text, #FFF0DC); border: none; padding: 16px; border-radius: 14px; font-weight: bold; cursor: pointer; font-size: 1rem; transition: all 0.3s ease; box-shadow: 0 8px 20px rgba(121, 11, 19, 0.25);"
+                    onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 12px 25px rgba(121, 11, 19, 0.35)'"
+                    onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 8px 20px rgba(121, 11, 19, 0.25)'">
                     Proceed to Add Money <i class="ri-arrow-right-line" style="margin-left: 4px;"></i>
                 </button>
             </div>
@@ -1630,7 +1642,7 @@
                     </div>
 
                     <button type="submit" id="btnChangePass"
-                        style="width:100%; padding:12px; background:#6c63ff; color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">
+                        style="width:100%; padding:12px; background:var(--vg-cta-bg,#790B13); color:var(--vg-cta-text,#FFF0DC); border:none; border-radius:8px; font-weight:bold; cursor:pointer;">
                         Update Password
                     </button>
                 </form>
@@ -1644,7 +1656,7 @@
                 <p id="userRefillModalOrderMeta" style="margin:4px 0 0; font-size:0.8rem; font-weight:600; color:#64748b;"></p>
                 <div id="userRefillModalReason" style="margin-top:14px; padding:12px 14px; border-radius:14px; background:rgba(255,255,255,0.82); border:1px solid #e2e8f0; color:#334155; font-size:0.86rem; line-height:1.5; font-weight:500;"></div>
                 <div id="userRefillModalTimerPill" style="display:none; margin-top:12px; padding:10px 14px; border-radius:12px; background:rgba(238,242,255,0.9); border:1px solid #c7d2fe; color:#3730a3; font-size:0.84rem; font-weight:700;"></div>
-                <button type="button" onclick="closeUserRefillModal()" style="margin-top:18px; width:100%; padding:11px 18px; border:none; border-radius:12px; background:linear-gradient(135deg, #6c63ff, #4f46e5); color:#fff; font-size:0.95rem; font-weight:700; cursor:pointer; font-family:inherit; box-shadow:0 8px 20px rgba(79,70,229,0.26);">OK</button>
+                <button type="button" onclick="closeUserRefillModal()" style="margin-top:18px; width:100%; padding:11px 18px; border:none; border-radius:12px; background:var(--vg-cta-bg,#790B13); color:var(--vg-cta-text,#FFF0DC); font-size:0.95rem; font-weight:700; cursor:pointer; font-family:inherit; box-shadow:0 8px 20px rgba(121,11,19,0.26);">OK</button>
             </div>
         </div>
         <div id="onboardingModal"
@@ -1653,7 +1665,7 @@
                 style="background: white; width: 90%; max-width: 450px; border-radius: 16px; padding: 35px; box-shadow: 0 25px 50px rgba(0,0,0,0.25); transform: translateY(20px); animation: popUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;">
                 <div style="text-align: center; margin-bottom: 25px;">
                     <div
-                        style="width: 65px; height: 65px; background: #e0e7ff; color: #6c63ff; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 30px; margin: 0 auto 15px auto;">
+                        style="width: 65px; height: 65px; background: var(--surface-pill,#F5DEC2); color: var(--text-heading,#790B13); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 30px; margin: 0 auto 15px auto;">
                         <i class="ri-rocket-2-fill"></i>
                     </div>
                     <h2 style="margin: 0; color: #1e293b; font-size: 24px;">Welcome to VibeSphere! 🎉</h2>
@@ -1691,7 +1703,7 @@
                     </div>
 
                     <button type="submit" id="onboardBtn"
-                        style="width: 100%; background: #6c63ff; color: white; border: none; padding: 15px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 12px rgba(108, 99, 255, 0.3);"
+                        style="width: 100%; background: var(--vg-cta-bg,#790B13); color: var(--vg-cta-text,#FFF0DC); border: none; padding: 15px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 12px rgba(121, 11, 19, 0.3);"
                         onmouseover="this.style.transform='translateY(-2px)'"
                         onmouseout="this.style.transform='translateY(0)'">
                         Save Profile & Continue <i class="ri-arrow-right-line"></i>
@@ -2384,7 +2396,7 @@
                     <button class="sw-back-btn" onclick="swGoHome()" title="Back"><i
                             class="ri-arrow-left-s-line"></i></button>
                     <div class="sw-header-icon"
-                        style="width:32px;height:32px;background:linear-gradient(135deg,#6c63ff,#4f46e5);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.85rem;color:#fff;">
+                        style="width:32px;height:32px;background:linear-gradient(135deg,#790B13,#5E080E);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.85rem;color:#FFF0DC;">
                         <i class="ri-customer-service-2-line"></i>
                     </div>
                     <div class="sw-chat-header-info">
@@ -2449,7 +2461,7 @@
             <p id="offlineDescription"></p>
         </div>
         <script src="/js/utils/auth.js"></script>
-        <script src="/js/utils/global-ui.js"></script>
+        <script src="/js/utils/global-ui.js?v=6"></script>
         <script src="/socket.io/socket.io.js"></script>
         <script>
             // ==========================================
@@ -2466,20 +2478,24 @@
                 if (tab === 'orders') {
                     ordersView.style.display = 'block';
                     walletView.classList.remove('active');
-                    tabOrders.style.color = '#6c63ff';
-                    tabOrders.style.borderBottom = '2px solid #6c63ff';
+                    tabOrders.classList.add('is-active');
+                    tabWallet.classList.remove('is-active');
+                    tabOrders.style.color = '';
+                    tabOrders.style.borderBottomColor = '';
                     tabOrders.style.fontWeight = '700';
-                    tabWallet.style.color = '#64748b';
-                    tabWallet.style.borderBottom = '2px solid transparent';
+                    tabWallet.style.color = '';
+                    tabWallet.style.borderBottomColor = 'transparent';
                     tabWallet.style.fontWeight = '600';
                 } else {
                     ordersView.style.display = 'none';
                     walletView.classList.add('active');
-                    tabWallet.style.color = '#6c63ff';
-                    tabWallet.style.borderBottom = '2px solid #6c63ff';
+                    tabWallet.classList.add('is-active');
+                    tabOrders.classList.remove('is-active');
+                    tabWallet.style.color = '';
+                    tabWallet.style.borderBottomColor = '';
                     tabWallet.style.fontWeight = '700';
-                    tabOrders.style.color = '#64748b';
-                    tabOrders.style.borderBottom = '2px solid transparent';
+                    tabOrders.style.color = '';
+                    tabOrders.style.borderBottomColor = 'transparent';
                     tabOrders.style.fontWeight = '600';
                     if (!_walletData) fetchWalletData();
                 }
@@ -2883,7 +2899,7 @@
                                 email: data.customerEmail || (user ? user.email : ''),
                                 contact: data.customerPhone || ''
                             },
-                            theme: { color: '#6c63ff' },
+                            theme: { color: '#790B13' },
                             modal: {
                                 ondismiss: function () {
                                     btn.disabled = false;
@@ -2967,7 +2983,7 @@
                             document.getElementById('tingSound').play().catch(e => console.log("Browser auto-play blocked"));
 
                             // 2. Toast Notification dikhao
-                            document.getElementById('toastMsg').innerHTML = `<strong>${data.package}</strong> is now <span style="color:#6c63ff; font-weight:bold;">${data.status}</span>!`;
+                            document.getElementById('toastMsg').innerHTML = `<strong>${data.package}</strong> is now <span style="color:var(--text-heading,#790B13); font-weight:bold;">${data.status}</span>!`;
                             const toast = document.getElementById('toastBox');
                             toast.classList.add('show');
 
@@ -3880,7 +3896,7 @@
                             style="flex:1;padding:9px 13px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:0.85rem;outline:none;font-family:inherit;background:#f8fafc;"
                             onfocus="this.style.borderColor='#6c63ff'" onblur="this.style.borderColor='#e2e8f0'"
                             onkeypress="if(event.key==='Enter')swVerifyOrder()">
-                        <button onclick="swVerifyOrder()" style="padding:9px 14px;background:linear-gradient(135deg,#6c63ff,#4f46e5);color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer;font-size:0.85rem;">Verify</button>
+                        <button onclick="swVerifyOrder()" style="padding:9px 14px;background:var(--vg-cta-bg,#790B13);color:var(--vg-cta-text,#FFF0DC);border:none;border-radius:10px;font-weight:700;cursor:pointer;font-size:0.85rem;">Verify</button>
                     </div>
                     <button class="sw-choice-btn" onclick="swSkipOrder()" style="border-color:#e2e8f0;color:#94a3b8;font-size:0.82rem;">I don't have an Order ID</button>
                 `;
@@ -4007,7 +4023,7 @@
                     <div style="display:flex;gap:6px;align-items:flex-end;">
                         <textarea id="swFreeText" rows="2" placeholder="Describe your issue..." style="flex:1;padding:9px 13px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:0.85rem;outline:none;resize:none;font-family:inherit;background:#f8fafc;"
                             onfocus="this.style.borderColor='#6c63ff'" onblur="this.style.borderColor='#e2e8f0'"></textarea>
-                        <button id="swFreeSubmitBtn" style="padding:9px 14px;background:linear-gradient(135deg,#6c63ff,#4f46e5);color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer;font-size:0.85rem;height:fit-content;">Send</button>
+                        <button id="swFreeSubmitBtn" style="padding:9px 14px;background:var(--vg-cta-bg,#790B13);color:var(--vg-cta-text,#FFF0DC);border:none;border-radius:10px;font-weight:700;cursor:pointer;font-size:0.85rem;height:fit-content;">Send</button>
                     </div>
                 `;
                 const btn = document.getElementById('swFreeSubmitBtn');
@@ -4059,7 +4075,7 @@
                         spinnerEl.id = 'swAgentSearchSpinner';
                         spinnerEl.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 0;';
                         spinnerEl.innerHTML = `
-                            <div style="width:36px;height:36px;border:3px solid #e0e7ff;border-top:3px solid #6c63ff;border-radius:50%;animation:swDot 0.9s linear infinite;"></div>
+                            <div style="width:36px;height:36px;border:3px solid var(--surface-pill,#F5DEC2);border-top:3px solid var(--brand-primary,#790B13);border-radius:50%;animation:swDot 0.9s linear infinite;"></div>
                             <span id="swAgentCountdownText" style="font-size:0.8rem;color:#94a3b8;">Connecting... 2:00</span>
                         `;
                         msgs.appendChild(spinnerEl);
@@ -4324,13 +4340,13 @@
                             if (session.device.includes('Mac') || session.device.includes('Apple')) icon = "ri-macbook-line";
 
                             list.innerHTML += `
-                            <div style="display: flex; align-items: center; gap: 15px; padding: 12px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-                                <div style="width: 40px; height: 40px; background: #e0e7ff; color: #4f46e5; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 20px;">
+                            <div style="display: flex; align-items: center; gap: 15px; padding: 12px; background: var(--bg-secondary,#F7E3CA); border-radius: 8px; border: 1px solid var(--border-subtle,rgba(121,11,19,0.16));">
+                                <div style="width: 40px; height: 40px; background: var(--surface-pill,#F5DEC2); color: var(--text-heading,#790B13); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 20px;">
                                     <i class="${icon}"></i>
                                 </div>
                                 <div>
-                                    <h4 style="margin: 0; color: #334155; font-size: 15px;">${session.device} - ${session.browser} ${badge}</h4>
-                                    <p style="margin: 3px 0 0 0; color: #64748b; font-size: 12px;">IP: ${session.ip} • Last active: ${time}</p>
+                                    <h4 style="margin: 0; color: var(--text-heading,#790B13); font-size: 15px;">${session.device} - ${session.browser} ${badge}</h4>
+                                    <p style="margin: 3px 0 0 0; color: var(--text-muted,#8C4A50); font-size: 12px;">IP: ${session.ip} • Last active: ${time}</p>
                                 </div>
                             </div>
                         `;

@@ -6,10 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Your Cart — VibeSphere Media</title>
     <meta name="description" content="Review your cart and proceed to checkout at VibeSphere Media.">
+    <script>try { var t = localStorage.getItem('vibeTheme'); document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
     <link rel="stylesheet" href="/style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
-    <link rel="icon" type="image/png" href="/vibeicon.png">
+    <link rel="icon" type="image/png" href="/assets/images/New%20favicon%20light.png">
+    <link rel="apple-touch-icon" href="/assets/images/New%20favicon%20light.png">
     <style>
         body {
             font-family: 'Poppins', sans-serif;
@@ -283,7 +285,8 @@
       gtag('config', 'G-T2S183WP4V');
     </script>
     <script src="/js/ga-events.js" defer></script>
-    <link rel="stylesheet" href="/css/home-glass.css?v=6">
+    <link rel="stylesheet" href="/css/vibe-theme.css?v=10">
+    <link rel="stylesheet" href="/css/home-glass.css?v=42">
 </head>
 
 <body class="home-glass-v2 cart-glass-v2">
@@ -291,7 +294,7 @@
     <nav class="global-nav">
         <div class="nav-container">
             <a href="/" class="logo-link">
-                <img src="/logo.webp" alt="VibeSphere Media Logo" class="logo-img">
+                <img src="/assets/images/new%20logo%20light.png" alt="VibeSphere Media Logo" class="logo-img">
             </a>
 
             <ul class="nav-links" id="nav-menu">
@@ -350,7 +353,7 @@
     </footer>
 
     <script src="/js/utils/auth.js"></script>
-    <script src="/js/utils/global-ui.js"></script>
+    <script src="/js/utils/global-ui.js?v=6"></script>
     <script>
         let isGuestCartMode = false;
 
@@ -378,7 +381,7 @@
                         content.innerHTML = `
                 <div class="empty-state">
                     <i class="ri-shopping-cart-line"></i>
-                    <p style="font-size:1.1rem;font-weight:600;color:#1a0533">Your guest cart is empty!</p>
+                    <p style="font-size:1.1rem;font-weight:600;color:var(--text-heading)">Your guest cart is empty!</p>
                     <p>Add packages now and checkout without creating an account.</p>
                     <a href="/services" class="btn-browse">Browse Services</a>
                 </div>`;
@@ -398,7 +401,7 @@
                     content.innerHTML = `
                 <div class="empty-state">
                     <i class="ri-shopping-cart-line"></i>
-                    <p style="font-size:1.1rem;font-weight:600;color:#1a0533">Your cart is empty!</p>
+                    <p style="font-size:1.1rem;font-weight:600;color:var(--text-heading)">Your cart is empty!</p>
                     <p>Explore our services and find the perfect package for your business.</p>
                     <a href="/services" class="btn-browse">Browse Services</a>
                 </div>`;

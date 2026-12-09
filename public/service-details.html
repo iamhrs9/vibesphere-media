@@ -61,12 +61,14 @@
       }
     }
     </script>
+    <script>try { var t = localStorage.getItem('vibeTheme'); document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
     <link
-        href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="/assets/images/New%20favicon%20light.png">
+    <link rel="apple-touch-icon" href="/assets/images/New%20favicon%20light.png">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="/css/home-glass.css?v=10">
     <style>
         /* Base Resets */
         * {
@@ -621,6 +623,8 @@
       gtag('config', 'G-T2S183WP4V');
     </script>
     <script src="/js/ga-events.js" defer></script>
+    <link rel="stylesheet" href="/css/vibe-theme.css?v=10">
+    <link rel="stylesheet" href="/css/home-glass.css?v=42">
 </head>
 
 <body class="home-glass-v2 service-details-glass-v2">
@@ -646,7 +650,7 @@
     <nav class="global-nav">
         <div class="nav-container">
             <a href="/" class="logo-link">
-                <img src="/logo.webp" alt="VibeSphere Media Logo" class="logo-img">
+                <img src="/assets/images/new%20logo%20light.png" alt="VibeSphere Media Logo" class="logo-img">
             </a>
 
             <ul class="nav-links" id="nav-menu">
@@ -759,14 +763,14 @@
         style="position:fixed; bottom:30px; right:30px; background:#1e293b; color:white; padding:14px 22px; border-radius:12px; font-weight:600; display:none; z-index:9999; animation: slideUp 0.3s ease;">
         ✅ Added to cart!</div>
 
-    <div id="cart-auth-modal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(10, 10, 20, 0.55); align-items:center; justify-content:center; padding:16px;">
-        <div style="width:min(460px, 100%); background:#fff; border-radius:16px; padding:24px; box-shadow:0 24px 60px rgba(20,20,40,0.2);">
-            <h3 style="margin:0 0 8px; color:#1a0533;">Add To Cart</h3>
-            <p style="margin:0 0 18px; color:#555; line-height:1.5;">Choose how you want to continue with this package.</p>
+    <div id="cart-auth-modal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(20, 6, 8, 0.58); backdrop-filter: blur(8px); align-items:center; justify-content:center; padding:16px;">
+        <div style="width:min(460px, 100%); background:var(--surface-card, #FFF8EE); border: 1px solid var(--border-subtle); border-radius:20px; padding:24px; box-shadow:var(--shadow-hover);">
+            <h3 style="margin:0 0 8px; color:var(--text-heading, #790B13); font-family:var(--font-display);">Add To Cart</h3>
+            <p style="margin:0 0 18px; color:var(--text-body, #5C1D22); line-height:1.5;">Choose how you want to continue with this package.</p>
             <div style="display:flex; flex-direction:column; gap:10px;">
-                <button type="button" id="guest-cart-btn" style="border:none; border-radius:10px; padding:12px 14px; cursor:pointer; font-weight:600; background:#6B46C1; color:#fff;">Continue without Login</button>
-                <button type="button" id="login-cart-btn" style="border-radius:10px; padding:12px 14px; cursor:pointer; font-weight:600; background:#fff; color:#6B46C1; border:1px solid #6B46C1;">Login to Save Cart</button>
-                <button type="button" id="close-cart-modal" style="border:none; border-radius:10px; padding:12px 14px; cursor:pointer; font-weight:600; background:#f6f2ff; color:#6B46C1;">Cancel</button>
+                <button type="button" id="guest-cart-btn" style="border:none; border-radius:999px; padding:12px 14px; cursor:pointer; font-weight:700; background:var(--vg-cta-bg, #790B13); color:var(--vg-cta-text, #FFF0DC);">Continue without Login</button>
+                <button type="button" id="login-cart-btn" style="border-radius:999px; padding:12px 14px; cursor:pointer; font-weight:700; background:var(--surface-pill, #F5DEC2); color:var(--text-heading, #790B13); border:1px solid var(--border-strong);">Login to Save Cart</button>
+                <button type="button" id="close-cart-modal" style="border:none; border-radius:999px; padding:12px 14px; cursor:pointer; font-weight:600; background:transparent; color:var(--text-muted);">Cancel</button>
             </div>
         </div>
     </div>
@@ -792,7 +796,7 @@
 
     <!-- LOGIC -->
     <script src="/js/utils/auth.js"></script>
-    <script src="/js/utils/global-ui.js"></script>
+    <script src="/js/utils/global-ui.js?v=6"></script>
     <script src="script.js"></script>
     <script>
         // 2. Dynamic Fetching Logic
@@ -974,7 +978,7 @@
                 if (packages.length === 0) {
                     grid.innerHTML = `
                         <div class="fallback-msg">
-                            <i class="ri-time-line" style="font-size:2.5rem; color:#0891b2; display:block; margin-bottom:15px;"></i>
+                            <i class="ri-time-line" style="font-size:2.5rem; color:var(--text-heading, #790B13); display:block; margin-bottom:15px;"></i>
                             <strong>Service Being Updated</strong><br>
                             Our team is currently finalizing the premium packages for this service.<br>Please check back shortly.
                         </div>`;
@@ -1004,7 +1008,7 @@
                         
                         <div style="display:flex; gap:10px; margin-top:auto;">
                             <a href="/package-detail?packageId=${pkg._id}" class="btn-pkg-buy" style="flex:1;">Details</a>
-                            <button onclick="addToCart('${pkg._id}')" class="btn-pkg-buy" style="flex:2; background:#0891b2; border:none; cursor:pointer;">
+                            <button onclick="addToCart('${pkg._id}')" class="btn-pkg-buy" style="flex:2; border:none; cursor:pointer;">
                                 <i class="ri-shopping-cart-line"></i> Add to Cart
                             </button>
                         </div>
