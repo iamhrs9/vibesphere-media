@@ -4783,7 +4783,16 @@ const blogSchema = new mongoose.Schema({
     views: { type: Number, default: 0 },
     aiGenerated: { type: Boolean, default: false },
     socialCaption: { type: String, default: '' },
-    lastRefreshedAt: { type: Date, default: null }
+    lastRefreshedAt: { type: Date, default: null },
+
+    // 🎯 Dynamic Bottom CTA Settings (AI or Admin Customizable)
+    ctaMode: { type: String, enum: ['auto', 'custom', 'none'], default: 'auto' },
+    ctaBadge: { type: String, default: '' },
+    ctaHeading: { type: String, default: '' },
+    ctaBody: { type: String, default: '' },
+    ctaBtnLabel: { type: String, default: '' },
+    ctaBtnHref: { type: String, default: '' },
+    ctaShowWa: { type: Boolean, default: true }
 });
 const Blog = mongoose.model('Blog', blogSchema);
 // --- Handover Certificate Schema ---
@@ -11384,19 +11393,6 @@ app.post('/api/auth/logout', (req, res) => {
     res.json({ success: true, message: "Logged out completely." });
 });
 
-// GET Current Session Info (Replacement for /api/client/me)
-// Guest-safe: return success=false instead of 401 when no valid session exists.
-app.get('/api/auth/me', optionalAuth, (req, res) => {
-    if (!req.user) {
-        return res.json({ success: false, user: null });
-    }
-
-    res.json({
-        success: true,
-        user: {
-            _id: req.user._id || null,
-            name: req.user.name || null,
-            email: req.user.email || null,
             phone: req.user.phone || null,
             role: req.user.role || 'Client'
         }
@@ -13022,17 +13018,55 @@ function parseBlogAiJson(rawText) {
     return JSON.parse(jsonSlice);
 }
 
+function isAutoBlogCategoryValue(rawCategory) {
+    return /^(auto|auto\s*\(.*\)|automatic|dynamic)$/i.test(String(rawCategory || '').trim());
+}
+
+function toTitleCaseCategory(clean) {
+    return clean
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((word) => {
+            if (/^[A-Z0-9]{2,5}$/.test(word)) return word;
+            if (/^e-?commerce$/i.test(word)) return 'E-Commerce';
+            return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+        })
+        .join(' ');
+}
+
 function normalizeBlogCategoryChoice(rawCategory, fallback = 'General') {
-    const validCategories = ['Digital Marketing', 'Web Development', 'Instagram Growth', 'Business Tips', 'Tech News', 'General'];
-    const clean = String(rawCategory || '').trim();
-    const exact = validCategories.find(c => c.toLowerCase() === clean.toLowerCase());
+    const knownCategories = [
+        'Digital Marketing',
+        'Web Development',
+        'Instagram Growth',
+        'Business Tips',
+        'Tech News',
+        'College News',
+        'Education',
+        'Career Tips',
+        'General'
+    ];
+    const clean = String(rawCategory || '')
+        .replace(/[\r\n\t<>|[\]{}]+/g, ' ')
+        .replace(/\s{2,}/g, ' ')
+        .trim()
+        .slice(0, 40);
+
+    if (!clean || isAutoBlogCategoryValue(clean)) {
+        return fallback;
+    }
+
+    const exact = knownCategories.find(c => c.toLowerCase() === clean.toLowerCase());
     if (exact) return exact;
-    if (/insta|reel|social/i.test(clean)) return 'Instagram Growth';
-    if (/web|dev|code|app/i.test(clean)) return 'Web Development';
-    if (/seo|market|ads|brand/i.test(clean)) return 'Digital Marketing';
-    if (/tech|ai|software|news/i.test(clean)) return 'Tech News';
-    if (/biz|business|startup|money/i.test(clean)) return 'Business Tips';
-    return validCategories.includes(fallback) ? fallback : 'General';
+
+    if (/^(insta|instagram|ig)\b/i.test(clean) && /growth|reel|social/i.test(clean)) return 'Instagram Growth';
+    if (/^(web\s*dev|web\s*development)$/i.test(clean)) return 'Web Development';
+    if (/^(digital\s*marketing|seo\s*&?\s*marketing)$/i.test(clean)) return 'Digital Marketing';
+    if (/^(business\s*tips?)$/i.test(clean)) return 'Business Tips';
+    if (/^(tech\s*news)$/i.test(clean)) return 'Tech News';
+    if (/^(college|university|campus)\s*(news|updates?)?$/i.test(clean)) return 'College News';
+
+    return toTitleCaseCategory(clean);
 }
 
 const AUTO_BLOG_LENGTH_SPECS = {
@@ -14078,7 +14112,8 @@ async function generateAndVerifyBlogWithAI({
     const { usedSet: usedImageSet } = usedImageUsage;
 
     const cleanTopic = String(topic || '').trim();
-    const targetCategory = normalizeBlogCategoryChoice(category, 'Digital Marketing');
+    const isAutoCategoryMode = isAutoBlogCategoryValue(category);
+    const targetCategory = isAutoCategoryMode ? '' : normalizeBlogCategoryChoice(category, 'Digital Marketing');
     const niche = String(nichePrompt || '').trim() || 'Digital Marketing, SEO, Social Media Growth, Web Development, and Online Business Tips';
     const lengthSpec = resolveBlogLengthSpec(blogLength, customWords);
     const parsedInlineCount = Number(inlineImageCount);
@@ -14093,7 +14128,7 @@ async function generateAndVerifyBlogWithAI({
     const research = useLiveResearch
         ? await researchTopicLiveForBlog({
             topic: cleanTopic,
-            category: targetCategory,
+            category: targetCategory || 'General',
             nichePrompt: niche,
             neededImages: 1 + inlineImageBudget,
             excludeUrls: usedImageSet
@@ -14154,9 +14189,9 @@ async function generateAndVerifyBlogWithAI({
 
 ${cleanTopic
     ? `Required Topic: "${cleanTopic}"`
-    : `Topic Selection: Invent a fresh, practical, trending topic aligned with category "${targetCategory}" and niche "${niche}".`}
+    : `Topic Selection: Invent a fresh, practical, trending topic aligned with category "${targetCategory || 'General'}" and niche "${niche}".`}
 ${notes ? `Additional Instructions / Keywords: ${notes}` : ''}
-Target Category: ${targetCategory}
+Target Category: ${targetCategory || 'Auto-detect best 1–3 word Title-Case category for this topic'}
 Target Length: ${lengthSpec.minWords}-${lengthSpec.maxWords} words (${lengthSpec.label}) — ${lengthSpec.structureHint}
 ${research.isComparison ? `Comparison Focus: Contrast ${comparisonSubjectsText || 'all options covered by this topic'} objectively.\nMANDATORY COMPARISON TABLE & VERDICT:\n- Include a clean HTML comparison table wrapped as <div class="blog-table-wrap"><table class="blog-comparison-table"><thead><tr><th>Criteria</th>...columns for EVERY option...</tr></thead><tbody>...</tbody></table></div> near the top/middle comparing ALL items across 5-7 key criteria (Strengths, Weaknesses/Complaints on Reddit & Forums, Affordability/Fees if verified, Practical/Hands-on Value, Best Suited For).\n- If an exact fee or metric is not verified in the research, write "Check official site" or "Not specified in public reviews" instead of guessing.\n- Follow the table with a concise "Quick Verdict: Who Should Pick Which?" section.` : ''}
 ${existingTitlesList ? `Avoid duplicating these recent titles (do NOT write on the exact same topic angle):\n- ${existingTitlesList}` : ''}
@@ -14170,16 +14205,25 @@ Requirements:
 2. Format "content" as clean semantic HTML using ONLY <h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>, <em>, <blockquote>, <a>, <div class="blog-table-wrap">, <table>, <thead>, <tbody>, <tr>, <th>, <td>, <figure>, <figcaption>, <img>. Do NOT include <h1>, <html>, <body>, <script>, or markdown asterisks (**).
 3. STRICT ANTI-HALLUCINATION: Do NOT invent fake Reddit usernames (never fabricate u/handles not explicitly shown in research), fake quotes, fake fees, or fake URLs. Only cite exact https:// URLs that appear verbatim in VERIFIED REFERENCE LINKS above.
 4. Keep "metaTitle" <= 60 characters and "metaDesc" <= 155 characters.
-5. "category" must be one of: Digital Marketing, Web Development, Instagram Growth, Business Tips, Tech News, General.
+5. "category" ${targetCategory
+    ? `should be "${targetCategory}" unless the topic clearly demands a more accurate 1–3 word Title-Case category (e.g. Digital Marketing, Web Development, Instagram Growth, Business Tips, Tech News, College News, Education, Career Tips, General).`
+    : 'must be a clean, concise 1–3 word Title-Case category that accurately fits the topic (e.g. College News, Education, Career Tips, Tech News, Digital Marketing, Web Development, Instagram Growth, Business Tips, General).'}
 
 Return ONLY valid JSON (no extra commentary) in this exact shape:
 {
   "title": "Engaging SEO Blog Title",
-  "category": "${targetCategory}",
+  "category": "${targetCategory || 'Concise 1-3 word Title-Case Category'}",
   "tags": "tag1, tag2, tag3, tag4",
   "metaTitle": "Concise SEO Meta Title",
   "metaDesc": "Compelling meta description under 155 characters.",
   "socialCaption": "Punchy 2-3 line LinkedIn/Instagram share caption with 3 hashtags",
+  "cta": {
+    "badge": "Short 2-4 word badge with emoji matching this exact topic (e.g. 🎓 Exam & Campus Alerts, 📱 Instagram Growth, 💻 Web Engineering)",
+    "heading": "Helpful topic-matched CTA headline for readers of this article (max 75 chars)",
+    "body": "One concise 12-22 word sentence explaining what value the reader gets next",
+    "btnLabel": "Action button label with arrow (e.g. Explore College Updates →)",
+    "btnHref": "/blog?category=... (or /vibesmm for Instagram/social, /services for web/tech agency, /contact for SEO/marketing)"
+  },
   "content": "<h2>Introduction</h2><p>...</p>"
 }`;
 
@@ -14290,28 +14334,40 @@ ${JSON.stringify({
     metaTitle: writerDraft.metaTitle,
     metaDesc: writerDraft.metaDesc,
     socialCaption: writerDraft.socialCaption || '',
+    cta: writerDraft.cta || null,
     content: writerDraft.content
 })}
 
 Return ONLY valid JSON in this exact shape:
 {
   "title": "Verified & polished title",
-  "category": "Digital Marketing | Web Development | Instagram Growth | Business Tips | Tech News | General",
+  "category": "Clean 1-3 word Title-Case category fitting the topic (keep '${targetCategory || writerDraft.category || 'General'}' if accurate)",
   "tags": "comma, separated, tags",
   "metaTitle": "SEO title <= 60 chars",
   "metaDesc": "SEO description <= 155 chars",
   "socialCaption": "Refined 2-3 line social share caption with hashtags",
+  "cta": {
+    "badge": "Short topic-matched badge",
+    "heading": "Polished CTA headline matching the topic",
+    "body": "1 concise sentence for this article's reader",
+    "btnLabel": "Action label →",
+    "btnHref": "/blog?category=... (or /vibesmm, /services, /contact, /packages where relevant)"
+  },
   "content": "<h2>...</h2><p>...</p>",
   "verificationNotes": "Brief 1-sentence summary of checks & improvements made"
 }`;
 
+    const resolvedCategoryFallback = targetCategory || inferBestCategoryForTopic(cleanTopic || writerDraft.title, ['Digital Marketing', 'Web Development', 'Instagram Growth', 'Business Tips', 'Tech News', 'College News', 'Education', 'Career Tips', 'General'], 'General');
+    const finalCatResolved = normalizeBlogCategoryChoice(writerDraft.category, resolvedCategoryFallback);
+    const writerCta = extractNormalizedBlogCta(writerDraft.cta, finalCatResolved);
     let finalArticle = {
         title: String(writerDraft.title).trim(),
-        category: normalizeBlogCategoryChoice(writerDraft.category, targetCategory),
+        category: finalCatResolved,
         tags: String(writerDraft.tags || '').trim(),
         metaTitle: String(writerDraft.metaTitle || writerDraft.title).trim().slice(0, 60),
         metaDesc: String(writerDraft.metaDesc || '').trim().slice(0, 160),
         socialCaption: String(writerDraft.socialCaption || '').trim(),
+        ...writerCta,
         content: String(writerDraft.content).trim()
     };
     let verifierName = 'Self-Verified (Single Provider Fallback)';
@@ -14335,13 +14391,22 @@ Return ONLY valid JSON in this exact shape:
             const raw = await callSingleBlogAiProvider(vProvider, verifierPrompt, { temperature: 0.4, maxTokens: Math.min(8192, lengthSpec.maxTokens + 400), timeoutMs: lengthSpec.timeoutMs, signal });
             const verified = parseBlogAiJson(raw);
             if (verified && String(verified.title || '').trim() && String(verified.content || '').trim().length >= 100) {
+                const verifiedCat = normalizeBlogCategoryChoice(verified.category, finalArticle.category);
+                const verifiedCta = extractNormalizedBlogCta(verified.cta || {
+                    badge: finalArticle.ctaBadge,
+                    heading: finalArticle.ctaHeading,
+                    body: finalArticle.ctaBody,
+                    btnLabel: finalArticle.ctaBtnLabel,
+                    btnHref: finalArticle.ctaBtnHref
+                }, verifiedCat);
                 finalArticle = {
                     title: String(verified.title).trim(),
-                    category: normalizeBlogCategoryChoice(verified.category, finalArticle.category),
+                    category: verifiedCat,
                     tags: String(verified.tags || finalArticle.tags).trim(),
                     metaTitle: String(verified.metaTitle || verified.title).trim().slice(0, 60),
                     metaDesc: String(verified.metaDesc || finalArticle.metaDesc).trim().slice(0, 160),
                     socialCaption: String(verified.socialCaption || finalArticle.socialCaption || '').trim(),
+                    ...verifiedCta,
                     content: String(verified.content).trim()
                 };
                 verifierName = vProvider.name;
@@ -14622,7 +14687,14 @@ async function createBlogFromAiPipeline({
         metaTitle: article.metaTitle,
         metaDesc: article.metaDesc,
         aiGenerated: true,
-        socialCaption: finalSocialCaption
+        socialCaption: finalSocialCaption,
+        ctaMode: article.ctaMode || 'auto',
+        ctaBadge: article.ctaBadge || '',
+        ctaHeading: article.ctaHeading || '',
+        ctaBody: article.ctaBody || '',
+        ctaBtnLabel: article.ctaBtnLabel || '',
+        ctaBtnHref: article.ctaBtnHref || '',
+        ctaShowWa: article.ctaShowWa !== false
     });
     await newBlog.save();
 
@@ -14732,7 +14804,7 @@ async function recordAutoBlogFailure({ topic = '', source = 'scheduled', categor
 
 let isAutoBlogWorkerBusy = false;
 
-const AUTO_BLOG_VALID_CATEGORIES = ['Digital Marketing', 'Web Development', 'Instagram Growth', 'Business Tips', 'Tech News', 'General'];
+const AUTO_BLOG_VALID_CATEGORIES = ['Digital Marketing', 'Web Development', 'Instagram Growth', 'Business Tips', 'Tech News', 'College News', 'Education', 'Career Tips', 'General'];
 const AUTO_BLOG_TONE_PROMPTS = {
     editorial: 'Write in an authoritative, analytical editorial tone with clear takeaways.',
     conversational: 'Write in a warm, conversational, story-driven tone that feels human and engaging.',
@@ -14744,7 +14816,7 @@ function resolveScheduleCategories(config) {
     const rawList = Array.isArray(config?.scheduleCategories) ? config.scheduleCategories : [];
     const normalized = rawList
         .map((c) => normalizeBlogCategoryChoice(c, ''))
-        .filter((c) => AUTO_BLOG_VALID_CATEGORIES.includes(c));
+        .filter(Boolean);
     const unique = [...new Set(normalized)];
     if (unique.length) return unique;
     return [normalizeBlogCategoryChoice(config?.defaultCategory, 'Digital Marketing')];
@@ -14754,21 +14826,25 @@ function parseQueuedTopicEntry(rawEntry) {
     const clean = String(rawEntry || '').trim();
     if (!clean) return { topic: '', explicitCategory: '' };
 
-    const pipeMatch = clean.match(/^([^|]{2,32})\s*\|\s*(.+)$/);
+    const pipeMatch = clean.match(/^([^|]{2,40})\s*\|\s*(.+)$/);
     if (pipeMatch) {
         const candidateCat = pipeMatch[1].trim();
-        const exactCat = AUTO_BLOG_VALID_CATEGORIES.find((c) => c.toLowerCase() === candidateCat.toLowerCase());
-        if (exactCat) {
-            return { topic: pipeMatch[2].trim(), explicitCategory: exactCat };
+        const normalizedCat = isAutoBlogCategoryValue(candidateCat)
+            ? 'Auto'
+            : normalizeBlogCategoryChoice(candidateCat, '');
+        if (normalizedCat) {
+            return { topic: pipeMatch[2].trim(), explicitCategory: normalizedCat };
         }
     }
 
-    const bracketMatch = clean.match(/^\[([^\]]{2,32})\]\s*(.+)$/);
+    const bracketMatch = clean.match(/^\[([^\]]{2,40})\]\s*(.+)$/);
     if (bracketMatch) {
         const candidateCat = bracketMatch[1].trim();
-        const exactCat = AUTO_BLOG_VALID_CATEGORIES.find((c) => c.toLowerCase() === candidateCat.toLowerCase());
-        if (exactCat) {
-            return { topic: bracketMatch[2].trim(), explicitCategory: exactCat };
+        const normalizedCat = isAutoBlogCategoryValue(candidateCat)
+            ? 'Auto'
+            : normalizeBlogCategoryChoice(candidateCat, '');
+        if (normalizedCat) {
+            return { topic: bracketMatch[2].trim(), explicitCategory: normalizedCat };
         }
     }
 
@@ -14778,31 +14854,31 @@ function parseQueuedTopicEntry(rawEntry) {
 function inferBestCategoryForTopic(topic, allowedCategories = AUTO_BLOG_VALID_CATEGORIES, fallback = 'General') {
     const text = String(topic || '').toLowerCase();
     const pool = allowedCategories.length ? allowedCategories : AUTO_BLOG_VALID_CATEGORIES;
-    const matchInPool = (cat) => pool.find((c) => c === cat);
+    const matchInPool = (cat) => pool.find((c) => c.toLowerCase() === cat.toLowerCase());
 
     if (/\b(insta|instagram|reel|reels|creator|influencer|hashtag|viral|social media)\b/i.test(text)) {
-        const m = matchInPool('Instagram Growth');
-        if (m) return m;
+        return matchInPool('Instagram Growth') || 'Instagram Growth';
     }
     if (/\b(web|website|html|css|javascript|react|node|next\.?js|coding|developer|ui|ux|hosting|wordpress)\b/i.test(text)) {
-        const m = matchInPool('Web Development');
-        if (m) return m;
+        return matchInPool('Web Development') || 'Web Development';
     }
     if (/\b(seo|marketing|google ads|meta ads|ppc|funnel|lead|email marketing|branding|conversion)\b/i.test(text)) {
-        const m = matchInPool('Digital Marketing');
-        if (m) return m;
+        return matchInPool('Digital Marketing') || 'Digital Marketing';
     }
     if (/\b(ai|chatgpt|gemini|tech|software|app|gadget|cyber|update|launch|startup tech)\b/i.test(text)) {
-        const m = matchInPool('Tech News');
-        if (m) return m;
+        return matchInPool('Tech News') || 'Tech News';
+    }
+    if (/\b(college|university|exam|exams|date\s*sheet|admit\s*card|result|admission|bpt|mbbs|btech|mba|campus|syllabus|semester|neet|jee)\b/i.test(text)) {
+        return matchInPool('College News') || matchInPool('Education') || 'College News';
+    }
+    if (/\b(career|job|jobs|interview|resume|placement|intern|internship|skill|skills)\b/i.test(text)) {
+        return matchInPool('Career Tips') || matchInPool('Education') || 'Career Tips';
     }
     if (/\b(business|startup|agency|freelance|pricing|client|profit|income|sales|roi)\b/i.test(text)) {
-        const m = matchInPool('Business Tips');
-        if (m) return m;
+        return matchInPool('Business Tips') || 'Business Tips';
     }
-    if (/\b(college|university|exam|admission|bpt|mbbs|btech|mba|news|guide|review)\b/i.test(text)) {
-        const m = matchInPool('General');
-        if (m) return m;
+    if (/\b(education|course|study|student|students|learning|guide|review)\b/i.test(text)) {
+        return matchInPool('Education') || matchInPool('General') || 'Education';
     }
     return pool[0] || normalizeBlogCategoryChoice(fallback, 'General');
 }
@@ -15004,7 +15080,7 @@ app.put('/api/admin/blogs/auto-config', async (req, res) => {
             const cleaned = [...new Set(
                 body.scheduleCategories
                     .map((c) => normalizeBlogCategoryChoice(c, ''))
-                    .filter((c) => AUTO_BLOG_VALID_CATEGORIES.includes(c))
+                    .filter(Boolean)
             )];
             if (cleaned.length) scheduleCategories = cleaned;
         } else if (body.defaultCategory !== undefined) {
@@ -15128,7 +15204,7 @@ app.post('/api/admin/blogs/suggest-topics', async (req, res) => {
         const config = await getOrCreateAutoBlogConfig();
         const body = req.body || {};
         const categories = Array.isArray(body.categories) && body.categories.length
-            ? [...new Set(body.categories.map((c) => normalizeBlogCategoryChoice(c, '')).filter((c) => AUTO_BLOG_VALID_CATEGORIES.includes(c)))]
+            ? [...new Set(body.categories.map((c) => normalizeBlogCategoryChoice(c, '')).filter(Boolean))]
             : resolveScheduleCategories(config);
         const targetCategories = categories.length ? categories : ['Digital Marketing'];
         const niche = String(body.nichePrompt || config.nichePrompt || '').trim() || 'Digital Marketing, SEO, Web Development, Tech News';
@@ -15523,7 +15599,8 @@ app.post('/api/add-blog', checkAuth, checkAdmin, requirePermission('content'), a
     try {
         const {
             title, image, content, slug,
-            category, status, tags, metaTitle, metaDesc
+            category, status, tags, metaTitle, metaDesc,
+            ctaMode, ctaBadge, ctaHeading, ctaBody, ctaBtnLabel, ctaBtnHref, ctaShowWa
         } = req.body || {};
 
         const cleanTitle = String(title || '').trim();
@@ -15536,16 +15613,26 @@ app.post('/api/add-blog', checkAuth, checkAdmin, requirePermission('content'), a
             ? await resolveBlogImageUrl(image)
             : '';
 
+        const cleanCatAdd = normalizeBlogCategoryChoice(category, 'General');
+        const cleanCtaModeAdd = ['auto', 'custom', 'none'].includes(String(ctaMode || '').trim()) ? String(ctaMode).trim() : 'auto';
+
         const newBlog = new Blog({
             title: cleanTitle,
             image: resolvedImage,
             content: typeof content === 'string' ? content : '',
             slug: uniqueSlug,
-            category: String(category || '').trim() || 'General',
+            category: cleanCatAdd,
             status: String(status || '').trim() || 'Published',
             tags: typeof tags === 'string' ? tags.trim() : '',
             metaTitle: typeof metaTitle === 'string' ? metaTitle.trim() : '',
-            metaDesc: typeof metaDesc === 'string' ? metaDesc.trim() : ''
+            metaDesc: typeof metaDesc === 'string' ? metaDesc.trim() : '',
+            ctaMode: cleanCtaModeAdd,
+            ctaBadge: String(ctaBadge || '').trim().slice(0, 80),
+            ctaHeading: String(ctaHeading || '').trim().slice(0, 140),
+            ctaBody: String(ctaBody || '').trim().slice(0, 260),
+            ctaBtnLabel: String(ctaBtnLabel || '').trim().slice(0, 60),
+            ctaBtnHref: sanitizeBlogCtaHref(ctaBtnHref, `/blog?category=${encodeURIComponent(cleanCatAdd)}`),
+            ctaShowWa: ctaShowWa !== false
         });
 
         await newBlog.save();
@@ -15570,7 +15657,8 @@ app.put('/api/edit-blog/:id', checkAuth, checkAdmin, requirePermission('content'
 
         const {
             title, image, content, slug,
-            category, status, tags, metaTitle, metaDesc
+            category, status, tags, metaTitle, metaDesc,
+            ctaMode, ctaBadge, ctaHeading, ctaBody, ctaBtnLabel, ctaBtnHref, ctaShowWa
         } = req.body || {};
 
         const cleanTitle = String(title || '').trim();
@@ -15583,6 +15671,9 @@ app.put('/api/edit-blog/:id', checkAuth, checkAdmin, requirePermission('content'
             ? await resolveBlogImageUrl(image)
             : '';
 
+        const cleanCatEdit = normalizeBlogCategoryChoice(category, 'General');
+        const cleanCtaModeEdit = ['auto', 'custom', 'none'].includes(String(ctaMode || '').trim()) ? String(ctaMode).trim() : 'auto';
+
         const updatedBlog = await Blog.findByIdAndUpdate(
             id,
             {
@@ -15590,11 +15681,18 @@ app.put('/api/edit-blog/:id', checkAuth, checkAdmin, requirePermission('content'
                 image: resolvedImage,
                 content: typeof content === 'string' ? content : '',
                 slug: uniqueSlug,
-                category: String(category || '').trim() || 'General',
+                category: cleanCatEdit,
                 status: String(status || '').trim() || 'Published',
                 tags: typeof tags === 'string' ? tags.trim() : '',
                 metaTitle: typeof metaTitle === 'string' ? metaTitle.trim() : '',
                 metaDesc: typeof metaDesc === 'string' ? metaDesc.trim() : '',
+                ctaMode: cleanCtaModeEdit,
+                ctaBadge: String(ctaBadge || '').trim().slice(0, 80),
+                ctaHeading: String(ctaHeading || '').trim().slice(0, 140),
+                ctaBody: String(ctaBody || '').trim().slice(0, 260),
+                ctaBtnLabel: String(ctaBtnLabel || '').trim().slice(0, 60),
+                ctaBtnHref: sanitizeBlogCtaHref(ctaBtnHref, `/blog?category=${encodeURIComponent(cleanCatEdit)}`),
+                ctaShowWa: ctaShowWa !== false,
                 translations: {}
             },
             { new: true }
@@ -16150,47 +16248,242 @@ app.post('/api/blog/:slug/view', async (req, res) => {
     }
 });
 
-function buildBlogLeadCtaHtml(category = '', slug = '') {
-    const cleanCat = String(category || 'General').trim();
-    const low = cleanCat.toLowerCase();
-    let badge = '🚀 Scale Your Brand';
-    let heading = 'Want VibeSphere Media to Execute This For Your Brand?';
-    let body = 'Turn these strategies into measurable traffic, followers, and revenue with our dedicated growth team.';
-    let primaryLabel = 'Explore Growth Packages →';
-    let primaryHref = '/packages';
-    let ctaType = 'packages';
+function sanitizeBlogCtaHref(rawHref, fallback = '/blog') {
+    const clean = String(rawHref || '').trim();
+    if (!clean) return fallback;
+    if (/^\/(?!\/)[^\s"'<>]*$/.test(clean)) return clean.slice(0, 220);
+    if (/^https?:\/\/[^\s"'<>]+$/i.test(clean)) return clean.slice(0, 260);
+    return fallback;
+}
 
-    if (low.includes('instagram') || low.includes('social') || low.includes('reels')) {
-        badge = '📱 Instagram & Social Growth';
-        heading = 'Grow Your Instagram & Social Reach Faster';
-        body = 'Get real organic engagement, content systems, and instant SMM momentum built for creators & brands.';
-        primaryLabel = 'Boost Socials (VibeSMM) →';
-        primaryHref = '/vibesmm';
-        ctaType = 'smm';
-    } else if (low.includes('web') || low.includes('dev') || low.includes('tech')) {
-        badge = '💻 High-Speed Web Engineering';
-        heading = 'Need a Fast, SEO-Ready Website That Converts?';
-        body = 'We build blazing-fast custom websites, landing pages, and e-commerce stores engineered to rank on Google.';
-        primaryLabel = 'See Web & Tech Services →';
-        primaryHref = '/services';
-        ctaType = 'web';
-    } else if (low.includes('seo') || low.includes('marketing') || low.includes('business')) {
-        badge = '📈 SEO & Performance Marketing';
-        heading = 'Get a Free 15-Min SEO & Growth Audit for Your Brand';
-        body = 'Let our strategists review your funnel, keywords, and ad creatives with an actionable 30-day roadmap.';
-        primaryLabel = 'Book Free Audit →';
-        primaryHref = '/contact';
-        ctaType = 'seo_audit';
+function extractNormalizedBlogCta(rawCta = null, category = 'General') {
+    if (!rawCta || typeof rawCta !== 'object') {
+        return {
+            ctaMode: 'auto',
+            ctaBadge: '',
+            ctaHeading: '',
+            ctaBody: '',
+            ctaBtnLabel: '',
+            ctaBtnHref: '',
+            ctaShowWa: true
+        };
+    }
+    const cleanHeading = String(rawCta.heading || rawCta.ctaHeading || '').trim().slice(0, 140);
+    const cleanBtnLabel = String(rawCta.btnLabel || rawCta.primaryLabel || rawCta.ctaBtnLabel || '').trim().slice(0, 60);
+    const cleanBadge = String(rawCta.badge || rawCta.ctaBadge || '').trim().slice(0, 80);
+    const cleanBody = String(rawCta.body || rawCta.ctaBody || '').trim().slice(0, 260);
+    const fallbackHref = `/blog?category=${encodeURIComponent(category || 'General')}`;
+    const cleanHref = sanitizeBlogCtaHref(rawCta.btnHref || rawCta.primaryHref || rawCta.ctaBtnHref, fallbackHref);
+    if (cleanHeading && cleanBtnLabel) {
+        return {
+            ctaMode: 'custom',
+            ctaBadge: cleanBadge || `✨ ${String(category || 'Featured').trim()}`,
+            ctaHeading: cleanHeading,
+            ctaBody: cleanBody || 'Explore verified resources, checklists, and updates tailored to this topic.',
+            ctaBtnLabel: cleanBtnLabel,
+            ctaBtnHref: cleanHref,
+            ctaShowWa: rawCta.showWa !== false && rawCta.ctaShowWa !== false
+        };
+    }
+    return {
+        ctaMode: 'auto',
+        ctaBadge: '',
+        ctaHeading: '',
+        ctaBody: '',
+        ctaBtnLabel: '',
+        ctaBtnHref: '',
+        ctaShowWa: true
+    };
+}
+
+function isAgencyCtaRelevantCategory(category = '') {
+    const low = String(category || '').trim().toLowerCase();
+    if (!low) return false;
+    return /(instagram|social|reels|smm|influencer|creator|web|website|dev|design|ecommerce|e-commerce|ui\/?ux|seo|marketing|ads|ppc|brand|growth|business|startup|agency|freelanc)/.test(low);
+}
+
+function resolveDynamicBlogCtaData(blogOrCategory = '', slug = '', settings = null) {
+    const isObj = blogOrCategory && typeof blogOrCategory === 'object';
+    const blog = isObj ? blogOrCategory : { category: String(blogOrCategory || 'General'), slug: String(slug || '') };
+    const cleanCat = String(blog.category || 'General').trim() || 'General';
+    const cleanSlug = String(blog.slug || slug || '').trim();
+    const titleLow = String(blog.title || '').toLowerCase();
+    const low = cleanCat.toLowerCase();
+    const useCustomBrand = Boolean(settings && settings.blogBrandingEnabled);
+    const brandName = useCustomBrand ? (String(settings?.blogBrandName || 'Our Team').trim() || 'Our Team') : 'VibeSphere Media';
+    const mode = String(blog.ctaMode || 'auto').trim().toLowerCase();
+
+    if (mode === 'none') return null;
+
+    if (mode === 'custom' && String(blog.ctaHeading || '').trim() && String(blog.ctaBtnLabel || '').trim()) {
+        const customHref = sanitizeBlogCtaHref(blog.ctaBtnHref, `/blog?category=${encodeURIComponent(cleanCat)}`);
+        const showWa = blog.ctaShowWa !== false;
+        return {
+            badge: String(blog.ctaBadge || `✨ ${cleanCat}`).trim(),
+            heading: String(blog.ctaHeading).trim(),
+            body: String(blog.ctaBody || 'Explore verified guides, next steps, and updates curated for this topic.').trim(),
+            primaryLabel: String(blog.ctaBtnLabel).trim(),
+            primaryHref: customHref,
+            showWa,
+            ctaType: 'custom',
+            waMessage: `Hi ${brandName}! I just read "${cleanSlug ? `/blog/${cleanSlug}` : cleanCat}" and want more info.`,
+            slug: cleanSlug
+        };
     }
 
-    const waText = encodeURIComponent(`Hi VibeSphere Media! I just read "${slug ? `/blog/${slug}` : cleanCat}" and want help growing my brand.`);
+    const catHref = `/blog?category=${encodeURIComponent(cleanCat)}`;
+
+    if (/(college|university|exam|campus|admission|result|syllabus|semester|bpt|mbbs|btech|student|education)/.test(low)
+        || /\b(exam|reschedule|date\s*sheet|admit\s*card|university|college|semester|syllabus|result|bpt|ccsu)\b/i.test(titleLow)) {
+        return {
+            badge: '🎓 Exam & Campus Alerts',
+            heading: 'Stay Updated on Latest College & Exam Notices',
+            body: `Browse all verified ${cleanCat} updates, date-sheet alerts, and student guides in one place.`,
+            primaryLabel: `More ${cleanCat} →`,
+            primaryHref: catHref,
+            showWa: true,
+            ctaType: 'education_updates',
+            waMessage: `Hi ${brandName}! I read "${blog.title || cleanCat}" and want more college/exam updates.`,
+            slug: cleanSlug
+        };
+    }
+
+    if (/(career|job|jobs|interview|resume|placement|intern|skill)/.test(low)) {
+        return {
+            badge: '💼 Career & Skill Playbooks',
+            heading: 'Looking for More Career & Placement Guides?',
+            body: 'Explore practical interview prep, portfolio checklists, and job-ready growth strategies.',
+            primaryLabel: `Browse ${cleanCat} →`,
+            primaryHref: catHref,
+            showWa: true,
+            ctaType: 'career_guides',
+            waMessage: `Hi ${brandName}! I just read "${blog.title || cleanCat}" and have a career question.`,
+            slug: cleanSlug
+        };
+    }
+
+    if (/(instagram|social|reels|smm|influencer|creator)/.test(low)) {
+        if (useCustomBrand) {
+            return {
+                badge: '📱 Creator & Social Playbooks',
+                heading: `Explore More ${cleanCat} Guides`,
+                body: 'Read actionable content, algorithm, and audience growth playbooks curated for creators.',
+                primaryLabel: `More ${cleanCat} →`,
+                primaryHref: catHref,
+                showWa: false,
+                ctaType: 'category_articles',
+                waMessage: '',
+                slug: cleanSlug
+            };
+        }
+        return {
+            badge: '📱 Instagram & Social Growth',
+            heading: 'Grow Your Instagram & Social Reach Faster',
+            body: 'Get real organic engagement, content systems, and instant SMM momentum built for creators & brands.',
+            primaryLabel: 'Boost Socials (VibeSMM) →',
+            primaryHref: '/vibesmm',
+            showWa: true,
+            ctaType: 'smm',
+            waMessage: `Hi ${brandName}! I just read "${cleanSlug ? `/blog/${cleanSlug}` : cleanCat}" and want help growing my socials.`,
+            slug: cleanSlug
+        };
+    }
+
+    if (/(web|website|dev|design|ecommerce|e-commerce|ui\/?ux)/.test(low)) {
+        if (useCustomBrand) {
+            return {
+                badge: '💻 Web & Engineering Guides',
+                heading: `Dive Deeper Into ${cleanCat}`,
+                body: 'Discover practical architecture tips, speed optimizations, and modern web tutorials.',
+                primaryLabel: `More ${cleanCat} →`,
+                primaryHref: catHref,
+                showWa: false,
+                ctaType: 'category_articles',
+                waMessage: '',
+                slug: cleanSlug
+            };
+        }
+        return {
+            badge: '💻 High-Speed Web Engineering',
+            heading: 'Need a Fast, SEO-Ready Website That Converts?',
+            body: 'We build blazing-fast custom websites, landing pages, and e-commerce stores engineered to rank on Google.',
+            primaryLabel: 'See Web & Tech Services →',
+            primaryHref: '/services',
+            showWa: true,
+            ctaType: 'web',
+            waMessage: `Hi ${brandName}! I just read "${cleanSlug ? `/blog/${cleanSlug}` : cleanCat}" and want help building a fast website.`,
+            slug: cleanSlug
+        };
+    }
+
+    if (/(seo|marketing|ads|ppc|brand|growth|business|startup|agency|freelanc)/.test(low)) {
+        if (useCustomBrand) {
+            return {
+                badge: '📈 Strategy & Growth Insights',
+                heading: `Explore More ${cleanCat} Articles`,
+                body: 'Find step-by-step frameworks, benchmarks, and practical insights tailored to this topic.',
+                primaryLabel: `More ${cleanCat} →`,
+                primaryHref: catHref,
+                showWa: false,
+                ctaType: 'category_articles',
+                waMessage: '',
+                slug: cleanSlug
+            };
+        }
+        return {
+            badge: '📈 SEO & Performance Marketing',
+            heading: 'Get a Free 15-Min SEO & Growth Audit for Your Brand',
+            body: 'Let our strategists review your funnel, keywords, and ad creatives with an actionable 30-day roadmap.',
+            primaryLabel: 'Book Free Audit →',
+            primaryHref: '/contact',
+            showWa: true,
+            ctaType: 'seo_audit',
+            waMessage: `Hi ${brandName}! I just read "${cleanSlug ? `/blog/${cleanSlug}` : cleanCat}" and want help growing my brand.`,
+            slug: cleanSlug
+        };
+    }
+
+    if (/(tech|ai|software|gadget|cyber)/.test(low)) {
+        return {
+            badge: '⚡ Tech & AI Briefings',
+            heading: `Stay Ahead With Latest ${cleanCat}`,
+            body: 'Explore breakdowns of new tools, AI workflows, and major product updates curated for builders.',
+            primaryLabel: `Explore ${cleanCat} →`,
+            primaryHref: catHref,
+            showWa: true,
+            ctaType: 'tech_briefings',
+            waMessage: `Hi ${brandName}! I just read "${blog.title || cleanCat}" and want to discuss a tech project.`,
+            slug: cleanSlug
+        };
+    }
+
+    return {
+        badge: `✨ ${cleanCat}`,
+        heading: `Explore More Guides in ${cleanCat}`,
+        body: `Discover more verified articles, updates, and practical breakdowns published under ${cleanCat}.`,
+        primaryLabel: `Browse ${cleanCat} →`,
+        primaryHref: catHref,
+        showWa: true,
+        ctaType: 'category_explore',
+        waMessage: `Hi ${brandName}! I just read "${blog.title || cleanCat}" on your blog.`,
+        slug: cleanSlug
+    };
+}
+
+function buildBlogLeadCtaHtml(blogOrCategory = '', slug = '', settings = null) {
+    const cta = resolveDynamicBlogCtaData(blogOrCategory, slug, settings);
+    if (!cta) return '';
+    const waText = encodeURIComponent(cta.waMessage || 'Hi! I have a question about your blog article.');
+    const waBtnHtml = cta.showWa
+        ? `<a class="blog-cta-btn-wa" href="https://wa.me/918302485826?text=${waText}" target="_blank" rel="noopener" data-ga-cta="whatsapp_blog_cta" data-ga-slug="${escapeHtmlAttr(cta.slug)}"><i class="ri-whatsapp-line"></i> Chat on WhatsApp</a>`
+        : '';
     return `
-        <div class="blog-cta-badge">${escapeHtmlAttr(badge)}</div>
-        <h3 class="blog-cta-title">${escapeHtmlAttr(heading)}</h3>
-        <p class="blog-cta-desc">${escapeHtmlAttr(body)}</p>
+        <div class="blog-cta-badge">${escapeHtmlAttr(cta.badge)}</div>
+        <h3 class="blog-cta-title">${escapeHtmlAttr(cta.heading)}</h3>
+        <p class="blog-cta-desc">${escapeHtmlAttr(cta.body)}</p>
         <div class="blog-cta-actions">
-            <a class="blog-cta-btn-primary" href="${primaryHref}" data-ga-cta="${ctaType}" data-ga-slug="${escapeHtmlAttr(slug)}">${escapeHtmlAttr(primaryLabel)}</a>
-            <a class="blog-cta-btn-wa" href="https://wa.me/918302485826?text=${waText}" target="_blank" rel="noopener" data-ga-cta="whatsapp_blog_cta" data-ga-slug="${escapeHtmlAttr(slug)}"><i class="ri-whatsapp-line"></i> Chat on WhatsApp</a>
+            <a class="blog-cta-btn-primary" href="${escapeHtmlAttr(cta.primaryHref)}" data-ga-cta="${escapeHtmlAttr(cta.ctaType)}" data-ga-slug="${escapeHtmlAttr(cta.slug)}">${escapeHtmlAttr(cta.primaryLabel)}</a>
+            ${waBtnHtml}
         </div>
     `.trim();
 }
@@ -16271,7 +16564,7 @@ function renderSsrSingleBlogHtml(req, templateHtml, blog, relatedBlogs = [], set
         `<span class="bc-current">${escapeHtmlAttr(rawTitle)}</span>`
     ].join('');
 
-    const leadCtaInnerHtml = buildBlogLeadCtaHtml(cleanCategory, blog.slug);
+    const leadCtaInnerHtml = buildBlogLeadCtaHtml({ ...blog, title: rawTitle, category: cleanCategory }, blog.slug, settings);
 
     const tocHtml = tocItems.length >= 3
         ? `<div class="blog-toc-title"><i class="ri-list-ordered"></i> ${activeLang === 'hi' ? 'विषय सूची (Table of Contents)' : 'Table of Contents'}</div><ol class="blog-toc-list">${tocItems.map((it) => `<li><a href="#${escapeHtmlAttr(it.id)}">${escapeHtmlAttr(it.text)}</a></li>`).join('')}</ol>`
@@ -16321,7 +16614,10 @@ function renderSsrSingleBlogHtml(req, templateHtml, blog, relatedBlogs = [], set
                 ? `<nav id="blogTocBox" class="blog-toc-box" style="display: block;">${tocHtml}</nav>`
                 : `<nav id="blogTocBox" class="blog-toc-box" style="display: none;"></nav>`)
         .replace(/<div id="bContent" class="content-body"><\/div>/i, `<div id="bContent" class="content-body">${rawContent}</div>`)
-        .replace(/<aside id="blogLeadCtaCard" class="blog-lead-cta-card" style="display: none;"><\/aside>/i, `<aside id="blogLeadCtaCard" class="blog-lead-cta-card" style="display: block;">${leadCtaInnerHtml}</aside>`)
+        .replace(/<aside id="blogLeadCtaCard" class="blog-lead-cta-card" style="display: none;"><\/aside>/i,
+            leadCtaInnerHtml
+                ? `<aside id="blogLeadCtaCard" class="blog-lead-cta-card" style="display: block;">${leadCtaInnerHtml}</aside>`
+                : `<aside id="blogLeadCtaCard" class="blog-lead-cta-card" style="display: none;"></aside>`)
         .replace(/<section id="relatedBlogsSection" class="related-blogs-section" style="display: none;"><\/section>/i,
             relatedHtml
                 ? `<section id="relatedBlogsSection" class="related-blogs-section" style="display: block;">${relatedHtml}</section>`

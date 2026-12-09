@@ -648,10 +648,6 @@
         </div>
         <div class="category-filters" id="categoryBox">
             <button class="cat-btn active" onclick="setCategory('All', this)">All Insights</button>
-            <button class="cat-btn" onclick="setCategory('Digital Marketing', this)">Digital Marketing</button>
-            <button class="cat-btn" onclick="setCategory('Web Development', this)">Web Development</button>
-            <button class="cat-btn" onclick="setCategory('Instagram Growth', this)">Instagram Growth</button>
-            <button class="cat-btn" onclick="setCategory('Business Tips', this)">Business</button>
         </div>
     </div>
     <div class="blog-container" id="blogList">
@@ -687,15 +683,45 @@
             bn: 'বাংলা', gu: 'ગુજરાતી', es: 'Español', fr: 'Français', de: 'Deutsch', ar: 'العربية'
         };
 
+        function renderDynamicBlogCategories() {
+            const box = document.getElementById('categoryBox');
+            if (!box) return;
+            const counts = new Map();
+            const canonicalNames = new Map();
+            allPublishedBlogs.forEach((b) => {
+                const rawCat = String(b?.category || 'General').trim() || 'General';
+                const low = rawCat.toLowerCase();
+                if (!canonicalNames.has(low)) canonicalNames.set(low, rawCat);
+                counts.set(low, (counts.get(low) || 0) + 1);
+            });
+            const uniqueCats = [...canonicalNames.values()].sort((a, b) => {
+                const diff = (counts.get(b.toLowerCase()) || 0) - (counts.get(a.toLowerCase()) || 0);
+                return diff !== 0 ? diff : a.localeCompare(b);
+            });
+            if (currentCategory !== 'All' && !uniqueCats.some((c) => c.toLowerCase() === currentCategory.toLowerCase())) {
+                currentCategory = 'All';
+            }
+            box.innerHTML = '';
+            const mkBtn = (label, value, isActive) => {
+                const btn = document.createElement('button');
+                btn.className = `cat-btn${isActive ? ' active' : ''}`;
+                btn.type = 'button';
+                btn.textContent = label;
+                btn.addEventListener('click', () => setCategory(value, btn));
+                return btn;
+            };
+            box.appendChild(mkBtn('All Insights', 'All', currentCategory === 'All'));
+            uniqueCats.forEach((cat) => {
+                const isAct = currentCategory.toLowerCase() === cat.toLowerCase();
+                if (isAct) currentCategory = cat;
+                box.appendChild(mkBtn(cat, cat, isAct));
+            });
+        }
+
         const urlParams = new URLSearchParams(window.location.search);
         const initialCatParam = String(urlParams.get('category') || '').trim();
         if (initialCatParam) {
             currentCategory = initialCatParam;
-            document.querySelectorAll('.cat-btn').forEach((btn) => {
-                const txt = (btn.textContent || '').trim();
-                const isMatch = txt.toLowerCase() === initialCatParam.toLowerCase();
-                btn.classList.toggle('active', isMatch);
-            });
         }
         let currentBlogLang = urlParams.get('lang') || localStorage.getItem('vibeBlogLang') || 'en';
         if (!BLOG_LIST_UI_STRINGS[currentBlogLang]) currentBlogLang = 'en';
@@ -778,6 +804,7 @@
                 .then(res => res.json())
                 .then(data => {
                     allPublishedBlogs = (Array.isArray(data) ? data : []).filter(blog => blog.status !== 'Draft');
+                    renderDynamicBlogCategories();
                     filterBlogs();
                 })
                 .catch(err => {
@@ -894,7 +921,8 @@
                 const descMatch = (blog.metaDesc || '').toLowerCase().includes(searchTerm);
 
                 // Category filter match kare
-                const categoryMatch = currentCategory === 'All' || blog.category === currentCategory;
+                const categoryMatch = currentCategory === 'All'
+                    || String(blog.category || '').trim().toLowerCase() === String(currentCategory || '').trim().toLowerCase();
 
                 return (titleMatch || catMatch || tagsMatch || descMatch) && categoryMatch;
             });

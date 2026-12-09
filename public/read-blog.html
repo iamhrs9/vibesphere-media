@@ -1260,7 +1260,166 @@
         window.addEventListener('scroll', updateReadProgressBar, { passive: true });
         window.addEventListener('resize', updateReadProgressBar, { passive: true });
 
-        function renderBlogBreadcrumbAndCta({ category = 'General', title = '', slugVal = '', htmlContent = '' } = {}) {
+        function sanitizeBlogCtaHrefClient(rawHref, fallback = '/blog') {
+            const clean = String(rawHref || '').trim();
+            if (!clean) return fallback;
+            if (/^\/(?!\/)[^\s"'<>]*$/.test(clean)) return clean.slice(0, 220);
+            if (/^https?:\/\/[^\s"'<>]+$/i.test(clean)) return clean.slice(0, 260);
+            return fallback;
+        }
+
+        function resolveDynamicBlogCtaClient(blog = {}, title = '', cleanCat = 'General', slugVal = '') {
+            const mode = String(blog?.ctaMode || 'auto').trim().toLowerCase();
+            if (mode === 'none') return null;
+
+            const useCustomBrand = Boolean(cachedSiteSettings && cachedSiteSettings.blogBrandingEnabled);
+            const brandName = useCustomBrand ? (String(cachedSiteSettings?.blogBrandName || 'Our Team').trim() || 'Our Team') : 'VibeSphere Media';
+
+            if (mode === 'custom' && String(blog?.ctaHeading || '').trim() && String(blog?.ctaBtnLabel || '').trim()) {
+                return {
+                    badge: String(blog.ctaBadge || `✨ ${cleanCat}`).trim(),
+                    heading: String(blog.ctaHeading).trim(),
+                    body: String(blog.ctaBody || 'Explore verified guides, next steps, and updates curated for this topic.').trim(),
+                    primaryLabel: String(blog.ctaBtnLabel).trim(),
+                    primaryHref: sanitizeBlogCtaHrefClient(blog.ctaBtnHref, `/blog?category=${encodeURIComponent(cleanCat)}`),
+                    showWa: blog.ctaShowWa !== false,
+                    ctaType: 'custom',
+                    waMessage: `Hi ${brandName}! I just read "${slugVal ? `/blog/${slugVal}` : cleanCat}" and want more info.`
+                };
+            }
+
+            const low = cleanCat.toLowerCase();
+            const titleLow = String(title || '').toLowerCase();
+            const catHref = `/blog?category=${encodeURIComponent(cleanCat)}`;
+
+            if (/(college|university|exam|campus|admission|result|syllabus|semester|bpt|mbbs|btech|student|education)/.test(low)
+                || /\b(exam|reschedule|date\s*sheet|admit\s*card|university|college|semester|syllabus|result|bpt|ccsu)\b/i.test(titleLow)) {
+                return {
+                    badge: '🎓 Exam & Campus Alerts',
+                    heading: 'Stay Updated on Latest College & Exam Notices',
+                    body: `Browse all verified ${cleanCat} updates, date-sheet alerts, and student guides in one place.`,
+                    primaryLabel: `More ${cleanCat} →`,
+                    primaryHref: catHref,
+                    showWa: true,
+                    ctaType: 'education_updates',
+                    waMessage: `Hi ${brandName}! I read "${title || cleanCat}" and want more college/exam updates.`
+                };
+            }
+
+            if (/(career|job|jobs|interview|resume|placement|intern|skill)/.test(low)) {
+                return {
+                    badge: '💼 Career & Skill Playbooks',
+                    heading: 'Looking for More Career & Placement Guides?',
+                    body: 'Explore practical interview prep, portfolio checklists, and job-ready growth strategies.',
+                    primaryLabel: `Browse ${cleanCat} →`,
+                    primaryHref: catHref,
+                    showWa: true,
+                    ctaType: 'career_guides',
+                    waMessage: `Hi ${brandName}! I just read "${title || cleanCat}" and have a career question.`
+                };
+            }
+
+            if (/(instagram|social|reels|smm|influencer|creator)/.test(low)) {
+                if (useCustomBrand) {
+                    return {
+                        badge: '📱 Creator & Social Playbooks',
+                        heading: `Explore More ${cleanCat} Guides`,
+                        body: 'Read actionable content, algorithm, and audience growth playbooks curated for creators.',
+                        primaryLabel: `More ${cleanCat} →`,
+                        primaryHref: catHref,
+                        showWa: false,
+                        ctaType: 'category_articles',
+                        waMessage: ''
+                    };
+                }
+                return {
+                    badge: '📱 Instagram & Social Growth',
+                    heading: 'Grow Your Instagram & Social Reach Faster',
+                    body: 'Get real organic engagement, content systems, and instant SMM momentum built for creators & brands.',
+                    primaryLabel: 'Boost Socials (VibeSMM) →',
+                    primaryHref: '/vibesmm',
+                    showWa: true,
+                    ctaType: 'smm',
+                    waMessage: `Hi ${brandName}! I just read "${slugVal ? `/blog/${slugVal}` : cleanCat}" and want help growing my socials.`
+                };
+            }
+
+            if (/(web|website|dev|design|ecommerce|e-commerce|ui\/?ux)/.test(low)) {
+                if (useCustomBrand) {
+                    return {
+                        badge: '💻 Web & Engineering Guides',
+                        heading: `Dive Deeper Into ${cleanCat}`,
+                        body: 'Discover practical architecture tips, speed optimizations, and modern web tutorials.',
+                        primaryLabel: `More ${cleanCat} →`,
+                        primaryHref: catHref,
+                        showWa: false,
+                        ctaType: 'category_articles',
+                        waMessage: ''
+                    };
+                }
+                return {
+                    badge: '💻 High-Speed Web Engineering',
+                    heading: 'Need a Fast, SEO-Ready Website That Converts?',
+                    body: 'We build blazing-fast custom websites, landing pages, and e-commerce stores engineered to rank on Google.',
+                    primaryLabel: 'See Web & Tech Services →',
+                    primaryHref: '/services',
+                    showWa: true,
+                    ctaType: 'web',
+                    waMessage: `Hi ${brandName}! I just read "${slugVal ? `/blog/${slugVal}` : cleanCat}" and want help building a fast website.`
+                };
+            }
+
+            if (/(seo|marketing|ads|ppc|brand|growth|business|startup|agency|freelanc)/.test(low)) {
+                if (useCustomBrand) {
+                    return {
+                        badge: '📈 Strategy & Growth Insights',
+                        heading: `Explore More ${cleanCat} Articles`,
+                        body: 'Find step-by-step frameworks, benchmarks, and practical insights tailored to this topic.',
+                        primaryLabel: `More ${cleanCat} →`,
+                        primaryHref: catHref,
+                        showWa: false,
+                        ctaType: 'category_articles',
+                        waMessage: ''
+                    };
+                }
+                return {
+                    badge: '📈 SEO & Performance Marketing',
+                    heading: 'Get a Free 15-Min SEO & Growth Audit for Your Brand',
+                    body: 'Let our strategists review your funnel, keywords, and ad creatives with an actionable 30-day roadmap.',
+                    primaryLabel: 'Book Free Audit →',
+                    primaryHref: '/contact',
+                    showWa: true,
+                    ctaType: 'seo_audit',
+                    waMessage: `Hi ${brandName}! I just read "${slugVal ? `/blog/${slugVal}` : cleanCat}" and want help growing my brand.`
+                };
+            }
+
+            if (/(tech|ai|software|gadget|cyber)/.test(low)) {
+                return {
+                    badge: '⚡ Tech & AI Briefings',
+                    heading: `Stay Ahead With Latest ${cleanCat}`,
+                    body: 'Explore breakdowns of new tools, AI workflows, and major product updates curated for builders.',
+                    primaryLabel: `Explore ${cleanCat} →`,
+                    primaryHref: catHref,
+                    showWa: true,
+                    ctaType: 'tech_briefings',
+                    waMessage: `Hi ${brandName}! I just read "${title || cleanCat}" and want to discuss a tech project.`
+                };
+            }
+
+            return {
+                badge: `✨ ${cleanCat}`,
+                heading: `Explore More Guides in ${cleanCat}`,
+                body: `Discover more verified articles, updates, and practical breakdowns published under ${cleanCat}.`,
+                primaryLabel: `Browse ${cleanCat} →`,
+                primaryHref: catHref,
+                showWa: true,
+                ctaType: 'category_explore',
+                waMessage: `Hi ${brandName}! I just read "${title || cleanCat}" on your blog.`
+            };
+        }
+
+        function renderBlogBreadcrumbAndCta({ category = 'General', title = '', slugVal = '', htmlContent = '', blogObj = null } = {}) {
             const escapeTxt = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
             const cleanCat = String(category || 'General').trim() || 'General';
             const bcEl = document.getElementById('blogBreadcrumbNav');
@@ -1278,46 +1437,26 @@
 
             const ctaEl = document.getElementById('blogLeadCtaCard');
             if (ctaEl) {
-                const low = cleanCat.toLowerCase();
-                let badge = '🚀 Scale Your Brand';
-                let heading = 'Want VibeSphere Media to Execute This For Your Brand?';
-                let body = 'Turn these strategies into measurable traffic, followers, and revenue with our dedicated growth team.';
-                let primaryLabel = 'Explore Growth Packages →';
-                let primaryHref = '/packages';
-                let ctaType = 'packages';
-                if (low.includes('instagram') || low.includes('social') || low.includes('reels')) {
-                    badge = '📱 Instagram & Social Growth';
-                    heading = 'Grow Your Instagram & Social Reach Faster';
-                    body = 'Get real organic engagement, content systems, and instant SMM momentum built for creators & brands.';
-                    primaryLabel = 'Boost Socials (VibeSMM) →';
-                    primaryHref = '/vibesmm';
-                    ctaType = 'smm';
-                } else if (low.includes('web') || low.includes('dev') || low.includes('tech')) {
-                    badge = '💻 High-Speed Web Engineering';
-                    heading = 'Need a Fast, SEO-Ready Website That Converts?';
-                    body = 'We build blazing-fast custom websites, landing pages, and e-commerce stores engineered to rank on Google.';
-                    primaryLabel = 'See Web & Tech Services →';
-                    primaryHref = '/services';
-                    ctaType = 'web';
-                } else if (low.includes('seo') || low.includes('marketing') || low.includes('business')) {
-                    badge = '📈 SEO & Performance Marketing';
-                    heading = 'Get a Free 15-Min SEO & Growth Audit for Your Brand';
-                    body = 'Let our strategists review your funnel, keywords, and ad creatives with an actionable 30-day roadmap.';
-                    primaryLabel = 'Book Free Audit →';
-                    primaryHref = '/contact';
-                    ctaType = 'seo_audit';
+                const cta = resolveDynamicBlogCtaClient(blogObj || {}, title, cleanCat, slugVal);
+                if (!cta) {
+                    ctaEl.innerHTML = '';
+                    ctaEl.style.display = 'none';
+                } else {
+                    const waText = encodeURIComponent(cta.waMessage || 'Hi! I have a question about your blog article.');
+                    const waHtml = cta.showWa
+                        ? `<a class="blog-cta-btn-wa" href="https://wa.me/918302485826?text=${waText}" target="_blank" rel="noopener" data-ga-cta="whatsapp_blog_cta" data-ga-slug="${escapeTxt(slugVal)}"><i class="ri-whatsapp-line"></i> Chat on WhatsApp</a>`
+                        : '';
+                    ctaEl.innerHTML = `
+                        <div class="blog-cta-badge">${escapeTxt(cta.badge)}</div>
+                        <h3 class="blog-cta-title">${escapeTxt(cta.heading)}</h3>
+                        <p class="blog-cta-desc">${escapeTxt(cta.body)}</p>
+                        <div class="blog-cta-actions">
+                            <a class="blog-cta-btn-primary" href="${escapeTxt(cta.primaryHref)}" data-ga-cta="${escapeTxt(cta.ctaType)}" data-ga-slug="${escapeTxt(slugVal)}">${escapeTxt(cta.primaryLabel)}</a>
+                            ${waHtml}
+                        </div>
+                    `;
+                    ctaEl.style.display = 'block';
                 }
-                const waText = encodeURIComponent(`Hi VibeSphere Media! I just read "${slugVal ? `/blog/${slugVal}` : cleanCat}" and want help growing my brand.`);
-                ctaEl.innerHTML = `
-                    <div class="blog-cta-badge">${escapeTxt(badge)}</div>
-                    <h3 class="blog-cta-title">${escapeTxt(heading)}</h3>
-                    <p class="blog-cta-desc">${escapeTxt(body)}</p>
-                    <div class="blog-cta-actions">
-                        <a class="blog-cta-btn-primary" href="${primaryHref}" data-ga-cta="${ctaType}" data-ga-slug="${escapeTxt(slugVal)}">${escapeTxt(primaryLabel)}</a>
-                        <a class="blog-cta-btn-wa" href="https://wa.me/918302485826?text=${waText}" target="_blank" rel="noopener" data-ga-cta="whatsapp_blog_cta" data-ga-slug="${escapeTxt(slugVal)}"><i class="ri-whatsapp-line"></i> Chat on WhatsApp</a>
-                    </div>
-                `;
-                ctaEl.style.display = 'block';
             }
         }
 
@@ -1449,7 +1588,8 @@
                         category: blog.category || 'General',
                         title,
                         slugVal: blog.slug || slug,
-                        htmlContent: rawContent
+                        htmlContent: rawContent,
+                        blogObj: blog
                     });
                     renderRelatedBlogsSection(blog.relatedBlogs || [], currentReadLang);
                     updateReadProgressBar();
